@@ -20,11 +20,11 @@ This document serves as the central navigation hub for the **MIZAN** documentati
 
 | Attribute | Value |
 | :--- | :--- |
-| **Document Status** | `Draft` |
+| **Document Status** | `Approved` |
 | **Project Phase** | `Documentation and Discovery Phase` |
 | **Last Updated** | `2026-12-16` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
-| **Approval Authority** | Project Owner (Pending Review) |
+| **Approval Authority** | Project Owner (Approved) |
 
 ## 4. Context
 
@@ -101,15 +101,15 @@ flowchart TD
   - How does the current-state financial workflow operate across **Orders → Payments → Gateway Settlements → Bank Transactions**?
   - What pain points and business problems (`BP-NNN`) exist in the scenario, and what business goals, KPI criteria, and business requirements (`BR-NNN`) follow from them?
   - Which statements are designed scenario assumptions, hard constraints, or unresolved open questions versus verified external research?
-- **Expected Documents (`Planned`):**
-  - `docs/01-business/company-profile.md` — Company profile and scenario boundaries
-  - `docs/01-business/business-context-and-operating-model.md` — Business context and operating model
-  - `docs/01-business/stakeholders-and-responsibilities.md` — Stakeholders and their responsibilities
-  - `docs/01-business/current-state-financial-workflow.md` — Current-state financial workflow
-  - `docs/01-business/pain-points-and-business-problems.md` — Pain points and business problems (`BP-NNN`)
-  - `docs/01-business/business-goals-and-kpis.md` — Business goals and KPIs
-  - `docs/01-business/business-requirements.md` — Business requirements (`BR-NNN`)
-  - `docs/01-business/assumptions-constraints-and-open-questions.md` — Assumptions, constraints, and open questions
+- **Expected Documents:**
+  - [company-profile.md](./01-business/company-profile.md) (`Approved`) — Company profile and scenario boundaries
+  - [business-context-and-operating-model.md](./01-business/business-context-and-operating-model.md) (`Draft`) — Business context and operating model
+  - `docs/01-business/stakeholders-and-responsibilities.md` (`Planned`) — Stakeholders and their responsibilities
+  - `docs/01-business/current-state-financial-workflow.md` (`Planned`) — Current-state financial workflow
+  - `docs/01-business/pain-points-and-business-problems.md` (`Planned`) — Pain points and business problems (`BP-NNN`)
+  - `docs/01-business/business-goals-and-kpis.md` (`Planned`) — Business goals and KPIs
+  - `docs/01-business/business-requirements.md` (`Planned`) — Business requirements (`BR-NNN`)
+  - `docs/01-business/assumptions-constraints-and-open-questions.md` (`Planned`) — Assumptions, constraints, and open questions
 - **Dependencies:** Root documentation foundation (`DOCUMENTATION_INDEX.md`, `DOCUMENTATION_STANDARDS.md`).
 
 #### 2. `02-domain`
@@ -238,8 +238,15 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 
 | Document | Relative Path | Status | Description |
 | :--- | :--- | :--- | :--- |
-| Documentation Index | [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md) | `Draft` | Central navigation, roadmap, status definitions, and baseline decisions summary. |
-| Documentation Standards | [DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md) | `Draft` | Writing, epistemic labeling, structure, traceability, change management, and approval rules. |
+| Documentation Index | [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md) | `Approved` | Central navigation, roadmap, status definitions, and baseline decisions summary. |
+| Documentation Standards | [DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md) | `Approved` | Writing, epistemic labeling, structure, traceability, change management, and approval rules. |
+
+#### Existing Business & Domain Documents
+
+| Domain | Document | Relative Path | Status | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `01-business` | Company Profile | [01-business/company-profile.md](./01-business/company-profile.md) | `Approved` | Approved fictional case-study profile, payment channel baseline (`EGP` Online Card Payments), actors, and conceptual systems context. |
+| `01-business` | Business Context & Operating Model | [01-business/business-context-and-operating-model.md](./01-business/business-context-and-operating-model.md) | `Draft` | Baseline operating model, order/payment/settlement/bank lifecycles, normal variations, timestamps, and MIZAN business context. |
 
 #### Planned Domain Documents (Not Yet Created)
 
@@ -247,8 +254,6 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 
 | Domain | Expected Relative Path | Status |
 | :--- | :--- | :--- |
-| `01-business` | `01-business/company-profile.md` | `Planned` |
-| `01-business` | `01-business/business-context-and-operating-model.md` | `Planned` |
 | `01-business` | `01-business/stakeholders-and-responsibilities.md` | `Planned` |
 | `01-business` | `01-business/current-state-financial-workflow.md` | `Planned` |
 | `01-business` | `01-business/pain-points-and-business-problems.md` | `Planned` |
@@ -333,3 +338,5 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Initial creation of `docs/DOCUMENTATION_INDEX.md` with Project Overview, Documentation Roadmap across `01-business` through `09-delivery`, Status lifecycle definitions, Navigation table, and Established Baseline Project Decisions summary. |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Refined classification of intended purpose (`Project Decision`), scenario problems (`Assumption`), and severity/frequency/impact (`Open Question`); added Business Discovery Integrity Notice; expanded `01-business` roadmap separation; and reframed `OQ-006` so Finance Operations interaction/interface choices remain open for Product Discovery without assuming CLI usage or deciding a web dashboard. |
+| `2026-12-16` | `Draft` | Documentation / Coding Agent | Updated navigation and roadmap status for `01-business/company-profile.md` (`Approved` per Project Owner approval) and added `01-business/business-context-and-operating-model.md` (`Draft`). |
+| `2026-12-16` | `Approved` | Project Owner | Approved `docs/DOCUMENTATION_INDEX.md` and updated status entries for `DOCUMENTATION_INDEX.md` and `DOCUMENTATION_STANDARDS.md` to `Approved` (keeping `01-business/business-context-and-operating-model.md` as `Draft`). |
