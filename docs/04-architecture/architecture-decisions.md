@@ -1,0 +1,470 @@
+# MIZAN — Architecture Decisions
+
+## 1. Document Metadata
+
+| Attribute | Value |
+| :--- | :--- |
+| **Document Title** | MIZAN — Architecture Decisions |
+| **Document Path** | `docs/04-architecture/architecture-decisions.md` |
+| **Product Name** | **MIZAN** |
+| **Product Category** | **Financial Reconciliation & Investigation Engine** |
+| **Case Study Context** | **Northstar Commerce** — fictional mid-sized Egyptian B2C e-commerce company (`PD-02`, `ASM-002`) |
+| **Project Phase** | **`Architecture & System Design`** |
+| **Document Status** | `Draft / Pending Review` |
+| **Approval State** | Pending Review |
+| **Last Updated** | `2026-12-17` |
+| **Authoring Role** | Documentation / Coding Agent (Draft) |
+| **Approval Authority** | Project Owner only (Pending Review) |
+| **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
+| **Source Documents** | [architecture-overview.md](./architecture-overview.md); [system-context-and-boundaries.md](./system-context-and-boundaries.md); [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md); [business-requirements.md](../01-business/business-requirements.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
+
+This document is **not** `Approved`. The Coding / Documentation Agent must not mark it `Approved` or approve its contents on behalf of the Project Owner.
+
+`[Verified Fact]` MIZAN is not implemented. No application code, deployment, schema, API, or measured result exists at the time of this draft.
+
+---
+
+## 2. Purpose and Scope
+
+### 2.1 Why Architecture Decisions Are Recorded
+
+Architecture decisions are recorded to make the reasoning, alternatives, consequences, and trade-offs of material architectural choices explicit and traceable. A reader should see what was established in the project baseline, what is only proposed, and what remains deferred.
+
+### 2.2 In Scope
+
+- A consistent ADR methodology and status vocabulary.
+- Summary of the existing architectural baseline (`PD-06`–`PD-13`).
+- Ten ADRs covering architecture style, deployment, input boundary, source integrity, matching philosophy, persistence, processing technology, outcome separation, evidence/provenance, and run identity.
+- A register of deferred architecture decisions linked to existing Open Questions.
+- A decision dependency map, trade-off summary, and preserved Open Questions/constraints.
+
+### 2.3 Out of Scope
+
+- `[Out of Scope]` Detailed module boundaries, component interfaces, package structure, and dependency rules (planned for `component-architecture.md`).
+- `[Out of Scope]` Database schemas, migrations, tables, columns, and indexes.
+- `[Out of Scope]` API contracts, CLI commands, UI design, and interaction formats (`OQ-006`).
+- `[Out of Scope]` Detailed processing algorithms, matching rules, tolerances, thresholds, scoring, or timing rules (`OQ-004`, `OQ-022`).
+- `[Out of Scope]` Deployment topology, container configuration, and infrastructure design.
+- `[Out of Scope]` Performance benchmarks, measured benefits, production requirements, or security guarantees.
+- `[Out of Scope]` Resolving, renumbering, or reinterpreting any Open Question or existing identifier.
+- `[Out of Scope]` New business or product capabilities.
+
+### 2.4 Relationship to Other Architecture Documents
+
+| Document | Relationship |
+| :--- | :--- |
+| [architecture-overview.md](./architecture-overview.md) | Gives the high-level architectural view, style, areas, and quality attributes. This document records the decisions behind the direction. |
+| [system-context-and-boundaries.md](./system-context-and-boundaries.md) | Defines external actors, source systems, system boundary, and conceptual boundary contracts. |
+| `component-architecture.md` (planned) | Will define internal component boundaries and interfaces inside the boundary. It depends on ADR-001, ADR-004, ADR-008, ADR-009, and ADR-010. |
+
+This document does not define detailed implementation designs.
+
+---
+
+## 3. ADR Methodology
+
+### 3.1 Required ADR Structure
+
+Every decision record in §5 contains:
+
+1. ADR ID.
+2. Title.
+3. Status.
+4. Context.
+5. Decision.
+6. Alternatives Considered.
+7. Rationale.
+8. Consequences.
+9. Trade-offs.
+10. Related Requirements and Constraints.
+11. Related Open Questions.
+12. References.
+
+### 3.2 Status Vocabulary
+
+| Status | Meaning in This Document |
+| :--- | :--- |
+| **Proposed** | A proposed architectural decision awaiting Project Owner review. |
+| **Recorded — Established Project Decision** | Records an existing decision already in the project baseline (`PD-NNN`). This document does not grant new approval. |
+| **Accepted** | Accepted by the Project Owner only. The Coding Agent never assigns this status. |
+| **Superseded** | Replaced by a later approved decision. None recorded yet. |
+| **Deferred** | Cannot be finalized until an Open Question is resolved or later design work occurs. |
+
+`[Verified Fact]` `Accepted` in this register is reserved for Project Owner approval. No ADR in this draft has `Accepted` status unless it records an existing approved Project Decision. Existing `PD-NNN` decisions remain binding baseline decisions and are not changed by this document.
+
+---
+
+## 4. Existing Architectural Baseline
+
+`[Project Decision]` The following are established in the project baseline. They are not new proposals.
+
+| Baseline Decision | ID | Summary | Source |
+| :--- | :--- | :--- | :--- |
+| Architecture direction | `PD-12` | Modular Monolith. | `DOCUMENTATION_INDEX.md` §5.E; `assumptions-and-constraints.md` §6 |
+| Deployment direction | `PD-09` | Local Developer Tool. | `DOCUMENTATION_INDEX.md` §5.E |
+| Input data | `PD-08` | Synthetic Financial Data; source exports are CSV files. | `DOCUMENTATION_INDEX.md` §5.E |
+| Currency scope | `PD-06` | `EGP` only. | `company-profile.md`; `assumptions-and-constraints.md` §6 |
+| Payment channel | `PD-07` | Online Card Payments through a Payment Gateway only. | `company-profile.md`; `assumptions-and-constraints.md` §6 |
+| Matching philosophy | `PD-10` | Conservative Matching; exact rules and ambiguity criteria remain open (`OQ-004`). | `DOCUMENTATION_INDEX.md` §5.E |
+| Source integrity | `PD-11` | Read-only; no source modification, refunds, journal entries, or financial adjustments. | `business-goals-and-kpis.md` §4 |
+| Intended technology stack | `PD-13` | Python, PostgreSQL, Polars, FastAPI, Typer, Docker, Pytest, Hypothesis. A direction, not an implementation specification. | `DOCUMENTATION_INDEX.md` §5.E |
+
+`[Assumption]` ADR-006 and ADR-007 interpret `PD-13` at an architectural role level. Their detailed responsibility is proposed. Established baseline decisions are marked "Recorded — Established Project Decision" in §5.
+
+---
+
+## 5. Architecture Decision Records
+
+### ADR-001: Modular Monolith Architecture
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-001` (document-local Architecture Decision Record identifier; not a new global project convention) |
+| **Title** | Modular Monolith Architecture |
+| **Status** | **Recorded — Established Project Decision (`PD-12`)**; record drafted for Project Owner review |
+| **Context** | MIZAN is a local reconciliation and investigation tool (`PD-09`, `CN-04`) for synthetic CSV inputs (`PD-08`) with a four-stage workflow and three boundaries (`PD-05`). No production scale, availability, or multi-team driver is established (`CN-11`). |
+| **Decision** | Keep one deployable local application with internally separated architectural areas. Do not adopt distributed services. |
+| **Alternatives Considered** | (a) Microservices: separate deployable services per area; (b) Unstructured monolith: one codebase with no internal area separation; (c) Serverless functions. |
+| **Rationale** | A local tool does not need network-distributed operation. Internal area separation supports cohesion and testing without deployment complexity. Distributed services add operational cost with no stated requirement. |
+| **Consequences** | Positive: simpler local setup, one runtime and local store, explicit internal areas. Negative: internal boundaries must be actively preserved; one runtime and store are shared constraints. |
+| **Trade-offs** | Modular Monolith can degrade into an unstructured monolith if boundaries are not enforced. Extraction to services later would require explicit boundaries and is not currently required. Modular Monolith is **not** claimed to be universally superior. |
+| **Related Requirements and Constraints** | `PD-12`, `CN-04`, `CN-11`; `BR-001`, `BR-018`, `BR-021`; `PR-054`, `PR-056`–`PR-062`; `CAP-001`–`CAP-039` |
+| **Related Open Questions** | Exact module boundaries and dependency rules are not yet decided; no registered OQ governs them. Product interaction model remains `OQ-006`. |
+| **References** | [architecture-overview.md](./architecture-overview.md) §5, §6; [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6; `DOCUMENTATION_INDEX.md` §5.E |
+
+---
+
+### ADR-002: Local Developer Tool Deployment
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-002` (document-local) |
+| **Title** | Local Developer Tool Deployment |
+| **Status** | **Recorded — Established Project Decision (`PD-09`)**; record drafted for Project Owner review |
+| **Context** | Initial inputs are synthetic CSV files (`PD-08`, `CN-03`). Finance Operations and the Data Team use the tool in a local case-study context. No production deployment, integration, or availability target exists (`CN-04`). |
+| **Decision** | Initial deployment direction is a local developer tool. Use local execution and local persistence; do not require cloud-hosted or distributed deployment. |
+| **Alternatives Considered** | (a) Cloud-hosted multi-user service; (b) distributed deployment; (c) local desktop application with a different runtime. |
+| **Rationale** | Local execution fits synthetic CSV processing, repeatable local runs, and source isolation. It avoids operational overhead and production expectations not supported by current requirements. |
+| **Consequences** | Positive: simple local setup, controlled snapshots, repeatable runs, no external integration. Negative: limited collaboration, availability, and multi-user operation; local data is not shared centrally. |
+| **Trade-offs** | Multi-user collaboration and shared availability are limited by design. The interaction surface is not chosen here; `OQ-006` remains open. |
+| **Related Requirements and Constraints** | `PD-09`, `CN-04`, `OQ-006`; `BR-018`; `PR-056`–`PR-062` |
+| **Related Open Questions** | `OQ-006` interaction model; `OQ-005` synthetic dataset scope; `OQ-002` repository tracking (not deployment-affecting) |
+| **References** | [architecture-overview.md](./architecture-overview.md) §5; [system-context-and-boundaries.md](./system-context-and-boundaries.md) §7; [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6 |
+
+---
+
+### ADR-003: CSV-Based Synthetic Input Boundary
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-003` (document-local) |
+| **Title** | CSV-Based Synthetic Input Boundary |
+| **Status** | **Recorded — Established Project Decision (`PD-08`)**; record drafted for Project Owner review |
+| **Context** | Scenario source exports are represented as CSV files (`PD-08`). The project evaluates designed synthetic data only (`CN-03`, `ASM-002`). Production integrations are outside current scope (`CN-04`). |
+| **Decision** | Accept synthetic CSV files for the four source categories (Orders, Payments, Gateway Settlements, Bank Transactions) through a local input boundary. Do not build direct production connectors. |
+| **Alternatives Considered** | (a) Direct API integrations with OMS, gateway, and bank; (b) shared databases; (c) file formats other than CSV. |
+| **Rationale** | Synthetic CSV supports reproducibility, controlled datasets, scenario isolation, and read-only source handling. It matches the local tool direction and avoids vendor dependency. |
+| **Consequences** | Positive: repeatable fixtures, explicit file references, no vendor API assumptions. Negative: manual file preparation; no live data; validation depends on supplied file structure. |
+| **Trade-offs** | File-based ingestion can hide timeliness and export-completeness issues that live integrations would expose. File schemas are not defined here (`OQ-003`, `OQ-005`). |
+| **Related Requirements and Constraints** | `PD-08`, `CN-03`, `CN-04`, `OQ-003`, `OQ-005`; `BR-001`, `BR-015`, `BR-016`; `PR-001`–`PR-007`; `CAP-001`–`CAP-006` |
+| **Related Open Questions** | `OQ-003`, `OQ-005`, `OQ-011`, `OQ-015` |
+| **References** | [system-context-and-boundaries.md](./system-context-and-boundaries.md) §5, §8; [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6 |
+
+---
+
+### ADR-004: Read-Only Source Integrity
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-004` (document-local) |
+| **Title** | Read-Only Source Integrity |
+| **Status** | **Recorded — Established Project Decision (`PD-11`)**; this is an existing Project Decision, not a new proposal |
+| **Context** | Source financial records are authoritative and independent (`ASM-013`). MIZAN supports reconciliation and investigation, not financial execution. Source integrity is a broader safety principle (`CN-05`, `CN-06`). |
+| **Decision** | MIZAN never modifies, overwrites, or deletes source financial records, issues refunds, posts journal entries, or makes financial adjustments. It preserves original source values and provenance. |
+| **Alternatives Considered** | (a) Allow MIZAN to correct source records; (b) allow MIZAN to execute refunds or adjustments; (c) read-only operation. |
+| **Rationale** | Separating assessment from execution preserves evidence and prevents an unauthorized financial actor. Human review and external correction workflows remain outside MIZAN. |
+| **Consequences** | Positive: evidence remains intact; outcomes are traceable and audit-friendly; no accidental financial action. Negative: corrections must happen outside MIZAN; MIZAN output is not a correction system. |
+| **Trade-offs** | Some users may want one-step correction. That is intentionally not provided; source-record change approval remains `OQ-018`, and closure authority remains `OQ-016`. |
+| **Related Requirements and Constraints** | `PD-11`, `CN-05`, `CN-06`, `BR-020`; `BR-002`, `BR-019`; `PR-005`, `PR-006`, `PR-052`, `PR-053`; `CAP-006`, `CAP-031` |
+| **Related Open Questions** | `OQ-016`, `OQ-018` (authority outside MIZAN) |
+| **References** | [system-context-and-boundaries.md](./system-context-and-boundaries.md) §6, §9, §10; [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6, §8 |
+
+---
+
+### ADR-005: Conservative Matching Philosophy
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-005` (document-local) |
+| **Title** | Conservative Matching Philosophy |
+| **Status** | **Recorded — Established Project Decision (`PD-10`)**; record drafted for Project Owner review |
+| **Context** | Financial records use different identifiers, timestamps, and granularities (`ASM-013`). Confirming an unsupported relationship can hide a real discrepancy (`BR-013`). Ambiguous candidates must remain unconfirmed (`CN-07`). Exact matching rules, candidate criteria, ambiguity criteria, and matching tolerance boundaries (if any) are unresolved (`OQ-004`). Business-approved timing tolerances and delay thresholds (`OQ-022`) concern timing-exception classification separately and do not define matching criteria. |
+| **Decision** | Apply Conservative Matching: confirm a relationship only when declared rules and available evidence support it. Preserve ambiguous candidate sets. Never select an arbitrary candidate. |
+| **Alternatives Considered** | (a) Aggressive automatic matching using amount/date similarity; (b) rule-only exact matching with no ambiguity state; (c) Conservative Matching with explicit ambiguous and unmatched outcomes. |
+| **Rationale** | A false confirmation is a safety failure. Preserving ambiguity and unmatched outcomes keeps uncertainty visible for human investigation. Evidence traceability and human review support this choice. |
+| **Consequences** | Positive: fewer unsupported confirmations; transparent uncertainty. Negative: lower confirmed-match coverage may be correct behavior; more cases go to manual investigation. |
+| **Trade-offs** | Precision and transparency take priority over automatic coverage. Manual investigation effort can rise when evidence is missing. Exact matching thresholds, algorithms, scoring, and matching tolerance rules are **not** defined here (`OQ-004`). Timing-observation and delay-breach classification depend separately on business-approved timing tolerances and thresholds (`OQ-022`); `OQ-022` does not define matching criteria. |
+| **Related Requirements and Constraints** | `PD-10`, `CN-07`, `BR-013`, `OQ-004`; `BR-014`, `BR-017`; `PR-021`–`PR-034`; `CAP-016`–`CAP-019`, `CAP-025` |
+| **Related Open Questions** | `OQ-004` (matching rules, candidate criteria, ambiguity criteria, and matching tolerance boundaries); `OQ-010`, `OQ-012`, `OQ-023`, `OQ-024` (eligibility, event scope, period cutoff, and sequence); `OQ-022` (separate timing-observation and delay-breach classification only; it does not define matching criteria) |
+| **References** | [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [architecture-overview.md](./architecture-overview.md) §4 |
+
+---
+
+### ADR-006: PostgreSQL as the Intended Persistence Technology
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-006` (document-local) |
+| **Title** | PostgreSQL as the Intended Persistence Technology |
+| **Status** | **Proposed** — intended stack direction is established in `PD-13`; the detailed persistence role and rationale are proposed for Project Owner review |
+| **Context** | MIZAN must retain source-faithful records, validation results, outcomes, evidence context, and run history locally (`BR-002`, `BR-017`, `BR-018`). `PD-13` names PostgreSQL as the intended stack database. No schema or migration design exists. |
+| **Decision** | Use PostgreSQL as the intended local persistent store, as a proposed architectural role within the `PD-13` stack direction. Detailed tables, relationships, indexing, and migrations remain undecided. |
+| **Alternatives Considered** | (a) SQLite as a lightweight local relational store; (b) file-based persistence such as JSON/CSV artifacts; (c) PostgreSQL. |
+| **Rationale** | PostgreSQL provides relational structure and transactional consistency suited to structured reconciliation data, outcomes, and run history. It is already named in the intended stack. |
+| **Consequences** | Positive: structured persistence, relational constraints, transactional consistency, single local database. Negative: more local operational setup than file-based storage; requires schema and migration design later. |
+| **Trade-offs** | PostgreSQL adds setup and operational weight for a local tool. SQLite or file-based storage would be simpler locally but offer different concurrency and querying characteristics. Detailed persistence decisions remain proposed; no schema or migration design is defined here. |
+| **Related Requirements and Constraints** | `PD-13`, `PD-09`, `PD-12`; `BR-002`, `BR-017`, `BR-018`; `PR-005`, `PR-051`, `PR-056`–`PR-060` |
+| **Related Open Questions** | `OQ-025` (investigation status/notes retention scope); database schema and detailed persistence strategy remain deferred |
+| **References** | [architecture-overview.md](./architecture-overview.md) §9; [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6 |
+
+---
+
+### ADR-007: Python and Polars for Data Processing
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-007` (document-local) |
+| **Title** | Python and Polars for Data Processing |
+| **Status** | **Proposed** — intended stack direction is established in `PD-13`; detailed roles and processing use are proposed for Project Owner review |
+| **Context** | MIZAN processes tabular synthetic CSV inputs and evaluates reconciliation evidence (`PD-08`, `BR-001`, `BR-015`). `PD-13` names Python and Polars in the intended stack. No processing pipeline or benchmark exists. |
+| **Decision** | Use Python for application and domain orchestration, with Polars as the proposed tabular processing engine for intake and comparison support. Polars is not mandatory for every processing operation. |
+| **Alternatives Considered** | (a) Python with pandas; (b) SQL-first processing in PostgreSQL; (c) another language or processing engine. |
+| **Rationale** | Python supports domain orchestration and is named in the intended stack. Polars is a named tabular engine suited to columnar data processing. Exact responsibilities remain for later design. |
+| **Consequences** | Positive: expressive data processing and a single main language for orchestration. Negative: adds a processing dependency to learn and operate; no performance result is claimed. |
+| **Trade-offs** | Pandas has broader familiarity; SQL-first leverages the database. No benchmark or measured benefit is claimed for Polars, and no engine choice is made mandatory for every operation. |
+| **Related Requirements and Constraints** | `PD-13`, `PD-08`; `BR-001`, `BR-015`, `BR-018`; `PR-001`–`PR-019` |
+| **Related Open Questions** | `OQ-005` (synthetic data shape); detailed processing architecture remains deferred |
+| **References** | [architecture-overview.md](./architecture-overview.md) §9; [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6 |
+
+---
+
+### ADR-008: Separation of Business Reconciliation Outcomes and Technical Processing Outcomes
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-008` (document-local) |
+| **Title** | Separation of Business Reconciliation Outcomes and Technical Processing Outcomes |
+| **Status** | **Proposed** — derived from existing requirements and domain/product distinctions; not yet an approved ADR |
+| **Context** | The domain and product baseline separate stage-level processing outcomes from boundary-level dispositions (`BR-001`) and keep technical data-quality conditions distinct from financial discrepancies (`BR-015`, `BR-021`, `BR-022`). Input failures must not be reported as financial discrepancies (`PR-004`). |
+| **Decision** | Model and report technical processing outcomes (validation/run conditions) separately from financial reconciliation outcomes (boundary dispositions and exception conditions). A failed run or failed input is not a financial discrepancy. |
+| **Alternatives Considered** | (a) One combined outcome category for technical and financial conditions; (b) separate technical processing results and boundary dispositions. |
+| **Rationale** | Different owners and responses apply. Technical conditions route to the Data Team; financial exceptions route to Finance Operations (`BR-021`, `ASM-011`). Mixing them would misattribute defects and distort reconciliation interpretation. |
+| **Consequences** | Positive: clear routing, accurate reporting, no false financial conclusions from technical failures. Negative: more distinct outcome representations and reporting views. |
+| **Trade-offs** | Extra reporting structure is needed, but it prevents misclassification. Reprocessing must distinguish run status from boundary disposition (`PR-062`). |
+| **Related Requirements and Constraints** | `BR-001`, `BR-015`, `BR-018`, `BR-021`, `BR-022`; `PR-004`, `PR-044`–`PR-046`, `PR-054`, `PR-062`–`PR-067`; `CAP-024`, `CAP-032` |
+| **Related Open Questions** | `OQ-017` (routing ownership); `OQ-005` (validation depth) |
+| **References** | [architecture-overview.md](./architecture-overview.md) §4, §6; [system-context-and-boundaries.md](./system-context-and-boundaries.md) §8; [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md) |
+
+---
+
+### ADR-009: Evidence and Provenance as First-Class Architectural Concerns
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-009` (document-local) |
+| **Title** | Evidence and Provenance as First-Class Architectural Concerns |
+| **Status** | **Proposed** — derived from existing requirements and domain/product principles; not yet an approved ADR |
+| **Context** | Outcomes must link to source records, be explainable, and expose available and missing evidence (`BR-002`, `BR-017`, `BR-022`). Source values must remain unchanged (`PD-11`). Evidence packet completeness must not be treated as sufficiency (`PR-050`). |
+| **Decision** | Treat evidence and provenance as first-class architectural concerns stored with every outcome, including source references, original values, missing evidence, and run/rule context. |
+| **Alternatives Considered** | (a) Reconstruct evidence on demand from source files; (b) persist evidence packets and provenance with outcomes. |
+| **Rationale** | Reconstruction may fail when files change or are unavailable, and cannot reliably show what was evaluated. Persisted evidence supports explainability, investigation, and later review. |
+| **Consequences** | Positive: explainable outcomes, durable investigation context, explicit gaps. Negative: additional storage and data handling; completeness is still not evidence sufficiency. |
+| **Trade-offs** | Storage and persistence complexity increase; the benefit is traceability and defensibility. Retention scope for investigation notes remains open (`OQ-025`). |
+| **Related Requirements and Constraints** | `BR-002`, `BR-017`, `BR-022`, `PD-11`; `PR-005`, `PR-015`, `PR-047`–`PR-051`; `CAP-026`–`CAP-030` |
+| **Related Open Questions** | `OQ-006` (interaction), `OQ-025` (investigation retention), `OQ-004` (evidence criteria) |
+| **References** | [architecture-overview.md](./architecture-overview.md) §4, §8; [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md) |
+
+---
+
+### ADR-010: Explicit Run Identity and Controlled Reprocessing
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-010` (document-local) |
+| **Title** | Explicit Run Identity and Controlled Reprocessing |
+| **Status** | **Proposed** — derived from existing requirements; not yet an approved ADR |
+| **Context** | Runs must be repeatable and bound to an input snapshot and rule/configuration version (`BR-018`). Reprocessing must show added, dropped, changed, or regrouped outcomes (`PR-059`–`PR-061`). Investigation status/note retention scope remains open (`OQ-025`). |
+| **Decision** | Give each run a stable identity tied to its input snapshot, period, and rule/configuration version. Distinguish reprocessing the same snapshot from processing a new snapshot. Preserve run history and comparison results. |
+| **Alternatives Considered** | (a) Overwrite previous outcomes on each run; (b) no explicit run identity; (c) preserve run history with explicit identity and comparison. |
+| **Rationale** | Explicit run identity makes repeatability verifiable, preserves historical outcomes, and lets users see changes across reprocessing instead of silent replacements. |
+| **Consequences** | Positive: traceable history, controlled reprocessing, comparable outcomes. Negative: more stored data and comparison logic; retention scope is unresolved. |
+| **Trade-offs** | Retention and storage costs trade against history and comparability. Retention periods are **not** defined here; `OQ-025` remains open. |
+| **Related Requirements and Constraints** | `BR-018`; `PR-056`–`PR-062`, `PR-068`; `CAP-029`, `CAP-035`–`CAP-039` |
+| **Related Open Questions** | `OQ-025`, `OQ-023` (period cutoff), `OQ-022` (timing thresholds) |
+| **References** | [architecture-overview.md](./architecture-overview.md) §7; [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md) §5 |
+
+---
+
+## 6. Deferred Architecture Decisions
+
+All items below are `[Open Question]` or deferred design matters. None is resolved here.
+
+| Deferred Decision | Why It Is Deferred | Evidence or Decision Needed | Affected Documents / Requirements | Blocks Architecture Direction or Only Detailed Design? |
+| :--- | :--- | :--- | :--- | :--- |
+| **Finance Operations interaction surface** (`OQ-006`) | Interaction model is unresolved; no UI/CLI format is assumed. | Project Owner decision on the interaction model. | `system-context-and-boundaries.md`; PRs for reporting and investigation support; `ADR-002` | Detailed design; does not block Modular Monolith or boundary. |
+| **Exact matching semantics and criteria** (`OQ-004`) | Rules, tolerance boundaries, and ambiguity criteria are not approved. | Approved domain rules from Project Owner and `02-domain/`. | `conservative-matching-rules.md`; `BR-013`; PRs for matching outcomes; `ADR-005` | Detailed design of outcome logic; direction is fixed by `PD-10`. |
+| **Source export structures and synthetic data shape** (`OQ-003`, `OQ-005`) | Workflow details and synthetic dataset volume/schema shapes are not fixed. | Scenario details and synthetic dataset requirements approved by Project Owner. | Input validation and representation PRs; `ADR-003`; Technical Design | Detailed design of input/validation; boundary direction is fixed. |
+| **Period cutoff and in-flight handling** (`OQ-023`) | Cutoff rules and cross-period handling are unresolved. | Approved cutoff rules and cross-period design. | Input/completeness and period-related PRs; `ADR-010` | Detailed design; does not block architecture direction. |
+| **Timing thresholds** (`OQ-022`) | Business-approved timing tolerances and delay thresholds are unresolved. | Approved timing rules from Project Owner and domain design. | Timing classification PRs (`PR-037`); `discrepancy-and-exception-taxonomy.md` timing classification | Detailed design; timing observation and boundary comparison remain possible. Timing classification does not define Conservative Matching criteria (`ADR-005`). |
+| **Refund and adjustment event representation** (`OQ-012`) | Event scope for cancellations, refunds, partial captures, chargebacks, and disputes is open. | Project Owner scope decision and domain taxonomy input. | Representation and settlement PRs; `ADR-005` | Detailed representation and scenario design; no new scope. |
+| **Source-of-truth questions** (`OQ-015`) | Whether an additional Orders source exists is unresolved. | Project Owner scenario decision. | Order representation and boundary PRs; `ADR-003` | Detailed boundary/source design. |
+| **Investigation status and evidence retention** (`OQ-025`) | Business-level investigation status/notes retention scope is unresolved. | Project Owner decision on investigation status and notes scope. | Investigation PRs (`PR-055`); `ADR-009`, `ADR-010` | Detailed persistence/retention design; no retention period is defined. |
+| **Database schema and detailed persistence strategy** | Only the intended stack is named (`PD-13`); no schema, table, index, or migration is defined. | Later Technical Design and persistence decisions. | `ADR-006`; Technical Design documents | Detailed design; does not block architecture direction. |
+| **Detailed deployment and packaging choices** | Only the Local Developer Tool direction and intended Docker stack exist (`PD-09`, `PD-13`). | Later Architecture/Technical Design decisions on local packaging and runtime topology. | `ADR-002`; deployment design | Detailed design; no production deployment is implied. |
+
+`[Verified Fact]` No deferred decision above is approved or resolved by this document.
+
+---
+
+## 7. Decision Dependency Map
+
+`[Assumption]` The diagram shows conceptual relationships between decisions. It does not impose mandatory implementation details.
+
+```mermaid
+flowchart TB
+    A["ADR-001\nModular Monolith"]
+    B["ADR-002\nLocal Developer Tool"]
+    C["ADR-003\nSynthetic CSV Input Boundary"]
+    D["ADR-004\nRead-Only Source Integrity"]
+    E["ADR-005\nConservative Matching"]
+    F["ADR-006\nPostgreSQL Persistence"]
+    G["ADR-007\nPython + Polars Processing"]
+    H["ADR-008\nBusiness vs Technical Outcomes"]
+    I["ADR-009\nEvidence & Provenance"]
+    J["ADR-010\nRun Identity & Reprocessing"]
+
+    B --> A
+    C --> B
+    D --> A
+    D --> H
+    D --> I
+    E --> H
+    E --> I
+    E --> J
+    H --> I
+    I --> J
+    A --> F
+    A --> G
+    C --> G
+    C --> H
+    F --> J
+    I --> F
+```
+
+### 7.1 Reading the Map
+
+- `ADR-001` (Modular Monolith) is grounded by `ADR-002` (local execution) and `ADR-004` (read-only integrity).
+- `ADR-003` (CSV boundary) supports the local execution direction and the separation of technical input conditions.
+- `ADR-005` (Conservative Matching) depends conceptually on outcome separation (`ADR-008`) and evidence (`ADR-009`).
+- `ADR-009` (Evidence) and `ADR-010` (Run identity) relate to persistence (`ADR-006`).
+- These relationships are conceptual, not mandatory technical dependencies. Exact module dependencies remain for `component-architecture.md`.
+
+---
+
+## 8. Trade-off Summary
+
+| Choice | Current Direction or Status | Main Benefit | Main Cost or Limitation | Conditions That Could Justify Revisiting |
+| :--- | :--- | :--- | :--- | :--- |
+| **Modular Monolith vs Microservices** | Modular Monolith — established direction (`PD-12`) | Simpler local setup; clear internal areas; no distributed operations. | Shared runtime and store; internal boundaries must be enforced. | Multiple independent deployment needs, scaling needs, or separate teams with explicit production requirements. |
+| **Local Tool vs Hosted Service** | Local Developer Tool — established direction (`PD-09`) | Controlled local runs; source isolation; simple setup. | Limited collaboration, availability, and multi-user operation. | Approved multi-user or shared remote operation requirement. |
+| **CSV Inputs vs Direct Integrations** | Synthetic CSV inputs — established direction (`PD-08`) | Reproducible fixtures; no vendor API dependency; clear snapshots. | Manual file preparation; no live data; file-structure dependence. | Approved production integration scope with real authoritative sources and interface definitions. |
+| **PostgreSQL vs SQLite / file-based persistence** | PostgreSQL named in intended stack (`PD-13`); role proposed in ADR-006 | Relational structure, constraints, transactional consistency. | More local setup and operational weight than file-based storage. | An approved persistence design that selects a simpler local store for current scope. |
+| **Python + Polars vs Python + pandas / SQL-first** | Python and Polars named in intended stack (`PD-13`); role proposed in ADR-007 | Columnar tabular processing and Python orchestration. | Additional dependency; performance is not measured or claimed. | Later approved processing design or evaluation that shows a simpler fit. |
+| **Conservative Matching vs aggressive automatic matching** | Conservative Matching — established direction (`PD-10`) | Preserves ambiguity; avoids unsupported confirmation. | Lower automatic coverage; more manual investigation. | Never for safety-critical ambiguity; exact criteria depend on `OQ-004` and Project Owner review. |
+
+`[Verified Fact]` No quantitative performance, accuracy, ROI, or availability claim is made in this table.
+
+---
+
+## 9. Open Questions and Constraints
+
+### 9.1 Existing Project Decisions Preserved
+
+All `PD-01`–`PD-13` remain unchanged. Key architecture-relevant decisions are summarized in §4 and §5. Earlier registers record them in full in [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6.
+
+### 9.2 Existing Constraints Preserved
+
+| Constraint | Summary | Source |
+| :--- | :--- | :--- |
+| `CN-01` | Online Card Payments only; COD and Direct Bank Transfers excluded. | `PD-07` |
+| `CN-02` | `EGP` only; no FX or multi-currency. | `PD-06` |
+| `CN-03` | Synthetic data only for current evaluation. | `PD-08` |
+| `CN-04` | Local developer deployment direction. | `PD-09` |
+| `CN-05` | No automatic source-system modification. | `PD-11` |
+| `CN-06` | No refunds, journal entries, or financial adjustments by MIZAN. | `PD-11` |
+| `CN-07` | Conservative Matching and human review for ambiguous cases. | `PD-10` |
+| `CN-08` | No unsupported vendor-specific assumptions. | Business/domain sources |
+| `CN-09` | No real-world performance claims. | `DOCUMENTATION_STANDARDS.md` |
+| `CN-10` | Approval and baseline governance; identifiers stable. | `DOCUMENTATION_STANDARDS.md` |
+| `CN-11` | Current phase boundary; business/domain before technical design. | `DOCUMENTATION_INDEX.md` |
+
+### 9.3 Open Questions Preserved
+
+All `OQ-001`–`OQ-027` remain unchanged and unresolved. Relevant to this document:
+
+- `OQ-001`, `OQ-002`, `OQ-026`, `OQ-027` — traceability, repository, identifier, and path governance.
+- `OQ-003`, `OQ-005`, `OQ-007`, `OQ-013` — scenario details, synthetic data, severity, and targets.
+- `OQ-004` — Conservative Matching rules, candidate criteria, ambiguity criteria, and matching tolerance boundaries; `OQ-022` — business-approved timing tolerances and delay thresholds for timing-exception classification only; `OQ-023` — period cutoff and in-flight handling; `OQ-024` — order confirmation versus capture sequence.
+- `OQ-006`, `OQ-025` — interaction and retained investigation context.
+- `OQ-008`, `OQ-009`, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-015` — future channels/currency and scenario scope.
+- `OQ-016`–`OQ-021` — governance, closure, routing, correction, escalation, review, and sign-off authorities.
+
+`[Verified Fact]` No Open Question is resolved, downgraded, or closed by this document.
+
+---
+
+## 10. References
+
+### Business Documentation
+
+- [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md)
+- [company-profile.md](../01-business/company-profile.md)
+- [business-context-and-operating-model.md](../01-business/business-context-and-operating-model.md)
+- [stakeholders-and-responsibilities.md](../01-business/stakeholders-and-responsibilities.md)
+- [current-state-financial-workflow.md](../01-business/current-state-financial-workflow.md)
+- [pain-points-and-business-problems.md](../01-business/pain-points-and-business-problems.md)
+- [business-goals-and-kpis.md](../01-business/business-goals-and-kpis.md)
+- [business-requirements.md](../01-business/business-requirements.md)
+- [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md)
+
+### Domain Documentation
+
+- [domain-glossary.md](../02-domain/domain-glossary.md)
+- [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md)
+- [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md)
+- [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md)
+
+### Product Documentation
+
+- [product-vision-and-principles.md](../03-product/product-vision-and-principles.md)
+- [user-personas-and-journeys.md](../03-product/user-personas-and-journeys.md)
+- [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md)
+- [product-requirements.md](../03-product/product-requirements.md)
+
+### Architecture Documentation
+
+- [architecture-overview.md](./architecture-overview.md)
+- [system-context-and-boundaries.md](./system-context-and-boundaries.md)
+
+### Governing Standards
+
+- [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
+
+---
+
+## 11. Change History
+
+| Date | Version / Status | Author | Summary |
+| :--- | :--- | :--- | :--- |
+| `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/04-architecture/architecture-decisions.md` with ADR methodology, existing architectural baseline, ten Architecture Decision Records (`ADR-001`–`ADR-010`), deferred decisions register, decision dependency map, trade-off summary, and preserved Open Questions and constraints. |
+| `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified in ADR-005 and related references that `OQ-004` governs matching rules, candidate/ambiguity criteria, and matching tolerance boundaries, while `OQ-022` separately governs business-approved timing tolerances and delay-exception classification. No decision status changed. |
