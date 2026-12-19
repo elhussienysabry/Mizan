@@ -1,0 +1,165 @@
+# MIZAN — Matching Engine Design
+
+## 1. Document Purpose and Status
+
+### 1.1 Document Metadata
+
+| Attribute | Value |
+| :--- | :--- |
+| **Document Title** | MIZAN — Matching Engine Design |
+| **Document Path** | `docs/06-technical-design/matching-engine-design.md` |
+| **Product Name** | **MIZAN** — Financial Reconciliation & Investigation Engine (`PD-01`) |
+| **Case Study Context** | **Northstar Commerce** — fictional mid-sized Egyptian B2C e-commerce company (`PD-02`, `ASM-002`) |
+| **Project Phase** | **`Technical Design`** (continuation of `Architecture & System Design`; baseline phase in `PD-01` / `CN-11` remains `Documentation and Discovery Phase`) |
+| **Document Status** | `Approved` |
+| **Approval State** | Approved |
+| **Document Owner** | Project Owner |
+| **Authoring Role** | Documentation / Coding Agent (Draft) |
+| **Approval Authority** | Project Owner |
+| **Last Updated** | `2026-12-19` |
+| **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
+| **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [canonical-processing-design.md](./canonical-processing-design.md) (`Approved`) |
+| **Primary Upstream Sources** | Domain, Data Architecture, Architecture, Product, and Business documents listed in §8 |
+
+This document is `Approved`. It defines the proposed technical structure and behavior of the Matching Engine, not an algorithm or implementation. PostgreSQL persistence and Python/Polars processing remain proposed directions (`ADR-006`, `ADR-007`).
+
+### 1.2 Purpose and Scope
+
+`[Verified Fact]` This document explains how MIZAN evaluates relationships between canonical records from adjacent financial stages and produces conservative boundary outcomes. It applies Conservative Matching (`PD-10`, `CN-07`) across Orders ↔ Payments, Payments ↔ Gateway Settlements, and Gateway Settlements ↔ Bank Transactions, using `EGP` only and Online Card Payments only.
+
+`[Project Decision]` Matching is evidence-based, read-only, and never modifies source records or performs financial actions. Financial and technical conditions remain separate: this engine produces boundary dispositions, not technical validation results or confirmed financial loss conclusions.
+
+`[Out of Scope]` Matching implementation code, scoring systems, machine-learning matching, final matching rules, numerical thresholds, weights, priorities, ranking heuristics, database migrations, API/CLI contracts, and synthetic datasets. Exact rules and parameters remain unresolved under `OQ-004` and related questions (§7).
+
+---
+
+## 2. Matching Flow
+
+`[Verified Fact]` Each eligible comparison unit receives exactly one boundary-level disposition for its declared boundary. The engine operates on run-scoped canonical records and declared rule/configuration context.
+
+1. **Receive eligible comparison units.** Accept eligible, run-scoped units with their boundary, member canonical-record references and composition (`1:1`, `1:N`, or `N:1`), eligibility basis, and run context. Reject units with broken references or inconsistent run/boundary context as technical contract failures, not financial outcomes.
+2. **Identify the relevant boundary.** Use the unit's declared boundary: Orders ↔ Payments, Payments ↔ Gateway Settlements, or Gateway Settlements ↔ Bank Transactions. The boundary determines which stages, record types, amount concepts, dates, and composition are relevant.
+3. **Evaluate available evidence.** Evaluate the evidence supplied by the member canonical records under the declared rule/configuration version: source references, `EGP` amounts and concepts, event/record types, statuses, relevant dates, batch membership, documented components, and relationship composition. Missing, unavailable, truncated, or conflicting evidence remains explicit.
+4. **Identify possible relationships.** Identify candidate relationships and compositions permitted by the declared rules. Candidates are supporting possibilities, not decisions. No candidate is discarded, merged, ranked, or selected arbitrarily; candidate relationships support `1:1`, `1:N`, and `N:1` composition where applicable.
+5. **Assess evidence sufficiency.** Evaluate whether available evidence establishes a relationship, leaves multiple plausible candidates, or confirms no supported counterpart. Sufficiency requires declared-rule compliance, sufficient disambiguation, supported composition, and no unresolved contradiction or missing required evidence. Equal amounts or similar dates alone do not establish sufficiency.
+6. **Produce the boundary disposition.** Record exactly one of `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`, with a reason category or explicit unresolved marker. Attach a Match Group for a confirmed relationship and a Candidate Set for an ambiguous outcome, as applicable; an unmatched outcome has neither.
+7. **Preserve supporting evidence.** Assemble the evidence packet for the outcome, linking participating records, compared amounts, provenance, rule version, reasons, candidate or confirmed composition, and explicit missing/conflicting evidence markers. The packet and outcome remain traceable to the run and source evidence.
+
+`[Verified Fact]` Matching uses only evidence preserved or derived in the current run context. It does not repair missing values, infer undocumented components, or convert a technical validation failure into a boundary disposition.
+
+---
+
+## 3. Matching Principles
+
+| Principle | Technical Design Meaning |
+| :--- | :--- |
+| **Matching is evidence-based** | Evaluate preserved source-grounded facts against declared rules. Every disposition must be explainable from available evidence; absence of evidence is not filled by assumption. |
+| **Amount alone is insufficient** | Equal or near-equal `EGP` amounts can occur across unrelated records, repeated amounts, split or grouped payouts, partial captures, refunds, or duplicates. Amounts are evaluated with financial meaning and other available evidence. |
+| **Multiple attributes may support a relationship** | References, transaction/event type, status, timing context, batch membership, documented components, and composition may corroborate one another. No single evidence dimension is treated as universally decisive. |
+| **Missing or conflicting evidence remains visible** | Record unavailable, missing, truncated, or contradictory evidence with source references. Do not hide one side of a contradiction or confirm a relationship while a contradiction remains unresolved. |
+| **Never select an arbitrary candidate** | Do not choose the first, closest, highest-ranked, or otherwise arbitrary candidate. No rank, score, confidence value, or automatic-selection field is produced. |
+| **Ambiguous candidates remain ambiguous** | Multiple plausible candidates that available evidence cannot disambiguate produce `Ambiguous Candidate`; the full candidate set is preserved for human review and is never counted as a confirmed match. |
+| **Confirmed matches require sufficient evidence** | `Confirmed Match` requires compliance with declared rules, sufficient disambiguation, supported composition, and no unresolved contradiction or missing required evidence. |
+| **Respect declared cardinality** | Preserve `1:1`, `1:N`, and `N:1` compositions. Never force one-to-one pairing when the evaluated relationship allows multiple constituents. |
+
+`[Project Decision]` Financial meanings remain distinct during matching: Authorization is not Capture, Capture is not Settlement or bank receipt, Gross Amount is not Net Payout, and Refund is not Refund Deduction. Matching never treats one as equivalent to another.
+
+---
+
+## 4. Matching Outcomes
+
+| Disposition | Meaning | Associated Structure | Must Not Imply |
+| :--- | :--- | :--- | :--- |
+| **Confirmed Match** | The unit satisfies declared matching rules; supporting evidence sufficiently establishes the relationship and its composition under `1:1`, `1:N`, or `N:1`; no unresolved contradiction or missing required evidence prevents confirmation. | **Match Group** associated with this outcome only, preserving the confirmed constituent records and composition. | Financial correctness beyond the evaluated boundary, bank receipt, settlement, absence of source error, or correctness at other boundaries. |
+| **Ambiguous Candidate** | Two or more plausible candidates satisfy declared candidate criteria, and available evidence does not sufficiently disambiguate them. | **Candidate Set** associated with this outcome only, preserving all plausible candidates and supporting evidence without ranking. | A confirmed relationship, an arbitrary selection, financial loss, fraud, error, or confirmed root cause. |
+| **Unmatched / Exception** | No supported counterpart can be confirmed, and the unit is not ambiguous under declared candidate criteria. | Neither Match Group nor Candidate Set; reason category or explicit unresolved marker and evidence packet. | Missing money, financial loss, failed payment, gateway or bank failure, or a confirmed cause. |
+
+**Use of Candidate Sets and Match Groups.** A Match Group exists only for a `Confirmed Match` and preserves which record(s) correspond to which counterpart(s), including multi-record composition. A Candidate Set exists only for an `Ambiguous Candidate` and preserves all plausible candidates without selecting one; it cannot be edited into a confirmed match. `Unmatched / Exception` has neither. Stage-level processing outcomes and run status remain separate from these boundary dispositions.
+
+### Illustrative Applications
+
+`[Assumption]` These are short designed illustrations, not matching rules or thresholds.
+
+| Situation | Conservative Technical Behavior |
+| :--- | :--- |
+| Two settlement payouts have similar `EGP` amounts and nearby dates; the bank credit reference is truncated and available evidence cannot distinguish the payouts. | Preserve both plausible candidates in a Candidate Set and record `Ambiguous Candidate`. Do not pick the closer date or larger match; do not conclude loss or error. |
+| One settlement payout is supported as split across two bank credits under the declared rule and available batch/bank evidence. | Record `Confirmed Match` with `1:N` composition in a Match Group containing all constituent links and evidence; do not mark the second credit as missing or the split as a duplicate. |
+| An Order has an Authorization record but no Capture evidence. | Authorization does not prove Capture. Evaluate only under declared eligibility and matching rules; do not treat the authorization amount as captured money or conclude the order is definitely unpaid. |
+
+---
+
+## 5. Relationship Cardinality
+
+| Shape | Typical Context | Matching Consequence |
+| :--- | :--- | :--- |
+| **`1:1`** | One record corresponds to one counterpart, such as a typical finalized settlement payout to one bank credit or an order to one full capture where applicable. | Preserve a direct pairing only when evidence supports it. Do not infer pairing from equal amount or proximity alone. |
+| **`1:N`** | One payout is split across multiple bank credits; one Order has multiple captures; or multiple Payment Attempts exist for one Order. | Evaluate the full composition; do not force one-to-one pairing or treat multiple legitimate constituents as duplicates or missing by cardinality alone. |
+| **`N:1`** | Multiple settlement batches are grouped into one bank credit; a settlement batch aggregates multiple captures, refunds, and documented deductions; or one Order has multiple captures examined against its value. | Preserve constituent links and grouping. A successful confirmed relationship records the composition in its Match Group; unsupported grouping remains unconfirmed. |
+
+`[Verified Fact]` Cardinality matters because one raw record count from one stage is not a directly comparable denominator for another stage. Relationship composition must be reflected in the comparison unit before evaluation; raw counts from different stages are not treated as equivalent units (`BR-023`). The settlement-to-bank wording conflict recorded in [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md) §9.4 remains preserved; this document does not resolve it.
+
+---
+
+## 6. Evidence and Explainability
+
+Every outcome must be explainable from traceable evidence. The Evidence Packet and related records retain:
+
+| Element | Retained Content |
+| :--- | :--- |
+| **Participating canonical records** | Member canonical-record references, represented entity types, and their role in the compared unit. |
+| **Identifiers and references** | Source-provided identifiers/references where available, distinguished from MIZAN internal references; absent references marked unavailable. |
+| **Compared financial amounts** | Exact decimal `EGP` values with their financial concepts and availability state; gross, components, net, captured, refunded, and bank credit amounts remain distinct. |
+| **Source provenance** | References through raw source records to files, source locations, and input snapshot; traceability is backward to source evidence and forward to outcomes. |
+| **Rule/configuration version** | The immutable declared rule version applied, including provisional labeling where applicable. |
+| **Reasons supporting the outcome** | Disposition, reason category or explicit unresolved marker, and the declared rule/evidence basis for the decision. |
+| **Missing or conflicting evidence** | Explicit unavailable/missing markers, limited or truncated references, contradictions, and insufficient-evidence state. |
+| **Conditional composition** | Match Group composition for `Confirmed Match`, or the complete unranked Candidate Set for `Ambiguous Candidate`. |
+| **Run context** | Run identity, snapshot, boundary, comparison unit, and period context where supplied. |
+
+`[Verified Fact]` Evidence availability, packet completeness, and evidence sufficiency are distinct. A complete packet with explicit unavailable markers does not prove evidence is sufficient to confirm a relationship. Packet completeness and `Confirmed Match` never establish proof of financial correctness, loss, or root cause.
+
+---
+
+## 7. Dependencies and Open Questions
+
+`[Open Question]` No existing Open Question is resolved by this document.
+
+| Open Question | Structural Design That Can Proceed | Decisions Still Blocked / Provisional |
+| :--- | :--- | :--- |
+| `OQ-004` | Comparison-unit intake, boundary identification, three outcome values, conditional Match Group/Candidate Set separation, evidence capture, rule-version binding, and no ranking/selection fields. | Final matching rules, comparison-unit behavior, candidate and ambiguity criteria, tolerances, grouping criteria, and stable outcome-identity format. |
+| `OQ-010`, `OQ-024` | Carry eligibility basis and lifecycle/sequence context where supplied; preserve order-to-payment evidence and outcome structure. | Order eligibility milestone, confirmation-versus-capture sequence, and expected order-to-payment relationship rules. |
+| `OQ-012` | Preserve distinct refund, partial-capture, chargeback, and adjustment contexts; keep amounts and events separate; preserve evidence. | Final refund, partial-capture, chargeback, duplicate-capture, and adjustment scope and how those events participate in matching. |
+| `OQ-014` | Preserve documented settlement components separately from unexplained residuals; retain component evidence and source references. | Fee/adjustment structures, rates, VAT treatment, settlement cadence, payout expectations, and gross-to-net explanation rules. |
+
+`[Verified Fact]` Until these questions are resolved, matching rules, thresholds, priorities, and composition rules are not approved and must not be invented. The structural design supports rule versioning and explicit unresolved markers so later approved rules can be applied without overwriting historical outcomes.
+
+---
+
+## 8. References
+
+Governing and technical:
+- [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
+- [technical-design-overview.md](./technical-design-overview.md)
+- [data-contracts-and-schemas.md](./data-contracts-and-schemas.md)
+- [canonical-processing-design.md](./canonical-processing-design.md)
+- [physical-database-design.md](./physical-database-design.md)
+
+Domain:
+- [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md)
+- [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md)
+- [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md)
+
+Architecture, product, and business:
+- [architecture-decisions.md](../04-architecture/architecture-decisions.md)
+- [product-requirements.md](../03-product/product-requirements.md)
+- [business-requirements.md](../01-business/business-requirements.md)
+- [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md)
+
+---
+
+## 9. Change History
+
+| Date | Status | Author | Summary |
+| :--- | :--- | :--- | :--- |
+| `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed Matching Engine design. |
+| `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |

@@ -1,0 +1,145 @@
+# MIZAN — Data Contracts and Schemas
+
+## 1. Document Purpose and Status
+
+### 1.1 Document Metadata
+
+| Attribute | Value |
+| :--- | :--- |
+| **Document Title** | MIZAN — Data Contracts and Schemas |
+| **Document Path** | `docs/06-technical-design/data-contracts-and-schemas.md` |
+| **Product Name** | **MIZAN** — Financial Reconciliation & Investigation Engine (`PD-01`) |
+| **Case Study Context** | **Northstar Commerce** — fictional mid-sized Egyptian B2C e-commerce company (`PD-02`, `ASM-002`) |
+| **Project Phase** | **`Technical Design`** (continuation of `Architecture & System Design`; baseline phase in `PD-01` / `CN-11` remains `Documentation and Discovery Phase`) |
+| **Document Status** | `Approved` |
+| **Approval State** | Approved |
+| **Document Owner** | Project Owner |
+| **Authoring Role** | Documentation / Coding Agent (Draft) |
+| **Approval Authority** | Project Owner |
+| **Last Updated** | `2026-12-19` |
+| **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
+| **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [physical-database-design.md](./physical-database-design.md) (`Approved`) |
+| **Primary Upstream Sources** | Data Architecture, Domain, Architecture, Product, and Business documents listed in §7 |
+
+This document is `Approved`. All contract names, field groups, type choices, and version identifiers are proposals pending review. They are not final JSON Schemas, SQL DDL, Python classes, or API specifications. PostgreSQL, Python/Polars, and the related architecture decisions remain **Proposed** (`ADR-006`–`ADR-010`).
+
+### 1.2 Purpose and Scope
+
+`[Verified Fact]` This document defines the essential contracts exchanged between MIZAN processing stages. It explains what each contract represents, what information it must carry, and how data moves between stages without losing source evidence or traceability. It follows the concepts and terminology in the Data Architecture and Domain documentation.
+
+`[Verified Fact]` The scope is limited to the eight internal contracts in §3, their shared rules, and boundary validation. MIZAN processes synthetic CSV inputs for Online Card Payments, `EGP` only, within a Modular Monolith. Source evidence is read-only; MIZAN does not modify source systems or perform financial adjustments.
+
+`[Out of Scope]` Complete JSON schemas, final database DDL, Python or Pydantic implementations, API request/response contracts, detailed CSV column mappings, matching algorithms, business thresholds, and synthetic datasets belong to later design or implementation work. Exact source fields depend on unresolved Open Questions (§6).
+
+---
+
+## 2. Contract Design Principles
+
+| Principle | Contract Design Meaning |
+| :--- | :--- |
+| **Explicit and consistent structures** | Each contract has a named shape, fixed meaning, and consistent identity and reference fields across stages. Implicit fields and stage-specific reinterpretations are avoided. |
+| **Source data remains distinguishable from derived data** | Supplied files, raw records, and original values are source evidence. Validation results, canonical records, comparison units, outcomes, and evidence are MIZAN-derived. Financial and technical results remain separate; ambiguity is preserved. |
+| **Provenance is preserved** | Every derived contract carries or references its run context and upstream source evidence. Missing links are marked explicitly rather than inferred or fabricated. |
+| **Missing values are not silently replaced** | Unavailable or missing information carries an explicit availability marker. It is not silently converted into an empty string, default, zero, or value borrowed from another source. |
+| **Financial values are exact decimals** | Financial amounts use exact decimal semantics, never binary floating point. Amounts are `EGP` only, keep their financial meaning, and preserve original source text separately. |
+| **Contract versions are identifiable** | Every contract declares a contract name and version. Contract version is distinct from the rule/configuration version, database schema version, and source data version. |
+
+`[Assumption]` Proposed field labels and identifiers in this document describe contract content; they are not approved database column names or new global project identifiers.
+
+---
+
+## 3. Main Contracts
+
+| Contract | Purpose | Essential Information (Proposed) | Producer / Consumer |
+| :--- | :--- | :--- | :--- |
+| **Source File Contract** | Represents one supplied CSV file as an immutable preserved input. | `file_id`; `snapshot_id`; declared source category (Orders, Payment Transactions, Gateway Settlements, or Bank Transactions); preserved content or immutable content reference; supplied file name/identity where available; submission and ingestion context; period context where supplied; reference to a declared structural expectation where one exists. File-level validation results are a separate contract. | Input Acquisition / Source Data Preservation → Validation, Evidence Management, Run provenance |
+| **Raw Source Record Contract** | Preserves each record actually extracted from a source file exactly as supplied, before validation. | `record_id`; `file_id`; `snapshot_id`; source category; source location (row or record position where available); original values or payload as supplied, including malformed or repeated records; unavailable-field markers; preservation provenance. No record is created when extraction is impossible. | Source Data Preservation → Validation, Canonical Processing, Evidence Management |
+| **Validation Result Contract** | Records a technical file-level or record-level validation outcome and reason. It is not a financial assessment. | `validation_result_id`; `run_id`; validation level (file or record); subject reference (`file_id` or `record_id`); pass/fail outcome; reason or technical condition code, or an explicit unresolved marker; source location where available; processing stage context; completeness observations where recorded. | Validation → Canonical Processing, Technical Exception Management, Evidence Management |
+| **Canonical Record Contract** | Represents one valid raw record in source-faithful derived form for a run. | `canonical_record_id`; `run_id`; source record reference; valid validation-result reference; represented entity type; supplied identifiers and references preserved as supplied; source status/lifecycle context; distinct supplied dates and timestamps; typed exact-decimal amount entries with concept, value, `EGP` currency, and availability; provisional entity fields under the applicable contract version; provenance. | Canonical Processing → Comparison Unit Preparation, Evidence Management, traceability consumers |
+| **Comparison Unit Contract** | Represents the derived item evaluated at one declared boundary, composed from one or more canonical records. | `comparison_unit_id`; `run_id`; boundary; member canonical-record references and composition (`1:1`, `1:N`, or `N:1`); eligibility basis including a declared provisional rule reference where used; provenance and run/rule context. It is not a confirmed relationship, and a canonical record may participate in multiple units. | Comparison Unit Preparation / Reconciliation Orchestration → Matching Engine, Boundary Outcome Management, Evidence Management |
+| **Boundary Outcome Contract** | Records the single boundary-level disposition for one eligible comparison unit. | `boundary_outcome_id`; `run_id`; boundary; `comparison_unit_ref`; disposition exactly one of `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`; reason category or explicit unresolved marker; conditional match-group reference for `Confirmed Match` or candidate-set reference for `Ambiguous Candidate`, never both; evidence packet reference; run/rule context by reference. No rank, score, or automatic selection is carried. | Matching / Boundary Outcome Management → Evidence Management, Discrepancy Classification, reporting and run comparison |
+| **Evidence Reference Contract** | Provides a traceable link from an evidence packet to a real preserved or derived target, or an explicit marker when evidence is missing or unavailable. | `evidence_reference_id`; evidence packet/outcome reference; exactly one target kind and target identifier (for example source file, raw record, validation result, canonical record, comparison unit, or financial condition); cited source location or value context where useful; evidence availability/state marker; run context. Missing or contradictory evidence uses an explicit marker, never a fabricated target. | Evidence Management / Investigation → Evidence Packet consumers, investigation, forward and backward traceability |
+| **Reconciliation Run Context Contract** | Binds one execution to a fixed input snapshot and declared rule version, and carries context to all derived outputs. | `run_id`; `snapshot_id`; immutable rule/configuration version reference; declared scope (stages and boundaries); period context where supplied; run lifecycle status; completion or limitation context where applicable. Each run binds exactly one snapshot and one rule version; reprocessing creates a new run and preserves prior runs. | Reconciliation Orchestration / Run Management → all processing stages, Evidence Management, run comparison and history |
+
+`[Verified Fact]` Run status, stage-level processing outcome, boundary-level disposition, financial conditions, and technical conditions are separate dimensions. A `Candidate Set` is never a `Match Group`, an `Ambiguous Candidate` is never a `Confirmed Match`, and a technical failure is never a financial discrepancy.
+
+---
+
+## 4. Important Data Rules
+
+**Source fields versus canonical fields.** Source fields are the original values extracted from a supplied file and preserved unchanged in the raw record. Canonical fields are a MIZAN-derived, source-faithful representation of a valid raw record produced under a declared contract version. Canonicalization may apply a declared mapping or typing rule, but it must not repair values, invent missing ones, flatten lifecycle meanings, or replace the original payload. Differences remain traceable to the source location.
+
+**Original values and provenance.** Raw records retain original values, source location, file reference, snapshot reference, and source category. Every derived record carries the run reference and references the upstream raw record, validation result, canonical record, or evidence packet from which it was produced. Provenance links must be real; unavailable links are explicit markers.
+
+**Unavailable values.** Missing optional information is represented with an explicit availability state, distinguishable from a supplied value that is empty or zero. Missing required information fails validation under the declared rule. An unavailable value is never inferred from another stage or another source.
+
+**Financial amounts and currency.** Each financial amount carries its financial concept (for example order value, captured amount, settlement gross, net payout, or bank credit), an exact decimal value, `EGP` currency, and availability state. Original source amount text remains in the raw record. Binary floating point and silent rounding are prohibited; documented components and unexplained residuals remain distinct. Final precision, scale, and rounding rules remain pending approval.
+
+**Run and snapshot identity.** Source files and raw records reference their snapshot. The run context binds one `run_id` to one snapshot and one rule/configuration version. Every derived record carries or resolves to `run_id`; records from different runs or snapshots must not be mixed. Reprocessing creates a new run with a new identity and retains earlier runs.
+
+**Contract versioning.** Each contract identifies its contract name and version in proposed metadata carried at the boundary, and historical outputs remain associated with the version that produced them. Changes should be additive where practical; a breaking change requires a new contract version. Contract versions, database schema versions, rule/configuration versions, and configuration format versions are separate concerns.
+
+---
+
+## 5. Contract Validation
+
+| Validation Area | What Is Checked at a Contract Boundary |
+| :--- | :--- |
+| **Required fields** | Required elements for the declared contract version are present. Omitted required elements fail contract validation; optional unavailable values must carry the explicit availability marker. Concrete source-required fields await `OQ-003` and `OQ-005`. |
+| **Data types** | Values match the contract's structural types: text, timestamps, booleans, exact decimals, lists, or preserved content references. Dates and timestamps stay distinct and are not silently coerced. |
+| **Identifiers and references** | Internal identifiers are present and unique within their scope; references resolve to existing records in the expected snapshot or run. Source identifiers and references may be absent or non-unique as supplied and are never fabricated. |
+| **Allowed status values** | Values belong to the declared controlled set. Boundary dispositions are limited to the three defined values; validation outcomes, technical conditions, and run statuses use their own separate sets. Unknown values fail validation rather than being remapped silently. |
+| **Amount representation** | Amount values are valid exact decimals of the declared financial concept, carry `EGP`, and include availability state. Binary floating-point representations and silent rounding are rejected. Invalid source amounts remain preserved in the raw record and produce a technical validation result. |
+| **Cross-reference consistency** | Run to snapshot/rule binding; file to snapshot membership; raw record to source file; validation result to same-run subject; canonical record to a valid same-run raw record and validation result; comparison-unit members to same-run canonical records; exactly one outcome per eligible unit; match/candidate references only for their matching disposition; evidence references to real targets within the same outcome/run. Contract version compatibility is also checked. |
+
+`[Verified Fact]` Contract validation checks structural and referential integrity only. Matching rules, eligibility decisions, candidate criteria, tolerances, fee calculations, and financial classification are not contract validation rules. A validation failure routes to a technical condition, never directly to a financial discrepancy or boundary disposition.
+
+---
+
+## 6. Dependencies and Open Questions
+
+`[Open Question]` No Open Question is resolved by this document. The following questions limit final field catalogs and rules while allowing the contract structure to proceed.
+
+| Open Question | Effect on Contracts | What Can Proceed Now / Remains Provisional |
+| :--- | :--- | :--- |
+| `OQ-003`, `OQ-005` | Exact source export structures, field names, status vocabularies, validation depth, and dataset shapes remain unknown. | Preserve raw payloads, locations, provenance, and typed amount structures now. Concrete field lists, CSV mappings, and source validation rules remain provisional. |
+| `OQ-004` | Comparison-unit definitions, matching behavior, candidate/ambiguity criteria, tolerances, and stable outcome identity format remain open. | Unit membership structure, boundary fields, and conditional match/candidate separation can proceed. Membership semantics, candidate criteria, and outcome identity format remain provisional. |
+| `OQ-010`, `OQ-024` | Order eligibility milestone and confirmation-versus-capture sequence rules remain open. | Carry eligibility-basis and sequence context where supplied. Eligibility determination and event-sequence rules remain provisional. |
+| `OQ-011` | Number of gateways and corporate bank accounts remains open. | Carry gateway/account context as supplied and keep references extensible. Fixed single-account or single-gateway assumptions and grouping rules remain provisional. |
+| `OQ-012` | Refund, partial-capture, chargeback, duplicate-capture, and adjustment scope remains open. | Represent distinct lifecycle amount concepts and separate financial/technical conditions now. Final event scope and component enumerations remain provisional. |
+
+`[Open Question]` Amount precision, scale, and rounding rules also remain pending Project Owner approval. The exact-decimal requirement and the distinction between original source text and parsed decimal values can proceed; fixed `NUMERIC` precision/scale and rounding behavior cannot be treated as final.
+
+---
+
+## 7. References
+
+Governing and technical:
+- [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
+- [technical-design-overview.md](./technical-design-overview.md)
+- [physical-database-design.md](./physical-database-design.md)
+
+Data Architecture:
+- [data-architecture-overview.md](../05-data-architecture/data-architecture-overview.md)
+- [canonical-data-model.md](../05-data-architecture/canonical-data-model.md)
+- [source-data-and-ingestion-model.md](../05-data-architecture/source-data-and-ingestion-model.md)
+- [data-lineage-and-provenance.md](../05-data-architecture/data-lineage-and-provenance.md)
+- [persistence-and-storage-design.md](../05-data-architecture/persistence-and-storage-design.md)
+
+Architecture, domain, product, and business:
+- [architecture-decisions.md](../04-architecture/architecture-decisions.md)
+- [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md)
+- [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md)
+- [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md)
+- [product-requirements.md](../03-product/product-requirements.md)
+- [business-requirements.md](../01-business/business-requirements.md)
+- [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md)
+
+---
+
+## 8. Change History
+
+| Date | Status | Author | Summary |
+| :--- | :--- | :--- | :--- |
+| `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed data contracts and schema guidance. |
+| `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
