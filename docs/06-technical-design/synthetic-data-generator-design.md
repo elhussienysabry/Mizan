@@ -82,11 +82,11 @@ This document is `Approved`. It defines proposed synthetic data generation respo
 | **Delayed settlement and bank posting** | Generate supplied settlement and posting dates that differ to verify recording of timing observations and retention of period context. | Timing observations can be generated now; delay-breach classification and cutoff expectations await `OQ-022`, `OQ-023`. |
 | **Invalid and malformed input** | Generate unreadable files, structurally invalid files, invalid or malformed fields, missing required data, and inconsistent records to verify technical validation failures, preserved original values, and separation from financial outcomes. | Can be generated within declared structural rules now; final source structure and validation rules await `OQ-003`, `OQ-005`. |
 | **Partial processing and technical failures** | Generate scenarios that trigger partial file/record processing, uncanonicalizable records, or run-level technical failures, to verify limitation visibility, preserved partial results, and non-conversion into financial outcomes. | Can be defined structurally now; interaction-specific failure injection awaits `OQ-006`. |
-| **Repeated runs and historical preservation** | Generate distinct repeated-run inputs, including the same snapshot and rule context and changed snapshot or rule context, so distinct run identity, snapshot and rule/configuration bindings, and preservation of prior results can be verified. | Can be generated now; comparison-based inconsistency detection is not an approved or supported scenario capability (`OQ-004`). |
+| **Repeated runs and comparison inputs** | Generate distinct repeated-run inputs, including the same snapshot and rule context, changed snapshot or rule context, and changed identity definition, so distinct run identity, snapshot and rule/configuration bindings, preservation of prior results, and the Run Comparison comparability states can be verified. | Can be generated now. Expected comparison classifications depend on the declared identity definition and on provisional rules (`OQ-004`); the generator produces inputs and declared expectations, never a comparison result. |
 
 `[Verified Fact]` No scenario may silently expand scope beyond Online Card Payments, `EGP`, and the four supported synthetic sources. Chargebacks, deferred channels, non-`EGP` currencies, and unsupported event types are not generated as in-scope scenarios unless explicitly deferred or excluded.
 
-`[Verified Fact]` Generating identical-setup reprocessing inconsistencies is not an approved or supported scenario capability. Actual outcome-to-outcome comparison, stable outcome identity, and reprocessing-inconsistency detection remain provisional under `OQ-004`. The generator may support distinct repeated-run inputs and historical-preservation scenarios, but it must not imply that it generates or verifies comparison-based inconsistency detection. Ordinary technical failure scenarios remain separate from hypothetical comparison-based findings.
+`[Verified Fact]` The generator produces **inputs and independently declared expectations**; it does not produce or verify comparison results. Run Comparison is specified in [run-comparison-design.md](./run-comparison-design.md) and consumes the outputs of two runs. The identity component list remains open under `OQ-004`, so repeated-run scenarios must declare the identity definition they assume. Ordinary technical failure scenarios remain separate from comparison-based findings.
 
 ### 4.1 Scenario Scope and Maturity
 
@@ -150,6 +150,19 @@ Traceability and reproducibility follow these boundaries:
 
 ---
 
+### 6.1 Upstream Traceability
+
+No new identifier is introduced. Each mapping rests on the content of the named section.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §2 Synthetic data principles | `PR-001`, `PR-002` | `BR-002`, `BR-016` | `CAP-005` | `PD-08`, `CN-03` |
+| §3 Source data generation | `PR-001`–`PR-003` | `BR-002` | `CAP-005`, `CAP-007` | `ADR-003` (Recorded) |
+| §4 Scenario categories, §5 expected outcomes | `PR-039`, `PR-044`, `PR-050`, `PR-069` | `BR-013`, `BR-015`, `BR-017` | `CAP-018`, `CAP-024`, `CAP-028` | `ADR-005` (Recorded) |
+| §6 Reproducibility and traceability | `PR-057` | `BR-018` | `CAP-035` | — (`OQ-005`) |
+
+---
+
 ## 7. Dependencies and Open Questions
 
 `[Open Question]` No existing Open Question is resolved by this document.
@@ -157,7 +170,7 @@ Traceability and reproducibility follow these boundaries:
 | Open Question | Effect on Synthetic Data Generation | Scenarios That Can Be Defined Now | Blocked or Provisional Aspects |
 | :--- | :--- | :--- | :--- |
 | `OQ-003` | Source export structures, field names, statuses, and availability remain open. | Structural generation against provisional contracts; preservation and validation-focused scenarios. | Final file schemas and source-specific field values. |
-| `OQ-004` | Matching rules, comparison-unit definitions, candidate/ambiguity criteria, stable outcome identity, and actual outcome-to-outcome comparison semantics remain open. | Structurally ambiguous, unmatched, matched, multi-record composition, and distinct repeated-run scenarios; preservation and history expectations. | Final expected dispositions for rule-dependent cases, comparison expectations, and any reprocessing-inconsistency detection. |
+| `OQ-004` | Matching rules, comparison-unit definitions, candidate/ambiguity criteria, tolerances, and the identity component list remain open. | Structurally ambiguous, unmatched, matched, multi-record composition, and distinct repeated-run scenarios; preservation, history, and comparison-input expectations. | Final expected dispositions for rule-dependent cases and the exact identity components assumed by repeated-run scenarios. |
 | `OQ-005` | Synthetic dataset volume, schema shapes, and discrepancy patterns remain open. | Controlled small structural scenarios and scenario categories. | Final dataset sizes, diversity, and pattern distributions. |
 | `OQ-010` | Order eligibility milestone and confirmation-versus-capture sequence remain open. | Order/payment relationship scenarios with declared eligibility basis. | Expected eligibility-dependent dispositions. |
 | `OQ-012` | Refund, partial-capture, chargeback, and adjustment scope remains open. | Structural representation of distinct lifecycle events and amounts. | Expected outcomes for partial captures, refunds, and adjustments; supported event sets; chargeback inclusion. |
@@ -165,7 +178,7 @@ Traceability and reproducibility follow these boundaries:
 | `OQ-022` | Timing tolerances and delay thresholds remain open. | Date differences recordable as timing observations. | Delay-breach classifications and expected timing exceptions. |
 | `OQ-023` | Period cutoff and in-flight handling remain open. | Supplied period context and period-edge records. | Expected treatment of in-flight and period-boundary records. |
 
-`[Verified Fact]` Scenarios that can be defined now emphasize structural behavior: preservation, validation feedback, exact decimal representation, relationship composition, ambiguity preservation, technical/financial separation, traceability, and history. Scenarios whose expected outcomes depend on unapproved matching, eligibility, event-scope, fee, timing, or cutoff rules remain provisional and must not hard-code invented policy. Reprocessing-inconsistency detection and outcome comparison remain provisional under `OQ-004` and are not scenario capabilities.
+`[Verified Fact]` Scenarios that can be defined now emphasize structural behavior: preservation, validation feedback, exact decimal representation, relationship composition, ambiguity preservation, technical/financial separation, traceability, and history. Scenarios whose expected outcomes depend on unapproved matching, eligibility, event-scope, fee, timing, or cutoff rules remain provisional and must not hard-code invented policy. Run Comparison classifications remain conditional on the declared identity definition and on `OQ-004`; the generator supplies scenario inputs, not comparison results.
 
 ---
 
@@ -205,3 +218,4 @@ Business, domain, product, architecture, and data architecture:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed Synthetic Data Generator Design. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Removed identical-setup reprocessing-inconsistency generation claims, keeping comparison and inconsistency detection provisional under `OQ-004`; separated scenario definition, generated source data, and independent expected results to avoid circular validation; clarified generator-side, source-field, and external evaluation metadata boundaries so MIZAN receives no expected-match or evaluation data; tied reproducibility to the complete declared generation inputs including generator and scenario versions; added scenario maturity distinctions for partial captures, fees/VAT, delayed posting, and deferred events; and aligned expected outcomes with evaluated-versus-unevaluated units and technical conditions. No Open Question or document status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Restored repeated-run and comparison-input scenario support by referencing the defined Run Comparison capability; kept the generator's independence from comparison results and narrowed the `OQ-004` effect to the identity component list. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

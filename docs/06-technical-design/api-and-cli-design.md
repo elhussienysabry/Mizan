@@ -64,7 +64,8 @@ This document is `Approved`. It defines proposed interface responsibilities and 
 | **Starting and tracking reconciliation runs** | Declaring run context (snapshot, rule/configuration version, scope, supplied period context) and starting a distinct run; reporting run status, limitations, and accessible run history separately from outcomes. | Data Team; Finance Operations |
 | **Accessing boundary outcomes and evidence** | Retrieving boundary dispositions separately per boundary and unit (`Confirmed Match`, `Ambiguous Candidate`, `Unmatched / Exception`), with reasons or unresolved markers and their evidence packets, provenance, and rule version. | Finance Operations; Data Team where technical context applies |
 | **Reviewing ambiguous and exceptional cases** | Presenting all candidate members of a Candidate Set without ranking, unmatched or unresolved outcomes, linked evidence, missing or conflicting evidence markers, and any retained human review context; recording human-recorded observations distinguished from system outcomes where supported. Recording an observation does not establish an approved finding; presenting an investigation case does not imply assignment or workflow management; reviewing an outcome does not grant closure or approval authority. | Finance Operations |
-| **Accessing historical runs and retained comparison context** | Retrieving and presenting preserved historical runs and their recorded outcomes. Run references and comparison context may be retained, but actual outcome-to-outcome comparison semantics and stable outcome identity remain provisional under `OQ-004`. The categories added, dropped, changed, and regrouped are not approved or guaranteed comparison capabilities, and interfaces must not imply that automatic reprocessing-inconsistency detection exists. Run history access is separate from actual comparison functionality. | Finance Operations; Data Team |
+| **Accessing historical runs** | Retrieving and presenting preserved historical runs, their bindings, and their recorded outcomes. Run history access is separate from comparison. | Finance Operations; Data Team |
+| **Requesting and reading a run comparison** | Requesting a comparison of a stated baseline run and target run within a stated boundary scope; reporting the comparability state before any difference; reporting added, dropped, changed, and regrouped outcomes per boundary with counts, both recorded sides, difference detail, and explicit limitations; reporting a run-level reprocessing inconsistency when identical snapshot and rules produce a difference. Interfaces must not present a comparison as a financial discrepancy, as a correctness verdict, or as a case resolution. Semantics are defined in [run-comparison-design.md](./run-comparison-design.md). | Finance Operations; Data Team |
 | **Accessing technical processing conditions** | Retrieving validation, execution, canonicalization, unit-preparation, and run-level technical conditions with stage context and affected files or records, kept separate from financial outputs. | Data Team; Finance Operations where limitations affect review |
 
 `[Verified Fact]` Interfaces must not imply that an `Ambiguous Candidate` is a confirmed match, that an `Unmatched / Exception` disposition proves loss, or that a completed run proves financial correctness. Partial results and limitations must accompany any presentation of outcomes.
@@ -107,6 +108,20 @@ Feedback must distinguish what failed, where it applies, and which outcome dimen
 
 ---
 
+### 5.1 Upstream Traceability
+
+No new identifier is introduced. Each mapping rests on the content of the named section.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §2 Interface direction | `PR-047`, `PR-063` | — | `CAP-027`, `CAP-030` | `OQ-006` open; `PD-03`, `PD-04` |
+| §3 Input, validation, and run capabilities | `PR-001`, `PR-056`, `PR-058` | `BR-018` | `CAP-005`, `CAP-036`, `CAP-037` | `ADR-010` (Proposed) |
+| §3 Outcome, evidence, and comparison capabilities | `PR-047`, `PR-066`, `PR-068` | `BR-013`, `BR-014`, `BR-017` | `CAP-027`, `CAP-030`, `CAP-039` | — |
+| §4 Interface boundaries | `PR-054` | `BR-021` | `CAP-032` | `ADR-008` (Proposed) |
+| §5 Errors and feedback | `PR-044`, `PR-045`, `PR-049`, `PR-067` | `BR-015`, `BR-022` | `CAP-024`, `CAP-028` | — |
+
+---
+
 ## 6. Open Questions and Dependencies
 
 `[Open Question]` No existing Open Question is resolved by this document.
@@ -114,7 +129,7 @@ Feedback must distinguish what failed, where it applies, and which outcome dimen
 | Open Question | Effect on Interface Design | What Can Proceed Now |
 | :--- | :--- | :--- |
 | `OQ-006` | Final Finance Operations interaction model, whether API and/or CLI are used, adoption and responsibilities of FastAPI and Typer candidates, permissions, assignment, and presentation of review and technical output remain open. | Interface-neutral capabilities, audience separation, boundary responsibilities, feedback principles, and Interface/API/CLI role separation without approving a specific implementation. |
-| `OQ-004` | Matching rules, comparison-unit behavior, candidate criteria, stable outcome identity, and actual outcome-to-outcome comparison semantics remain open. | Present candidate sets without ranking, dispositions as recorded, and preserved historical runs and recorded outcomes; retain run references and comparison context without asserting approved added, dropped, changed, or regrouped detection or automatic reprocessing-inconsistency detection. |
+| `OQ-004` | Matching rules, comparison-unit behavior, candidate criteria, tolerances, and therefore the identity component list used by Run Comparison remain open. Comparison behavior itself is defined in [run-comparison-design.md](./run-comparison-design.md) §3.7. | Present candidate sets without ranking, dispositions as recorded, preserved historical runs, and run comparison with a declared identity definition. |
 | `OQ-025` | Retained investigation status, notes, review context scope, permissions, assignment, and closure behavior remain open. | Support recording human-recorded observations distinct from system outcomes where defined, without inventing statuses, assignment workflows, approved findings, closure authority, or retention. |
 | `OQ-023` | Period cutoff and in-flight handling remain open. | Accept and display supplied period context and limitations without inferring cutoffs. |
 | `OQ-016`–`OQ-021` | Approval, closure, correction, escalation, and completeness sign-off authority remain open. | Present conditions for human review without implying authority, approval, closure, permissions, or assignment. |
@@ -128,6 +143,7 @@ Feedback must distinguish what failed, where it applies, and which outcome dimen
 Governing and technical:
 - [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
 - [technical-design-overview.md](./technical-design-overview.md)
+- [run-comparison-design.md](./run-comparison-design.md)
 - [data-contracts-and-schemas.md](./data-contracts-and-schemas.md)
 - [ingestion-and-validation-design.md](./ingestion-and-validation-design.md)
 - [canonical-processing-design.md](./canonical-processing-design.md)
@@ -157,3 +173,4 @@ Product, architecture, domain, and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed API and CLI Design. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Aligned historical run access with `OQ-004` by separating preserved run history from provisional comparison semantics and unapproved added/dropped/changed/regrouped or reprocessing-inconsistency detection; clarified API/CLI as proposed roles and FastAPI/Typer as candidates subject to `OQ-006`; aligned human review capabilities with Exception and Investigation Design limits on approved findings, assignment, permissions, and closure authority; reinforced separate representation of partial results, technical conditions, financial conditions, and boundary dispositions. No Open Question or status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Split the historical-runs capability into run history access and run comparison, and replaced the statement that added, dropped, changed, and regrouped comparison is unapproved with the defined comparison behavior in `run-comparison-design.md`. Narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

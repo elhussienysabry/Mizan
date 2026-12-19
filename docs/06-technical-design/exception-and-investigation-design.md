@@ -120,8 +120,24 @@ Every condition surfaced for investigation must be explainable from traceable ev
 - **Traceability chain:** Each review record links to the run, input snapshot, rule/configuration version, boundary outcome or technical condition, comparison unit where applicable, canonical records, raw records, source files, and source locations where available.
 - **System versus human provenance:** System-generated detections and classifications record their processing origin and version; human review records identify their human origin and the evidence consulted, without assuming a specific user-identity model.
 - **Condition versus decision history:** Human-recorded observations, suspected or potential causes, proposed investigation findings, and any formally authorized or approved conclusion (only if a governance authority is established) remain distinguishable over time; later records do not erase earlier recorded observations.
-- **Run history:** Later reconciliation runs produce new outcomes under their own snapshot and rule version. Investigations from an earlier run remain preserved and may reference later runs for additional context, while prior runs, outcomes, and review records remain preserved and are never overwritten. Actual outcome-to-outcome comparison semantics and stable outcome identity remain provisional under `OQ-004`. Detection or classification of a reprocessing inconsistency is not an already approved or guaranteed capability; such a condition may be identified only when an approved comparison mechanism supports it.
+- **Run history:** Later reconciliation runs produce new outcomes under their own snapshot and rule version. Investigations from an earlier run remain preserved and may reference later runs for additional context, while prior runs, outcomes, and review records remain preserved and are never overwritten. Comparison of two retained runs is a separate operation defined in [run-comparison-design.md](./run-comparison-design.md). A comparison result is analytical context for review; it never closes, resolves, or reassigns an investigation.
 - **Reporting boundaries:** Reports separate stage processing outcomes, boundary dispositions, financial conditions, technical conditions, and human findings; none may be blended into a single correctness or sign-off claim.
+
+---
+
+### 6.1 Upstream Traceability
+
+No new identifier is introduced. Each mapping rests on the content of the named section.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §2 Exception and condition handling | `PR-041`, `PR-042`, `PR-043`, `PR-054` | `BR-005`, `BR-008`, `BR-021` | `CAP-021`, `CAP-023`, `CAP-032` | `ADR-008` (Proposed) |
+| §2 Amount, residual, and duplicate-capture conditions | `PR-027`, `PR-040`, `PR-041`, `PR-065` | `BR-004`, `BR-005`, `BR-008` | `CAP-020`, `CAP-021`, `CAP-023` | — |
+| §5 Unresolved marking and conceptual distinctions | `PR-046` | `BR-014`, `BR-022` | `CAP-025` | — |
+| §3 Investigation evidence | `PR-047`, `PR-049`, `PR-050` | `BR-017` | `CAP-027`, `CAP-028` | `ADR-009` (Proposed) |
+| §4 Investigation lifecycle | `PR-052`, `PR-053` | `BR-019` | `CAP-031` | — |
+| §5 Manual review and resolution | `PR-052`, `PR-055` | `BR-019`, `BR-020` | `CAP-031`, `CAP-033` | — |
+| §6 Traceability and history | `PR-055`, `PR-058` | `BR-018` | `CAP-033`, `CAP-037` | `ADR-010` (Proposed) |
 
 ---
 
@@ -133,7 +149,7 @@ Every condition surfaced for investigation must be explainable from traceable ev
 | :--- | :--- | :--- |
 | `OQ-025` | Retained investigation status, notes, permissions, assignment, and retention scope remain open. | Evidence context, condition separation, human review records distinguished from system results, and history preservation without a status enum, assignment workflow, or retention period. |
 | `OQ-006` | User interaction, investigation presentation, permissions or role-based access control, assignment, and execution interface remain open. | Interface-neutral evidence, review, and traceability capabilities; no UI, CLI, or API is defined. |
-| `OQ-004` | Matching rules, candidate criteria, ambiguity criteria, stable outcome identity, and outcome-to-outcome comparison semantics remain open. Detection or classification of a reprocessing inconsistency is not an approved or guaranteed capability and is possible only when an approved comparison mechanism supports it. | Preserve candidate sets, reasons, unresolved markers, evidence context, and run history without inventing rules, ranking criteria, comparison semantics, or consistency classifications. |
+| `OQ-004` | Matching rules, candidate criteria, ambiguity criteria, tolerances, and therefore the identity component list used by Run Comparison remain open. Comparison behavior is defined in [run-comparison-design.md](./run-comparison-design.md). | Preserve candidate sets, reasons, unresolved markers, evidence context, and run history without inventing rules, ranking criteria, or consistency classifications. |
 | `OQ-012` | Refund, partial-capture, chargeback, and adjustment scope remains open. | Keep refund, adjustment, and unexplained residual conditions distinct; preserve source evidence and avoid classification beyond declared scope. |
 | `OQ-016`–`OQ-020`, `OQ-022`, `OQ-023` | Closure authority, approval authority for confirming findings or root causes, correction approval, delayed-payout escalation, refund/chargeback review ownership, timing tolerances, and period cutoff remain open. | Record human observations and proposed findings and preserve unresolved states; do not invent approval policies, confirmed-finding authority, escalation procedures, timing thresholds, or cutoff rules. |
 
@@ -176,3 +192,4 @@ Product and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed Exception and Investigation Design. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified that cross-run comparison semantics and reprocessing-inconsistency detection remain provisional under `OQ-004`; distinguished human-recorded observations, suspected causes, proposed findings, and formally authorized conclusions without assuming an authority model; made interface-neutral limitations on assignment, permissions, status transitions, closure/escalation, and UI/API/CLI explicit; preserved responsibility separation without automatic routing. No Open Question or status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Replaced the statement that reprocessing-inconsistency detection is unapproved with the defined comparison operation and its review-only role; narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

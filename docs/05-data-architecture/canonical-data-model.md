@@ -17,7 +17,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-18` |
+| **Last Updated** | `2026-12-19` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [data-architecture-overview.md](./data-architecture-overview.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [domain-glossary.md](../02-domain/domain-glossary.md); [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md); [business-requirements.md](../01-business/business-requirements.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -117,7 +117,7 @@ The principles below translate the existing business, domain, and architecture b
 | Group | Conceptual Entities | Nature |
 | :--- | :--- | :--- |
 | **Source Data Entities** | Order; Payment Attempt; Authorization; Capture; Refund, where supplied and in scope; Gateway Transaction / Gateway Transaction Reference; Settlement Batch; Settlement Line, where supplied; Bank Transaction; Bank Credit | Concepts supplied by the source systems. Their values are source facts. |
-| **MIZAN Processing Entities** | Source File; Source Record; Validation Result; Canonical Record; Reconciliation Run; Comparison Unit; Match Group; Candidate Set; Boundary Outcome | Concepts created by MIZAN to preserve, validate, represent, and evaluate source data. They are derived from source evidence and run context. |
+| **MIZAN Processing Entities** | Input Snapshot; Source File; Source Record; Validation Result; Canonical Record; Reconciliation Run; Comparison Unit; Match Group; Candidate Set; Boundary Outcome | Concepts created by MIZAN to preserve, validate, represent, and evaluate source data. They are derived from source evidence and run context. |
 | **Investigation Entities** | Financial Discrepancy Condition; Technical Exception; Evidence Packet; Evidence Reference; Investigation Context, only within documented scope | MIZAN-derived assessment and evidence concepts used to support human investigation. |
 
 `[Verified Fact]` `Payment` is the umbrella payment-domain concept and workflow stage. It is not assumed to be a separate implementation entity and must not be flattened into a single paid flag (`ASM-008`; `reconciliation-domain-model.md` §6.2). `Gateway Settlement` is the settlement process and stage; `Settlement Batch` is one batch produced by that process.
@@ -306,55 +306,71 @@ flowchart LR
 
 - **Source File:** One supplied synthetic CSV file for a source category (Orders, Payments, Gateway Settlements, or Bank Transactions), associated with a source category and a file/snapshot reference. A file is preserved with its supplied context before or independently of validation, including when it cannot be read. A supplied file that cannot be read or does not match expected structure produces an explicit file-level validation failure and is not treated as an empty valid file (`PR-001`, `PR-002`). A Source File may contain zero, one, or many Source Records. A file that cannot be read may have zero Source Records.
 - **Source Record:** One record actually extracted from a supplied source file, with its original values, source location, and reference to the file/snapshot. Source Records include records later found valid, invalid, or rejected. They are preserved before or independently of validation outcomes (`PR-003`–`PR-005`; `BR-002`, `BR-020`). Where extraction is impossible, no Source Record is claimed and no record is fabricated; the original file and its available submission context remain preserved, and the failure is recorded explicitly.
+- **Terminology note:** `[Verified Fact]` **Source Record** in this document is the same concept that the ingestion model and the physical design call **Raw Source Record** (`raw_source_record`). One record extracted from one supplied file, preserved with its original values before validation. Two names, one concept; no second entity is implied.
 - **Relationships:** One Source File may contain zero, one, or many Source Records, depending on what can actually be extracted. Each Source Record belongs to one Source File and represents an actually extracted record. A Source Record does not reference a Canonical Record; instead, a Canonical Record references its valid Source Record.
 
-### 5.2 Validation Result
+### 5.2 Input Snapshot
+
+- **Purpose:** One declared, fixed set of supplied source files that a run processes as a single unit. The Input Snapshot is the boundary of reproducibility: it states exactly which evidence a run was given, so a later run can be given the same evidence (`PR-056`, `PR-057`; `BR-018`; `ADR-010` proposed).
+- **Identity:** Snapshot identity is MIZAN-derived and allocated when the snapshot is declared. It is stable for the life of the snapshot and is never reused. It is an internal identity, not a source identifier and not a cross-run outcome identity.
+- **Conceptual content:** snapshot identity; declaration time; the declared member Source Files, each with its source category and ordinal position in the snapshot; optional supplied period context, recorded as supplied; submission context where available; and explicit completeness observations about what was supplied, never a claim that the supply was complete (`BR-016`, `BR-022`; `OQ-021`, `OQ-023`).
+- **Relationship to Source Files:** One Input Snapshot contains zero, one, or many Source Files. Each Source File belongs to exactly one Input Snapshot when the snapshot is declared. A file cannot be added to, removed from, or replaced within a declared snapshot; adding or changing a file requires a new snapshot (`PR-056`, `PR-059`). A file supplied but unreadable is still a member of the snapshot and is preserved with an explicit file-level failure (`PR-002`).
+- **Relationship to Source Records:** Source Records are extracted from member Source Files, so every Source Record reaches its Input Snapshot through exactly one Source File. A snapshot with an unreadable file therefore contains that file and zero Source Records from it. No Source Record exists outside a snapshot.
+- **Relationship to Reconciliation Runs:** One Reconciliation Run references exactly one Input Snapshot. Multiple runs may reference the same snapshot; a run never mixes two snapshots (`PR-056`). The snapshot reference is part of every outcome's run context (`PR-051`, `PR-062`).
+- **Role in repeatable processing:** Repeatable processing means executing again against the same declared snapshot and rule/configuration version. The snapshot supplies unchanged evidence; the rule/configuration version supplies unchanged interpretation. Neither is edited in place, so a difference between runs is a property of execution, not of hidden input change (`PR-057`, `PR-058`; `BR-018`).
+- **Role in Run Comparison:** Snapshot identity is a comparability input. Two runs on the same snapshot and rule version can be compared under the `Identical Condition`; two runs on different snapshots can still be compared, but the difference is labelled `Different Declared Condition` and is not a reprocessing inconsistency (`PR-060`, `PR-061`, `PR-068`; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.1).
+- **Lifecycle and immutability:** Declaration, then use by one or more runs. After declaration the snapshot is insert-once and immutable: its membership, member ordinals, and recorded period context are never updated, repaired, or deleted by MIZAN. A new input set is a new snapshot. Retention duration is not defined here (`OQ-025`); immutability is a design requirement, not a retention policy. Source-evidence immutability and snapshot immutability are separate requirements that reinforce each other (`PD-11`; `BR-002`, `BR-020`).
+- **Guardrails:** A snapshot is not a data-quality certificate: it does not prove the supplied data is complete, valid, or sufficient (`BR-022`, `PR-050`). Registering files in a snapshot never implies validation success (`PR-002`, `PR-044`). A snapshot is not a source record and is not a financial event.
+
+`[Assumption]` The snapshot is the unit of declared input, rather than the period or the run. Reason: a period can be re-declared, and a run is an execution, not an input set. `PR-056` requires exactly one snapshot per run, which this structure satisfies directly.
+
+### 5.3 Validation Result
 
 - **Purpose:** Records the outcome of evaluating a preserved Source File or Source Record: pass or fail, reason, source location, and reference to the preserved source evidence. Validation results also record completeness observations and technical input conditions separately from financial outcomes.
 - **Conceptual content:** validation level (file or record), outcome, reason, source location, reference to the preserved source record and file/snapshot reference. A Validation Result is not a boundary disposition and is not a financial discrepancy (`BR-015`, `BR-021`; `PR-002`–`PR-004`, `PR-044`).
 - **Relationships:** A Validation Result evaluates one Source File or one Source Record. A Source Record may have a validation outcome and remain preserved whether valid or invalid. Only valid preserved records proceed to Canonical Records. Invalid or rejected records remain traceable through their Validation Result, original values, file/snapshot reference, and source location.
 
-### 5.3 Canonical Record
+### 5.4 Canonical Record
 
 - **Purpose:** A derived, source-faithful representation of a valid preserved Source Record across the four stages. It preserves source-specific meaning, identifiers/references, lifecycle distinctions, and provenance, and marks absent fields as unavailable (`PR-008`–`PR-016`).
 - **Conceptual content:** represented entity type (Order, Payment Attempt, Authorization, Capture, Refund, Gateway Transaction, Settlement Batch, Settlement Line, Bank Transaction, or Bank Credit where supplied), supplied identifiers/references, `EGP` amount concepts, status/lifecycle context, supplied dates/timestamps, provenance reference to the preserved Source Record and its Source File, and explicit unavailable-field markers where applicable.
 - **Guardrails:** A Canonical Record never replaces source evidence, never repairs a source value, and never creates a universal cross-system identifier or an unsupported link (`PR-005`, `PR-015`, `PR-048`; `BR-002`).
 - **Relationships:** `[Assumption]` Each Canonical Record derives from one valid preserved Source Record. Invalid or rejected Source Records have no Canonical Record. A Canonical Record may participate in zero, one, or multiple Comparison Units, because one source record may participate in zero, one, or multiple boundary-level evaluations without contradiction (`BR-001`; `reconciliation-domain-model.md` §6.4.1; `domain-glossary.md` Comparison Unit).
 
-### 5.4 Reconciliation Run
+### 5.5 Reconciliation Run
 
 - **Purpose:** One execution of MIZAN against one declared input snapshot, one period context where supplied, and one rule/configuration version, with a unique run identity (`PR-056`; `BR-018`; `ADR-010` proposed).
 - **Conceptual content:** run identity, input snapshot reference, period context where supplied, rule/configuration version, declared scope, outcome context, and run history context. Exact run states and status vocabulary are not defined here (`PR-062`).
 - **Relationships:** One Reconciliation Run produces the stage-level processing outcomes, Comparison Units, Boundary Outcomes, Candidate Sets, Match Groups, discrepancy and technical conditions, and Evidence Packets produced in its declared scope. Run context is attached to each outcome and evidence packet (`PR-051`).
 - **Guardrails:** A run is distinct from its Boundary Outcomes and from run status. Run status must not change, mask, or replace a boundary disposition (`PR-062`; `BR-001`). Prior runs are preserved and not overwritten (`PR-058`). Repeatability does not prove correctness (`BR-022`).
 
-### 5.5 Comparison Unit
+### 5.6 Comparison Unit
 
 - **Purpose:** The item evaluated at one declared adjacent boundary. It is not necessarily a single source record; it can be a composed relationship with provenance, such as an order-to-capture unit or a settlement-payout-to-bank-credit unit under `1:1`, `1:N`, or `N:1` composition (`PR-016`, `PR-017`–`PR-019`, `PR-023`; `BR-023`).
 - **Conceptual content:** boundary context, constituent Canonical Record references and their composition, provenance, eligibility basis including a declared provisional rule where no approved rule exists (`PR-020`), and run/rule context.
 - **Relationships:** A Comparison Unit is composed from one or more Canonical Records. One Canonical Record may participate in more than one Comparison Unit. Each eligible Comparison Unit at a declared boundary receives exactly one Boundary Outcome disposition.
 - **Guardrails:** Exact comparison-unit definitions remain unresolved (`OQ-004`, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-023`, `OQ-024`). Raw record counts from different stages are not treated as equivalent denominators (`BR-023`).
 
-### 5.6 Match Group
+### 5.7 Match Group
 
 - **Purpose:** Preserves the composition of a confirmed multi-record relationship at a boundary, showing which source record(s) correspond to which counterpart(s) under `1:1`, `1:N`, or `N:1` where supported by evidence (`BR-010`, `BR-023`; `reconciliation-domain-model.md` §6.4.3).
 - **Relationships:** A Match Group is associated with a `Confirmed Match` Boundary Outcome (`1:1` conceptually). It refers to the constituent Comparison Unit elements and Canonical Records, with their provenance. It is not the candidate set of an `Ambiguous Candidate`.
 - **Guardrail:** A Match Group is a confirmed relationship composition at the evaluated boundary only. It does not prove bank receipt, financial correctness beyond that boundary, or that other boundaries are correct (`PR-035`, `PR-050`; `BR-001`, `BR-022`).
 
-### 5.7 Candidate Set
+### 5.8 Candidate Set
 
 - **Purpose:** Preserves two or more plausible candidate counterparts that satisfy declared candidate criteria when available evidence does not disambiguate them. The Candidate Set and its supporting evidence are kept for human review (`PR-031`; `BR-013`; `CN-07`).
 - **Relationships:** A Candidate Set is associated with an `Ambiguous Candidate` Boundary Outcome. It refers to the plausible candidate records or comparison elements and the evidence that made them plausible. It is not a Match Group and never a confirmed relationship.
 - **Guardrail:** MIZAN must not select the first, nearest, highest-ranked, or any arbitrary candidate. An `Ambiguous Candidate` is never counted as a `Confirmed Match` (`PR-029`, `PR-031`, `PR-032`). Exact candidate and ambiguity criteria remain unresolved (`OQ-004`).
 
-### 5.8 Boundary Outcome
+### 5.9 Boundary Outcome
 
 - **Purpose:** Records the single boundary-level reconciliation disposition for an eligible Comparison Unit at a declared boundary: `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception` (`PR-021`; `BR-001`, `BR-013`, `BR-014`).
 - **Conceptual content:** boundary, Comparison Unit reference, disposition, reason category or explicit unresolved marker, run context, snapshot and period context, and rule/configuration version (`PR-051`).
 - **Relationships:** Each eligible Comparison Unit receives exactly one Boundary Outcome at its boundary. A Boundary Outcome is associated with a Match Group when `Confirmed Match`, a Candidate Set when `Ambiguous Candidate`, and an Evidence Packet in every case (`1:1`). Every recorded outcome is preserved in Evidence Management; only outcomes with applicable observable financial conditions proceed to Discrepancy Classification (`PR-047`; `BR-017`).
 - **Guardrail:** A Boundary Outcome is a MIZAN reconciliation assessment. It is not a replacement for source records and not a financial action (`PD-11`, `PR-052`).
 
-### 5.9 Separate Dimensions of Outcome
+### 5.10 Separate Dimensions of Outcome
 
 The dimensions below must remain distinct in the model (`BR-001`, `BR-021`; `PR-004`, `PR-045`, `PR-062`, `PR-064`; `ADR-008` proposed):
 
@@ -428,6 +444,10 @@ The dimensions below must remain distinct in the model (`BR-001`, `BR-021`; `PR-
 | **Settlement Batches → Bank Credits** | `1:1` typical; `1:N` split; `N:1` grouped possible | One settlement payout typically maps to one bank credit; a payout may split across multiple bank credits, or multiple payout batches may group into one bank credit. | `[Assumption]` `ASM-009`; `[Verified Fact]` `BR-010`, `BR-023`; **preserved wording conflict (§7.2)** |
 | **Bank Credits → Settlement Batches (inverse view)** | `1:1` typical; `1:N` grouped; `N:1` split possible | Viewed from the bank side: one credit typically corresponds to one batch, one credit may correspond to multiple grouped batches, or multiple credits may correspond to one split batch. | Same mapping patterns as above; `ASM-009`, `BR-010`; **preserved wording conflict (§7.2)** |
 | **Bank Transaction → Bank Credit** | Subset; `1:1` when the Bank Transaction is an incoming credit | A Bank Credit is a Bank Transaction representing incoming funds. Bank statements may also contain other transactions such as debits or bank charges. | `[General Domain Principle]` `ASM-013`; `BR-009`; `reconciliation-domain-model.md` §7 |
+| **Input Snapshot → Source Files** | `1:N`; membership fixed at declaration | One declared snapshot contains zero, one, or many Source Files. Each Source File belongs to exactly one snapshot. A file cannot be added, removed, or replaced inside a declared snapshot; a change of membership requires a new snapshot. | `[Verified Fact]` `PR-001`, `PR-056`, `PR-059`; `BR-018`; `ADR-010` proposed |
+| **Input Snapshot → Source Records** | Indirect `1:N` through Source Files | Every Source Record reaches its snapshot through exactly one member Source File. An unreadable member file contributes zero Source Records and remains a member. No Source Record exists outside a snapshot. | `[Verified Fact]` `PR-002`–`PR-005`; `BR-002` |
+| **Reconciliation Run → Input Snapshot** | `N:1`; exactly one snapshot per run | One run references exactly one declared Input Snapshot, and multiple runs may reference the same snapshot. A run never mixes snapshots. | `[Verified Fact]` `PR-056`; `BR-018`; `ADR-010` proposed |
+| **Input Snapshot → Run Comparison** | Comparability input, not a relationship | Snapshot identity participates in the comparison comparability state: same snapshot and rules allows the `Identical Condition`; a different snapshot yields `Different Declared Condition` and no reprocessing inconsistency. | `[Verified Fact]` `PR-060`, `PR-061`, `PR-068`; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.1 |
 | **Source Record → Canonical Record** | `[Assumption]` Valid source record `1:[0..1]` canonical record; invalid or rejected source records have no canonical record | A Canonical Record derives from one valid preserved Source Record and references its provenance. Invalid or rejected records remain preserved and traceable through validation results, not through canonical records. | `[Assumption]` model rule consistent with `PR-003`–`PR-005`, `PR-008`–`PR-016`; no approved cardinality exists |
 | **Canonical Record → Comparison Units** | One record may participate in zero, one, or multiple comparison units | One source record may participate in zero, one, or multiple boundary-level evaluations across or within boundaries without contradiction. Exact unit definitions remain unresolved. | `[Verified Fact]` `BR-001`, `BR-023`; `PR-016`; `reconciliation-domain-model.md` §6.4.1; `OQ-004`, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-023`, `OQ-024` |
 | **Comparison Unit → Boundary Outcome** | `1:1` per declared boundary | Each eligible Comparison Unit at a boundary receives exactly one boundary-level disposition: `Confirmed Match`, `Unmatched / Exception`, or `Ambiguous Candidate`. | `[Verified Fact]` `BR-001`, `BR-013`, `BR-014`; `PR-021` |
@@ -601,6 +621,7 @@ flowchart TB
 | 10 | **No unsupported financial conclusions** | Missing or unmatched data, an unexplained residual, a discrepancy condition, or an evidence packet never establish loss, fraud, gateway or bank failure, or a confirmed root cause. Documented components are variance-explanation evidence, not automatic discrepancy categories. | Domain invariants 6, 7, 9, 10; `BR-008`, `BR-014`, `BR-017`, `BR-022`; `PR-042`, `PR-046`, `PR-052`, `PR-070` |
 | 11 | **No universal identifier assumption** | Source identifiers and references are preserved as supplied; no common cross-system key is required, assumed, or fabricated. Unavailable references are marked unavailable. | Domain invariant 1; `ASM-013`; `BR-002`; `PR-015`, `PR-048` |
 | 12 | **Synthetic scenario scope** | Northstar Commerce is fictional and all scenario data is synthetic. Canonical entities are designed for the documented baseline only. | Domain invariant 12; `PD-02`, `PD-08`, `CN-03`; `PR-070` |
+| 13 | **Input snapshot immutability** | A declared Input Snapshot is insert-once. Its membership, member ordinals, and recorded period context are never updated, repaired, or deleted; a different input set is a new snapshot. A snapshot never states that the supplied data was complete or valid. | `PR-001`, `PR-002`, `PR-056`, `PR-059`; `BR-016`, `BR-022`; `ADR-010` proposed |
 
 ---
 
@@ -641,7 +662,7 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | **Settlement-to-bank cardinality** | The documented `1:1`, `1:N`, and `N:1` patterns are preserved, and the wording conflict in `company-profile.md` §5.4 is recorded without resolution (§7.2). | No new OQ ID; conflict preserved |
 | **Missing and unavailable data handling** | Source structures and export coverage are unresolved; the model records unavailable markers without inventing values. | `OQ-003`, `OQ-005`, `OQ-023` |
 | **Investigation Context** | Retained investigation status and notes scope is unresolved; the model includes it only within documented scope. | `OQ-025`; `PR-055` |
-| **Traceability references** | Exact identifier format and stable outcome identity design are deferred; the model uses reference categories without formats. | `OQ-001`; `PR-060` |
+| **Traceability references** | Exact identifier format is deferred; the model uses reference categories without formats. The Run Comparison identity **component list** is deferred, while the identity structure (boundary plus declared key) and comparison semantics are defined in [run-comparison-design.md](../06-technical-design/run-comparison-design.md). | `OQ-001`; `OQ-004`; `PR-060` |
 
 ### 12.3 Document-Local Assumptions and Open Notes
 
@@ -704,3 +725,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/canonical-data-model.md` covering purpose and scope, canonical modeling principles, conceptual entity group overview, source data entities, MIZAN processing entities, financial lifecycle representation, relationships and cardinalities with the preserved settlement-to-bank wording conflict, identifiers and references, missing and unavailable data, source facts versus MIZAN-derived data, model invariants, relevant Open Questions, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
+| `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added the Input Snapshot entity as §5.2 (purpose, identity, relationship to source files, source records, runs, repeatable processing, and Run Comparison, lifecycle and immutability), renumbered the following processing-entity sections, added the entity to §3.1, added snapshot relationships to §7.1, added invariant 13, and narrowed the outcome-identity note in §12.2. No Open Question resolved, no status changed, and no physical design decided. |

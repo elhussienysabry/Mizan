@@ -17,7 +17,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-18` |
+| **Last Updated** | `2026-12-19` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [data-architecture-overview.md](./data-architecture-overview.md); [canonical-data-model.md](./canonical-data-model.md); [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md); [component-architecture.md](../04-architecture/component-architecture.md); [system-context-and-boundaries.md](../04-architecture/system-context-and-boundaries.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [business-requirements.md](../01-business/business-requirements.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -466,7 +466,7 @@ flowchart TB
 ### 13.1 Ingestion and Input Snapshots
 
 - `[Verified Fact]` Each run is bound to exactly one input snapshot and one rule/configuration version (`PR-056`; `BR-018`; `ADR-010` proposed).
-- `[Assumption]` An input snapshot is the declared set of supplied files and their references for a run, with period context where supplied. Ingestion records the file/snapshot reference for each supplied file and preserves the records that can actually be extracted under it.
+- `[Assumption]` An input snapshot is the declared set of supplied files and their references for a run, with period context where supplied. Ingestion records the file/snapshot reference for each supplied file and preserves the records that can actually be extracted under it. The snapshot is declared once, is insert-once, and is never edited in place ([canonical-data-model.md](./canonical-data-model.md) §5.2).
 - `[Verified Fact]` A run must not mix snapshots or rule versions. A second snapshot requires a different run identity (`PR-056`; `BR-018`).
 - `[Open Question]` Period cutoff and in-flight handling remain unresolved. Period context is recorded where supplied; no cutoff rule is invented (`OQ-023`; `PR-038`).
 
@@ -481,9 +481,9 @@ flowchart TB
 ### 13.3 Reprocessing Guardrails
 
 - `[Verified Fact]` Ingestion must not overwrite previous source evidence or previous run history. Prior runs are preserved with their identity, snapshot, rule version, and outcome summary (`PR-058`; `BR-018`; `data-flow-and-processing-architecture.md` §3.K).
-- `[Verified Fact]` A reprocessing inconsistency on identical snapshot and rules is reported as a run-level exception with the difference set visible. It is not presented as a financial discrepancy (`PR-061`; `BR-022`).
+- `[Verified Fact]` A reprocessing inconsistency on identical snapshot and rules is reported as a run-level exception with the difference set visible. It is not presented as a financial discrepancy (`PR-061`; `BR-022`). The comparison that detects it is defined in [run-comparison-design.md](../06-technical-design/run-comparison-design.md); ingestion neither runs it nor depends on it.
 - `[Verified Fact]` Reprocessing consistency does not prove reconciliation correctness (`BR-022`; `PR-070`).
-- `[Assumption]` Ingestion context (file reference, snapshot reference, source category, source location, and validation results tied to the run) supports reproducibility and later comparison between runs.
+- `[Assumption]` Ingestion context (file reference, snapshot reference, source category, source location, and validation results tied to the run) supports reproducibility and later comparison between runs. Snapshot identity is a comparability input for Run Comparison: a different snapshot yields `Different Declared Condition`, not a reprocessing inconsistency.
 
 ---
 
@@ -597,3 +597,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/source-data-and-ingestion-model.md` covering purpose and scope, ingestion context and source categories, ingestion principles, conceptual ingestion lifecycle aligned with stages A–D, Source File model, Raw Source Record model, file-level and record-level validation, validation results and technical exceptions, valid and invalid record handling, duplicate and repeated input handling, ingestion summary, reprocessing and snapshot considerations, security and integrity, relevant Open Questions, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
+| `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: aligned §13.1 with the Input Snapshot entity in `canonical-data-model.md` §5.2 (insert-once declaration), and referenced the defined Run Comparison operation in §13.3 instead of an unspecified comparison. No Open Question resolved and no status changed. |

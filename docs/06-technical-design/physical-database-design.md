@@ -23,7 +23,18 @@
 
 This document is `Approved`. It is a **proposed** PostgreSQL physical design direction. All relation names, keys, column specifications, constraints, indexes, and storage choices are proposals pending Project Owner review, not final schema or executable DDL. The column specifications in §3.2 are implementation-planning proposals; unresolved source-specific fields remain marked provisional. `ADR-006` (PostgreSQL as intended persistence) remains **Proposed**.
 
-### 1.2 Purpose and Approach
+### 1.2 Approval Scope: Design Document Versus Technology Decision
+
+`[Verified Fact]` Two different approvals exist and must not be treated as one:
+
+| Approval | Scope | Current State | What It Does Not Do |
+| :--- | :--- | :--- | :--- |
+| **Approval of this document** | The structure, relations, keys, constraints, and reasoning recorded here. | `Approved` by the Project Owner on `2026-12-19`. | Does not approve PostgreSQL as the persistence decision, does not approve Python/Polars processing, and does not approve explicit run identity with controlled reprocessing. |
+| **Approval of a proposed technology decision** | The decision records that authorize the technology and the operating model. | `ADR-006` (PostgreSQL), `ADR-007` (Python and Polars), `ADR-008` (business/technical separation), `ADR-009` (evidence and provenance), and `ADR-010` (run identity and controlled reprocessing) all remain **Proposed**. | Cannot be granted by a design document, by an implementation choice, or by this remediation. Only the Project Owner can record an ADR decision. |
+
+`[Project Decision]` This document is therefore **approved as a design proposal that depends on unapproved decisions**. Every physical structure here is conditional on `ADR-006`; the amount-handling and processing structures are conditional on `ADR-007`; the separation structures are conditional on `ADR-008`; the provenance structures are conditional on `ADR-009`; and the run and comparison structures are conditional on `ADR-010`. If any of those decisions is rejected, this document must be revised before implementation. No ADR status is changed here.
+
+### 1.3 Purpose and Approach
 
 `[Verified Fact]` This document translates the conceptual model, persistence responsibilities, and lineage rules in the Data Architecture into a workable PostgreSQL design direction. It focuses on structural integrity, immutable source evidence, exact financial representation, reproducible runs, and clear separation of financial and technical outcomes.
 
@@ -68,7 +79,7 @@ The physical model must preserve the following upstream decisions. Details that 
 | `rule_configuration_version` | Preserves an immutable declared rule/configuration version applied by runs, including provisional labeling where applicable. | Derived configuration context |
 | `reconciliation_run` | Records one execution bound to exactly one snapshot and rule version, with lifecycle status and scope context. | Derived run context |
 | `run_stage_outcome` | Records per-record stage processing outcomes, separate from boundary dispositions. | Derived technical outcome |
-| `run_comparison`, `run_comparison_item` | Records baseline/target run comparison and added, dropped, changed, or regrouped outcomes under a declared stable identity. | Derived comparison result |
+| `run_comparison`, `run_comparison_item` | Records baseline/target run comparison: comparability state, declared identity definition, and added, dropped, changed, or regrouped outcomes under a declared stable identity. | Derived comparison result |
 | `comparison_unit`, `comparison_unit_member` | Records one item evaluated at a boundary and its canonical-record composition, supporting `1:1`, `1:N`, and `N:1` relationships. | Derived analytical construct |
 | `boundary_outcome` | Records exactly one disposition per eligible unit: `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`, with reason or explicit unresolved marker. | Derived assessment |
 | `match_group`, `match_group_member` | Records the confirmed composition associated with a `Confirmed Match` outcome only. | Derived composition |
@@ -173,15 +184,23 @@ The physical model must preserve the following upstream decisions. Details that 
 | `run_comparison.comparison_id` | `UUID` | `PK`, `NN` | One baseline/target comparison. |
 | `run_comparison.baseline_run_id` | `UUID` | `FK` → `reconciliation_run`, `NN` | Baseline run. |
 | `run_comparison.target_run_id` | `UUID` | `FK` → `reconciliation_run`, `NN` | Target run; `UQ (baseline_run_id, target_run_id)`. |
-| `run_comparison.declared_identity_context` | `TEXT` | `NULL` | Declared stable-outcome identity context; provisional and limited by `OQ-004`. |
+| `run_comparison.baseline_identity_definition_ref` | `TEXT` | `NN` | Identity definition declared by the baseline run's rule/configuration version; component list limited by `OQ-004`. |
+| `run_comparison.target_identity_definition_ref` | `TEXT` | `NN` | Identity definition declared by the target run. Must equal the baseline reference; equality is enforced because comparison is refused on mismatch ([run-comparison-design.md](./run-comparison-design.md) §3.1). |
+| `run_comparison.comparability_state` | `TEXT` | `NN` | `CK` in `Identical Condition`, `Different Declared Condition`, `Not Comparable`. |
+| `run_comparison.completion_state` | `TEXT` | `NN` | `CK` in proposed values `Complete`, `Partial`, `Refused`; a refused comparison holds no items. |
+| `run_comparison.limitations` | `TEXT` | `NULL` | Explicit statement of boundaries excluded, unidentifiable outcomes, identity collisions, and unavailable evidence. |
 | `run_comparison.created_at` | `TIMESTAMPTZ` | `NN` | Record creation time. |
 | `run_comparison_item.comparison_item_id` | `UUID` | `PK`, `NN` | One comparison difference. |
 | `run_comparison_item.comparison_id` | `UUID` | `FK` → `run_comparison`, `NN` | Owning comparison. |
 | `run_comparison_item.baseline_run_id`, `.baseline_outcome_id` | `UUID` | `NULL` | Both present or both absent; composite `FK (baseline_run_id, baseline_outcome_id)` → `boundary_outcome (run_id, boundary_outcome_id)`. |
 | `run_comparison_item.target_run_id`, `.target_outcome_id` | `UUID` | `NULL` | Both present or both absent; composite `FK (target_run_id, target_outcome_id)` → `boundary_outcome (run_id, boundary_outcome_id)`. |
-| `run_comparison_item.category` | `TEXT` | `NN` | `CK` in proposed values `added`, `dropped`, `changed`, `regrouped`; `CK` also enforces their baseline/target presence shape. |
+| `run_comparison_item.category` | `TEXT` | `NN` | `CK` in proposed values `added`, `dropped`, `changed`, `regrouped`, `unchanged`; `CK` also enforces their baseline/target presence shape. One item per identity per comparison. |
+| `run_comparison_item.comparison_unit_identity_key` | `TEXT` | `NN` | Declared identity key for the boundary, derived from declared identity components only. Never a generated surrogate ([run-comparison-design.md](./run-comparison-design.md) §3.2). |
+| `run_comparison_item.boundary` | `TEXT` | `NN` | Boundary of the compared identity; both sides must share it. |
+| `run_comparison_item.identity_state` | `TEXT` | `NN` | `CK` in `Resolved`, `Unidentifiable`, `Collision`. Only `Resolved` items carry a classification and paired outcome references. |
+| `run_comparison_item.difference_detail` | `JSONB` | `NULL` | Per-attribute differences with both values and explicit unavailable markers; populated for `changed` and `regrouped` items. |
 
-`[Assumption]` The baseline/target run identifiers on each comparison item must equal the owning comparison's runs; this is transactionally validated because nullable comparison shapes and ordinary foreign keys cannot express the whole rule. §7.2 keeps the comparison structure distinct from the unresolved identity algorithm.
+`[Assumption]` The baseline/target run identifiers on each comparison item must equal the owning comparison's runs; this is transactionally validated because nullable comparison shapes and ordinary foreign keys cannot express the whole rule. §7.2 keeps the comparison structure distinct from the open identity component list (`OQ-004`).
 
 #### 3.2.3 Comparison units, outcomes, and composition
 
@@ -404,7 +423,7 @@ The following states are distinct and must not be collapsed:
 
 `[Project Decision]` `run_comparison` and `run_comparison_item` store the proposed comparison structure and the categories `added`, `dropped`, `changed`, and `regrouped`. The stored structure records a baseline/target run pair, category, and linked outcomes. It does not define a final stable outcome identity algorithm, matching of outcomes across runs, or the rules that classify an item as changed or regrouped. Those remain unresolved under `OQ-004`; `declared_identity_context` is optional provisional context only and cannot be treated as a finalized identity specification.
 
-`[Verified Fact]` Comparison never rewrites outcomes. A difference between runs with identical snapshot and rule version is recorded as a run-level technical inconsistency, not a financial discrepancy (`PR-060`, `PR-061`, `PR-068`). Until `OQ-004` resolves identity and comparison rules, the comparison tables support structural storage and review, not an approved identity standard.
+`[Verified Fact]` Comparison never rewrites outcomes. A difference between runs under `Identical Condition` is recorded as a run-level technical condition, not a financial discrepancy (`PR-060`, `PR-061`, `PR-068`; [run-comparison-design.md](./run-comparison-design.md) §3.4). Comparison rows are insert-once and reference both runs by composite key. The identity definition reference is stored per comparison, so a comparison remains interpretable after a later identity definition changes. The identity **component list** remains open under `OQ-004`; the storage structure does not depend on which components are declared.
 
 ### 7.3 Snapshots, Run History, and Traceability
 
@@ -449,6 +468,20 @@ Proposed migration discipline:
 
 ---
 
+### 9.1 Upstream Traceability
+
+No new identifier is introduced. Each mapping rests on the content of the named section.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §3.2.1 Input, preservation, and validation | `PR-001`–`PR-006`, `PR-044` | `BR-002`, `BR-015`, `BR-020` | `CAP-005`–`CAP-010` | `ADR-003`, `ADR-004` (Recorded) |
+| §3.2.2 Canonical data, run context, and comparisons | `PR-051`, `PR-056`, `PR-060`, `PR-068` | `BR-018` | `CAP-036`, `CAP-039` | `ADR-006`, `ADR-010` (Proposed) |
+| §3.2.3 Comparison units, outcomes, and composition | `PR-023`, `PR-028`, `PR-030` | `BR-001`, `BR-010`, `BR-013`, `BR-023` | `CAP-018`, `CAP-021` | `ADR-005` (Recorded) |
+| §3.2.4 Conditions, evidence, and shared reference targets | `PR-041`, `PR-045`, `PR-047`, `PR-054` | `BR-008`, `BR-017`, `BR-021` | `CAP-023`, `CAP-027`, `CAP-032` | `ADR-008`, `ADR-009` (Proposed) |
+| §7 Immutability, snapshots, and runs | `PR-003`, `PR-005`, `PR-058` | `BR-002`, `BR-018` | `CAP-007`, `CAP-037` | `ADR-004` (Recorded), `ADR-010` (Proposed) |
+
+---
+
 ## 10. Critical Unresolved Decisions
 
 `[Open Question]` No existing Open Question is resolved, narrowed, or closed. The proposed physical model preserves placeholders or provisional structures where final decisions are blocked.
@@ -474,6 +507,7 @@ Proposed migration discipline:
 Governing and technical:
 - [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
 - [technical-design-overview.md](./technical-design-overview.md)
+- [run-comparison-design.md](./run-comparison-design.md)
 
 Data Architecture:
 - [data-architecture-overview.md](../05-data-architecture/data-architecture-overview.md)
@@ -507,3 +541,4 @@ Architecture, domain, product, and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Simplified for readability: condensed detailed table/column catalogs into entity, relationship, constraint, precision, immutability, indexing, migration, and dependency summaries. No established decision, key constraint, unresolved question, or status changed. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified that `source_file.file_content` preserves exact original file bytes while `raw_source_record.original_payload` is an extracted structured JSONB representation that does not guarantee preservation of original field ordering, duplicate field names, or lexical formatting; clarified the boundary-outcome completion invariant for eligible units that reach boundary evaluation, with no fabricated outcomes for units not evaluated because a run failed or stopped early. No other changes were made. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Added comparison comparability state, completion state, limitations, per-run identity definition references, identity key, identity state, boundary, and difference detail to the existing comparison structures; added `unchanged` to the classification check; corrected §7.2 to reference the defined comparison behavior and to scope the open part to the identity component list. Added §1.2 stating the distinction between approval of this design document and approval of the Proposed ADRs it depends on (`ADR-006`–`ADR-010`). No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

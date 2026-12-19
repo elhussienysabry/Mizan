@@ -17,7 +17,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-18` |
+| **Last Updated** | `2026-12-19` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [data-architecture-overview.md](./data-architecture-overview.md); [canonical-data-model.md](./canonical-data-model.md); [source-data-and-ingestion-model.md](./source-data-and-ingestion-model.md); [persistence-and-storage-design.md](./persistence-and-storage-design.md); [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md); [component-architecture.md](../04-architecture/component-architecture.md); [architecture-decisions.md](../04-architecture/architecture-decisions.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [business-requirements.md](../01-business/business-requirements.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -308,6 +308,7 @@ flowchart TB
 | **Boundary Outcome** | Recorded directly for the evaluated comparison unit under the declared matching rules. References its comparison unit, boundary, disposition, reason category or explicit unresolved marker, run identity, snapshot, period context where supplied, and rule/configuration version. | Exactly one disposition per eligible unit; not a run status, technical failure, or financial action (`PR-021`, `PR-028`, `PR-051`, `PR-062`). A Candidate Set or Match Group is not a required intermediate step for every outcome. |
 | **Financial Discrepancy Condition** | Associates with boundary outcomes that have applicable observable financial conditions, and references documented settlement components, unexplained residuals, and supporting evidence where applicable. | Not proof of loss, fraud, or root cause; documented components are not automatic discrepancy categories (`BR-008`, `BR-014`, `PR-042`, `PR-046`). |
 | **Technical Exception** | References the preserved validation or processing evidence, reason, source location where applicable, and technical condition context. | Separate from financial discrepancy conditions and boundary dispositions (`BR-015`, `BR-021`, `PR-004`, `PR-044`, `PR-045`; `ADR-008` proposed). |
+| **Boundary evaluation at each adjacent boundary** | Every adjacent boundary named in the baseline is evaluated, and every eligible comparison unit at that boundary receives an explicit recorded outcome. The Payments ↔ Gateway Settlements boundary carries batch membership and documented gross-to-net components where supplied. | Outcomes are never blended across boundaries; amount meaning, record type, status, timing context, batch membership, and composition are evaluated together under the declared rule version, never on amount or date alone (`BR-001`, `BR-006`, `BR-010`, `PR-018`, `PR-030`; `OQ-004`). |
 
 ### 6.2 Required Distinctions
 
@@ -513,7 +514,7 @@ flowchart LR
 - `[Verified Fact]` New runs create distinct processing contexts and do not silently replace historical results (`PR-058`, `PR-059`).
 - `[Verified Fact]` Comparisons between runs must retain both runs' provenance, including run identity, snapshot, rule/configuration version, and outcomes (`PR-060`, `PR-068`).
 - `[Verified Fact]` A changed result does not automatically prove that previous data was wrong (`BR-022`, `PR-061`).
-- `[Verified Fact]` A reprocessing inconsistency on identical snapshot and rules is a run-level technical exception, not automatically a financial discrepancy (`PR-061`, `BR-022`; `ADR-008` proposed).
+- `[Verified Fact]` A reprocessing inconsistency on identical snapshot and rules is a run-level technical exception, not automatically a financial discrepancy (`PR-061`, `BR-022`; `ADR-008` proposed). The comparison that detects it is defined in [run-comparison-design.md](../06-technical-design/run-comparison-design.md); lineage is retained for it and is not rewritten by it.
 - `[Open Question]` Period cutoff and in-flight handling remain unresolved under `OQ-023` (`PR-038`). No cutoff rule is defined here.
 - `[Open Question]` Retention scope for investigation status and notes remains unresolved under `OQ-025` (`PR-055`).
 
@@ -686,4 +687,5 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/data-lineage-and-provenance.md` covering purpose and scope, lineage and provenance concepts, lineage principles, end-to-end data lineage mapped to stages A–L, source-to-canonical lineage, reconciliation lineage, evidence lineage, run and rule provenance, forward and backward traceability, missing/contradictory/ambiguous lineage, historical lineage across reprocessing, lineage integrity requirements, one illustrative traceability scenario, relevant Open Questions, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
+| `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added the boundary-evaluation row in §6.1 citing `PR-018` and `PR-030`; referenced the defined Run Comparison operation in §11.2. No Open Question resolved and no status changed. |
 

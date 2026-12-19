@@ -17,7 +17,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-18` |
+| **Last Updated** | `2026-12-19` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [data-architecture-overview.md](./data-architecture-overview.md); [canonical-data-model.md](./canonical-data-model.md); [source-data-and-ingestion-model.md](./source-data-and-ingestion-model.md); [architecture-overview.md](../04-architecture/architecture-overview.md); [architecture-decisions.md](../04-architecture/architecture-decisions.md); [component-architecture.md](../04-architecture/component-architecture.md); [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [business-requirements.md](../01-business/business-requirements.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -349,6 +349,8 @@ flowchart TB
 - `[Verified Fact]` Repeatability or consistency does not prove reconciliation correctness (`BR-022`, `PR-070`).
 - `[Verified Fact]` A run-level processing inconsistency on identical snapshot and rules is reported as a run-level exception with the difference set visible. It is not automatically a financial discrepancy (`PR-061`, `BR-022`; `ADR-008` proposed).
 - `[Verified Fact]` Run status must not change, mask, or replace a boundary disposition (`PR-062`, `BR-001`).
+- `[Verified Fact]` Retained outcomes and their run context provide the data needed to evaluate the existing `KPI-001`–`KPI-012` definitions against synthetic fixtures, without redefining a formula or inventing a target (`PR-069`; `CN-03`).
+- `[Verified Fact]` Comparison of two retained runs is a separate operation defined in [run-comparison-design.md](../06-technical-design/run-comparison-design.md); persistence retains the runs and their outcomes and does not perform comparison itself.
 
 ### 7.3 What This Section Does Not Define
 
@@ -655,5 +657,6 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/persistence-and-storage-design.md` covering purpose and scope, persistence context and design principles, conceptual storage responsibilities, logical persistence domains, source evidence persistence, canonical and validation data persistence, reconciliation run and processing history, reconciliation results persistence, investigation and evidence persistence, data integrity and relationships, financial data precision and representation, updates/immutability and lifecycle, storage technology and deployment context, relevant Open Questions, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
+| `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added §7.2 rules covering retained outcome data for KPI evaluation (`PR-069`) and the separation of retained run history from the defined Run Comparison operation. No Open Question resolved and no status changed. |
 
 

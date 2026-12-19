@@ -119,6 +119,21 @@ Every ingestion or validation error is recorded as a structured technical condit
 
 ---
 
+### 6.1 Upstream Traceability
+
+No new identifier is introduced. Each mapping rests on the content of the named section.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §2 Ingestion flow | `PR-001`, `PR-002` | `BR-016` | `CAP-005`, `CAP-006` | `ADR-003` (Recorded) |
+| §3 Source preservation | `PR-003`, `PR-005` | `BR-002`, `BR-020` | `CAP-007` | `ADR-004` (Recorded) |
+| §4 Validation | `PR-004`, `PR-044` | `BR-015` | `CAP-024` | — |
+| §4, §5 Completeness observations as evidence, not sign-off | `PR-007` | `BR-016` | `CAP-004` | — (`OQ-021`) |
+| §5 Processing outcomes | `PR-045`, `PR-064` | `BR-001`, `BR-021` | `CAP-024`, `CAP-032` | `ADR-008` (Proposed) |
+| §6 Error handling and traceability | `PR-047`, `PR-049` | `BR-017` | `CAP-027`, `CAP-028` | `ADR-009` (Proposed) |
+
+---
+
 ## 7. Dependencies and Open Questions
 
 `[Open Question]` No existing Open Question is resolved by this document. The ingestion framework can be designed now; concrete rules remain provisional.
@@ -164,3 +179,4 @@ Domain, product, and business:
 | :--- | :--- | :--- | :--- |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed ingestion and validation design. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added §6.1 upstream traceability to existing `PR`/`BR`/`CAP`/`ADR` identifiers. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

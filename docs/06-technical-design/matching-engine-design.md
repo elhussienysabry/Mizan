@@ -118,6 +118,23 @@ Every outcome must be explainable from traceable evidence. The Evidence Packet a
 
 `[Verified Fact]` Evidence availability, packet completeness, and evidence sufficiency are distinct. A complete packet with explicit unavailable markers does not prove evidence is sufficient to confirm a relationship. Packet completeness and `Confirmed Match` never establish proof of financial correctness, loss, or root cause.
 
+### 6.1 Upstream Traceability
+
+Each part of this design rests on existing identifiers. No new identifier is introduced.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §2 Matching flow, §3 principles | `PR-016`, `PR-022`, `PR-029`, `PR-030` | `BR-013` | `CAP-017`, `CAP-018` | `ADR-005` (Recorded) |
+| §4 Three dispositions | `PR-028`, `PR-030`, `PR-066` | `BR-001`, `BR-013`, `BR-014` | `CAP-018`, `CAP-019` | `ADR-001`, `ADR-005` |
+| §5 Cardinality and composition | `PR-023`, `PR-031` | `BR-010`, `BR-023` | `CAP-021` | `ADR-005` |
+| §4 Candidate sets and insufficient evidence | `PR-031`, `PR-032`, `PR-034` | `BR-013`, `BR-014` | `CAP-018`, `CAP-019` | `ADR-005` (Recorded) |
+| §4, §6 Disposition reporting and explainability | `PR-021`, `PR-035` | `BR-001`, `BR-017` | `CAP-027`, `CAP-030` | `ADR-009` (Proposed) |
+| §6 Evidence and explainability | `PR-047`, `PR-048`, `PR-049`, `PR-050` | `BR-002`, `BR-017` | `CAP-026`–`CAP-028` | `ADR-009` (Proposed) |
+| §3 Limited or contradictory references, §6 unavailable markers | `PR-026`, `PR-033` | `BR-002`, `BR-013`, `BR-022` | `CAP-019`, `CAP-028` | `ADR-005` (Recorded) |
+| §7 Rule version and Open Questions | `PR-020`, `PR-056` | `BR-018` | `CAP-036` | `ADR-010` (Proposed) |
+
+`[Verified Fact]` This engine produces dispositions. It does not compare runs. Run Comparison reads the recorded dispositions and compositions and is specified in [run-comparison-design.md](./run-comparison-design.md).
+
 ---
 
 ## 7. Dependencies and Open Questions
@@ -126,7 +143,7 @@ Every outcome must be explainable from traceable evidence. The Evidence Packet a
 
 | Open Question | Structural Design That Can Proceed | Decisions Still Blocked / Provisional |
 | :--- | :--- | :--- |
-| `OQ-004` | Comparison-unit intake, boundary identification, three outcome values, conditional Match Group/Candidate Set separation, evidence capture, rule-version binding, and no ranking/selection fields. | Final matching rules, comparison-unit behavior, candidate and ambiguity criteria, tolerances, grouping criteria, and stable outcome-identity format. |
+| `OQ-004` | Comparison-unit intake, boundary identification, three outcome values, conditional Match Group/Candidate Set separation, evidence capture, rule-version binding, and no ranking/selection fields. | Final matching rules, comparison-unit behavior, candidate and ambiguity criteria, tolerances, and grouping criteria. The identity **component list** used by Run Comparison also awaits this question, but the comparison mechanism is not blocked ([run-comparison-design.md](./run-comparison-design.md) §3.7). |
 | `OQ-010`, `OQ-024` | Carry eligibility basis and lifecycle/sequence context where supplied; preserve order-to-payment evidence and outcome structure. | Order eligibility milestone, confirmation-versus-capture sequence, and expected order-to-payment relationship rules. |
 | `OQ-012` | Preserve distinct refund, partial-capture, chargeback, and adjustment contexts; keep amounts and events separate; preserve evidence. | Final refund, partial-capture, chargeback, duplicate-capture, and adjustment scope and how those events participate in matching. |
 | `OQ-014` | Preserve documented settlement components separately from unexplained residuals; retain component evidence and source references. | Fee/adjustment structures, rates, VAT treatment, settlement cadence, payout expectations, and gross-to-net explanation rules. |
@@ -143,6 +160,7 @@ Governing and technical:
 - [data-contracts-and-schemas.md](./data-contracts-and-schemas.md)
 - [canonical-processing-design.md](./canonical-processing-design.md)
 - [physical-database-design.md](./physical-database-design.md)
+- [run-comparison-design.md](./run-comparison-design.md)
 
 Domain:
 - [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md)
@@ -163,3 +181,4 @@ Architecture, product, and business:
 | :--- | :--- | :--- | :--- |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed Matching Engine design. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added §6.1 upstream traceability to existing `PR`/`BR`/`CAP`/`ADR` identifiers and stated the responsibility split with Run Comparison; narrowed the `OQ-004` effect so the comparison mechanism is not presented as blocked. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

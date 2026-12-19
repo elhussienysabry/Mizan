@@ -22,9 +22,11 @@ This document defines the mandatory writing, structure, classification, traceabi
 | :--- | :--- |
 | **Document Status** | `Approved` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-16` |
+| **Last Updated** | `2026-12-19` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Approved) |
+
+> `[Verified Fact]` **Re-review required.** This document was revised on `2026-12-19` after approval, to correct identifier homes and to record actual identifier usage. No rule was weakened, and no new identifier was created. Project Owner re-review is required to confirm the revision (§8).
 
 ## 4. Context
 
@@ -118,26 +120,65 @@ flowchart LR
 
 #### Identifier Convention
 
-Future documents must assign stable, immutable identifiers using the prefixes below. Once an identifier is assigned, it must never be renumbered or reused for another item.
+Documents must assign stable, immutable identifiers using the prefixes below. Once an identifier is assigned, it must never be renumbered or reused for another item.
 
 | Artifact Layer | ID Prefix | Format Pattern | Primary Home |
 | :--- | :--- | :--- | :--- |
 | Business Problem | `BP` | `BP-NNN` (e.g., `BP-001` format) | `01-business/` |
 | Business Requirement | `BR` | `BR-NNN` | `01-business/` |
 | Product Requirement | `PR` | `PR-NNN` | `03-product/` |
-| Architecture Decision | `ADR` | `ADR-NNN` | `08-decisions/` |
-| Technical Design Spec / Element | `TD` | `TD-NNN` | `05-technical-design/` |
-| Test Scenario / Case | `TC` | `TC-NNN` | `07-testing/` |
-| Assumption *(supporting tracker)* | `ASM` | `ASM-NNN` | Document or central register |
-| Open Question *(supporting tracker)* | `OQ` | `OQ-NNN` | Document or central register |
+| Architecture Decision | `ADR` | `ADR-NNN` | `04-architecture/architecture-decisions.md` (see note below) |
+| Technical Design Spec / Element | `TD` | `TD-NNN` | `06-technical-design/` *(not adopted — see §5.6.1)* |
+| Test Scenario / Case | `TC` | `TC-NNN` | `07-testing/` *(not adopted — see §5.6.1)* |
+| Assumption *(supporting tracker)* | `ASM` | `ASM-NNN` | Central register and document registers |
+| Open Question *(supporting tracker)* | `OQ` | `OQ-NNN` | Central register and document registers |
+
+`[Verified Fact]` **Identifier home corrections.** Two entries in this table did not match the repository:
+
+- `ADR` records are maintained in [architecture-decisions.md](./04-architecture/architecture-decisions.md), not in `08-decisions/`. The `08-decisions/` directory is empty. The mismatch is recorded, not resolved; moving the records is a Project Owner decision.
+- `TD` records have no home, because the `05-technical-design/` directory is empty and the technical design documents live in `06-technical-design/`.
+
+#### 5.6.1 Actual Identifier Usage in This Repository
+
+`[Verified Fact]` The table below records the identifier usage verified on `2026-12-19`. No identifier was created, renumbered, or reused during this check.
+
+| Prefix | Used? | Range and Home | Notes |
+| :--- | :---: | :--- | :--- |
+| `BP` | Yes | `BP-001`–`BP-017` in `01-business/pain-points-and-business-problems.md` | Three-digit, no gaps. |
+| `BR` | Yes | `BR-001`–`BR-023` in `01-business/business-requirements.md` | Three-digit, no gaps. |
+| `PR` | Yes | `PR-001`–`PR-070` in `03-product/product-requirements.md` | Three-digit, no gaps. |
+| `CAP` | Yes | `CAP-001`–`CAP-039` in `03-product/product-scope-and-mvp.md` | Document-local capability label; three-digit. No registered Open Question governs a project-wide capability convention. |
+| `UN` | Yes | `UN-001`–`UN-014` in the product documents | Document-local comparison-unit type label; three-digit. Not a project-wide identifier. |
+| `ADR` | Yes | `ADR-001`–`ADR-010` in `04-architecture/architecture-decisions.md` | Home differs from this table's earlier entry. `ADR-001`–`ADR-005` recorded; `ADR-006`–`ADR-010` Proposed. |
+| `ASM` | Yes | `ASM-001`–`ASM-015` in `01-business/assumptions-and-constraints.md` | `ASM-003` is retained as superseded; no gap, no reuse. |
+| `OQ` | Yes | `OQ-001`–`OQ-027` in `01-business/assumptions-and-constraints.md` | Three-digit, no gaps; all open. |
+| `PD` | Yes | `PD-01`–`PD-13` in `01-business/assumptions-and-constraints.md` | **Two-digit**, document-local Project Decision label. |
+| `CN` | Yes | `CN-01`–`CN-11` in `01-business/assumptions-and-constraints.md` | **Two-digit**, document-local Constraint label. |
+| `BG` | Yes | `BG-001`–`BG-006` in `01-business/business-goals-and-kpis.md` | Provisional labels; official convention open under `OQ-026`. |
+| `KPI` | Yes | `KPI-001`–`KPI-012` in `01-business/business-goals-and-kpis.md` | Provisional labels; official convention open under `OQ-026`. |
+| `TD` | **No** | — | No document uses a `TD-NNN` identifier. The 14 technical design documents are identified by filename and section (§). |
+| `TC` | **No** | — | No document uses a `TC-NNN` identifier. Verification is specified as named areas, invariant rows, and scenario rows in `06-technical-design/testing-strategy-and-technical-verification.md`. The `07-testing/` directory is empty. |
+
+`[Verified Fact]` **Two numbering widths coexist.** `PD`/`CN` use two digits; every other prefix uses three. This is a real inconsistency, and it is preserved: renumbering existing identifiers is prohibited. A future convention should state the width explicitly, and the existing two-digit labels should be grandfathered rather than rewritten.
+
+#### 5.6.2 Recommended Convention Position (Requires Project Owner Approval)
+
+`[Open Question]` Two questions cannot be decided by a contributor. This section states them, their impact, and a recommendation. Neither is a decision, and neither is a new identifier.
+
+| # | Question | Impact | Recommended Position |
+| :---: | :--- | :--- | :--- |
+| **I-1** | Must technical design elements carry `TD-NNN` identifiers, or may a technical design element be cited by document filename plus section? | Introducing `TD-NNN` means creating and maintaining identifiers for 14 documents and their sections, and back-filling traceability. Keeping filename plus section keeps traceability readable and already works; see the `Upstream Traceability` tables in the technical design documents. | **Document the deviation.** Cite technical design elements by filename and section, and do not introduce `TD-NNN`. Record the deviation here rather than silently running two conventions. |
+| **I-2** | Must test scenarios carry `TC-NNN` identifiers when `07-testing/` is authored? | The current testing document defines verification areas, invariant rows, and comparison scenarios without identifiers. Identifiers become valuable when test cases are tracked over time. | **Adopt `TC-NNN` only when `07-testing/` is authored**, and keep the current verification areas as the stable reference until then. |
+
+`[Verified Fact]` Until the Project Owner decides, this standards document records the deviation in §5.6.1 and does not create, renumber, or retire any identifier.
 
 #### Traceability Mapping Rules
 
 1. Every `BR-NNN` must cite at least one upstream `BP-NNN`.
 2. Every `PR-NNN` must cite at least one upstream `BR-NNN`.
 3. Every `ADR-NNN` must state which `BR-NNN`, `PR-NNN`, or architectural driver motivates the decision.
-4. Every `TD-NNN` must trace back to supporting `PR-NNN` and governing `ADR-NNN` entries.
-5. Every `TC-NNN` must cite the `PR-NNN` or `TD-NNN` it verifies (and any relevant `02-domain/` rules referenced by document section until domain identifier conventions are resolved under `OQ-001`).
+4. Every technical design element must trace back to supporting `PR-NNN` and governing `ADR-NNN` entries. Until `TD-NNN` is decided (§5.6.2), a technical design element is cited by document filename plus section.
+5. Every verification area or test scenario must cite the `PR-NNN` or technical design element it verifies (and any relevant `02-domain/` rules referenced by document section until domain identifier conventions are resolved under `OQ-001`). Until `TC-NNN` is decided (§5.6.2), verification is cited by document filename plus section.
 
 *(Note: Per task scope, no concrete requirements or populated requirement IDs are defined in this standards document.)*
 
@@ -200,3 +241,4 @@ flowchart LR
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Initial creation of `docs/DOCUMENTATION_STANDARDS.md` establishing documentation principles, integrity rules, epistemic classifications, standard structure, writing standards, traceability conventions, change management, and review/approval lifecycle. |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Refined Context epistemic distinction (`Verified Fact` vs. `Project Decision`), clarified Rule 5 in Traceability Mapping so no unapproved domain identifier prefix is assumed, and clarified `OQ-001` to keep any `DR-NNN` convention unresolved pending Project Owner evaluation and approval. |
 | `2026-12-16` | `Approved` | Project Owner | Approved `docs/DOCUMENTATION_STANDARDS.md` as the governing documentation standards baseline for MIZAN. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: corrected the `ADR` home to `04-architecture/architecture-decisions.md` and the technical design home to `06-technical-design/`; marked `TD-NNN` and `TC-NNN` as not adopted; added §5.6.1 recording actual identifier usage (ranges, homes, two-digit `PD`/`CN` versus three-digit others, no gaps, no reuse) and §5.6.2 stating the two convention questions with recommendations, pending Project Owner approval. No identifier was created, renumbered, or retired, and no Open Question status changed. Project Owner re-review required. |

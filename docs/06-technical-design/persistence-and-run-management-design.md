@@ -68,7 +68,7 @@ This document is `Approved`. It defines conceptual persistence responsibilities 
 | **New run versus modification** | Continuing or re-evaluating under a different snapshot or rule version is a new run with a new identity. Modifying an existing run to change its binding or replace outcomes is not a supported behavior. |
 | **Status separation** | Run status describes execution progress, completion, or failure. Stage processing outcomes and boundary dispositions are recorded separately and are never changed, masked, or replaced by run status. |
 
-`[Verified Fact]` Reprocessing creates a new run. A prior run's identity, binding, stage outcomes, boundary dispositions, conditions, and evidence packets remain preserved. A historical result is never edited in place; if a reviewer needs to act on a different interpretation or input, that action produces a new run while preserving the prior run and its recorded results. Any comparison between runs remains subject to `OQ-004`.
+`[Verified Fact]` Reprocessing creates a new run. A prior run's identity, binding, stage outcomes, boundary dispositions, conditions, and evidence packets remain preserved. A historical result is never edited in place; if a reviewer needs to act on a different interpretation or input, that action produces a new run while preserving the prior run and its recorded results. Comparison between runs is a separate operation defined in [run-comparison-design.md](./run-comparison-design.md); this document supplies the preserved history it reads.
 
 ---
 
@@ -80,9 +80,9 @@ This document is `Approved`. It defines conceptual persistence responsibilities 
 
 **Reproducibility boundary.** Reusing the same declared input and rule context is distinct from reproducing the same execution behavior and outputs. Identical declared inputs do not by themselves guarantee deterministic outputs if implementation or execution dependencies change. Relevant execution context and versions should be preserved where available, but no execution-environment manifest or implementation-versioning mechanism is defined, and deterministic execution is not an approved guarantee.
 
-**Comparing runs.** Historical runs and their recorded outcomes remain preserved, and run comparison context and references may be retained. Run history preservation is separate from run comparison functionality. Actual outcome-to-outcome comparison semantics, stable outcome identity, and comparison classifications remain provisional under `OQ-004`. The categories added, dropped, changed, and regrouped are proposed conceptual classifications only; their detection is not an implemented or approved capability, and any future comparison must rely on an approved identity and comparison mechanism.
+**Comparing runs.** Historical runs and their recorded outcomes remain preserved. Run history preservation and run comparison are distinct responsibilities: this document retains runs, outcomes, bindings, and evidence, and it does not itself perform comparison. Comparison is a separate declared operation with its own semantics, identity rules, classifications, persistence, and verification scenarios, defined in [run-comparison-design.md](./run-comparison-design.md).
 
-**Identical inputs and rules producing different results.** Conceptually, if an approved comparison mechanism supported by a resolved stable outcome identity and comparison rule later identifies different outcomes for the same snapshot and rule/configuration version, that difference may be recorded as a run-level technical processing condition rather than a financial discrepancy. It would not replace either run's boundary dispositions or prove correctness or error in either run. Automatic reprocessing-inconsistency detection is not an approved or guaranteed capability, and any such condition may be identified only when an approved comparison mechanism supports it. Repeatability alone does not prove financial correctness, and inconsistency does not establish a root cause.
+**Identical inputs and rules producing different results.** The comparison capability required by `PR-060`, `PR-061`, and `PR-068` reports a non-empty difference set between two runs under `Identical Condition` as a run-level technical processing condition, not a financial discrepancy. It does not replace either run's boundary dispositions and does not prove correctness or error in either run. The mechanism, its preconditions, and its identity rules are defined in [run-comparison-design.md](./run-comparison-design.md) §3.1–§3.5. What remains open under `OQ-004` is the identity component list and the tolerance effects, not the existence of the capability. Repeatability alone does not prove financial correctness, and an inconsistency does not establish a root cause.
 
 `[Verified Fact]` Later runs may add evidence or change an interpretation only through a new declared snapshot or rule version. Reviews and follow-up investigations reference earlier results without overwriting them.
 
@@ -96,7 +96,7 @@ This document is `Approved`. It defines conceptual persistence responsibilities 
 | :--- | :--- |
 | **Same snapshot or source content encountered again** | Preserved source evidence and snapshot membership remain unchanged; duplicate submission does not silently overwrite, repair, or re-register the same fixed snapshot contents. Repeated rows inside a supplied file remain preserved as source evidence and are surfaced as duplicate observations, not silently removed. |
 | **Same execution request encountered again** | Repeated submission of the same execution request is conceptually distinct from intentionally creating a new run. Repeating an execution request should not silently alter an existing run's binding or recorded outcomes. Whether it resolves to the already-completed run, a clearly identified repeat, or requires an explicit new run is not finalized here. |
-| **Intentional new reconciliation run** | A deliberate reprocessing creates a distinct run even when it uses the same snapshot and rule version. It is not suppressed as a duplicate; it is recorded as a new run, and prior run history and partial results remain preserved. Any outcome comparison remains subject to `OQ-004`. |
+| **Intentional new reconciliation run** | A deliberate reprocessing creates a distinct run even when it uses the same snapshot and rule version. It is not suppressed as a duplicate; it is recorded as a new run, and prior run history and partial results remain preserved. Comparing the two runs is a separate operation ([run-comparison-design.md](./run-comparison-design.md)). |
 | **Failed or partially completed execution retried** | Retrying a failed or partially completed execution is conceptually distinct from intentional new reprocessing. Existing partial results, prior technical conditions, and run history remain visible and are not silently overwritten. Whether retry occurs through a new run or an explicitly identified execution, and exact retry semantics, are not finalized here; no automatic retry mechanism is approved. |
 | **Interrupted execution resumed** | Resuming an interrupted execution is conceptually distinct from retry and from creating an intentional new run. Any resumed work must preserve existing run history and partial results without silent overwrite. Resume semantics are not finalized here, and no automatic resume or recovery mechanism is approved. |
 
@@ -117,6 +117,21 @@ This document is `Approved`. It defines conceptual persistence responsibilities 
 
 ---
 
+### 6.1 Upstream Traceability
+
+No new identifier is introduced. Each mapping rests on the content of the named section.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §2 Persistence responsibilities | `PR-003`, `PR-005`, `PR-051` | `BR-002`, `BR-017` | `CAP-026`, `CAP-029` | `ADR-006`, `ADR-009` (Proposed) |
+| §3 Reconciliation run management | `PR-056`, `PR-057`, `PR-058`, `PR-062` | `BR-018` | `CAP-035`, `CAP-036`, `CAP-037` | `ADR-010` (Proposed) |
+| §4 Reprocessing and reproducibility | `PR-057`, `PR-059` | `BR-018` | `CAP-035`, `CAP-038` | `ADR-010` (Proposed) |
+| §5 Idempotency and duplicate protection | `PR-058` | `BR-015`, `BR-018` | `CAP-037` | `ADR-006` (Proposed) |
+| §6 History and retention | `PR-058`, `PR-055` | `BR-018` | `CAP-033`, `CAP-037` | — (`OQ-025`) |
+| Retained outcome data for KPI evaluation | `PR-069` | `BR-001` | `CAP-001`–`CAP-039` | `CN-03` |
+
+---
+
 ## 7. Dependencies and Open Questions
 
 `[Open Question]` No existing Open Question is resolved by this document.
@@ -125,7 +140,7 @@ This document is `Approved`. It defines conceptual persistence responsibilities 
 | :--- | :--- | :--- |
 | `OQ-025` | Scope and retention of investigation status, notes, and related context remain open, as do deletion, archival, cleanup, and retention periods. | Preserve evidence packets, unresolved markers, human review records distinct from system results, and run history without assuming indefinite retention, a retention period, or a status model; keep run-history preservation distinct from investigation-note retention. |
 | `OQ-023` | Period cutoff and in-flight treatment affect run scope and period context. | Record supplied period context and limitations without inferring cutoffs or eligibility. |
-| `OQ-004` | Stable outcome identity, comparison-unit rules, and actual outcome-to-outcome comparison semantics remain open, affecting any future run comparison. | Preserve historical runs and outcomes and retain comparison context/references; treat added, dropped, changed, and regrouped classifications and reprocessing-inconsistency detection as provisional, not implemented or guaranteed, pending approved identity and comparison mechanisms. |
+| `OQ-004` | Comparison-unit definitions, tolerances, and therefore the identity component list used by Run Comparison remain open. The comparison mechanism itself is defined in [run-comparison-design.md](./run-comparison-design.md) §3.7. | Preserve historical runs, outcomes, bindings, and evidence; provide the retained history that comparison reads; rely on a declared provisional identity definition. |
 | `OQ-006` | Execution, interaction, presentation, and repeated-request handling surface remain open. | Interface-neutral run identity, conceptual distinctions among repeated requests, retry, resume, and intentional new runs, and history availability; no API, CLI, UI, automatic retry/resume/recovery mechanism, or request-identity format is defined. |
 | `OQ-001` | Identifier conventions remain open. | Use internal run and record identities without defining global formats or new prefixes. |
 
@@ -138,6 +153,7 @@ This document is `Approved`. It defines conceptual persistence responsibilities 
 Governing and technical:
 - [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
 - [technical-design-overview.md](./technical-design-overview.md)
+- [run-comparison-design.md](./run-comparison-design.md)
 - [physical-database-design.md](./physical-database-design.md)
 - [data-contracts-and-schemas.md](./data-contracts-and-schemas.md)
 - [ingestion-and-validation-design.md](./ingestion-and-validation-design.md)
@@ -170,3 +186,4 @@ Product and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed Persistence and Run Management Design. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified that run comparison classifications and reprocessing-inconsistency detection remain provisional under `OQ-004` and separate from run-history preservation; distinguished reusing declared input/rule context from guaranteeing deterministic outputs; clarified conceptual differences among repeated requests, intentional new runs, retry, and resume without approving automatic mechanisms; clarified history preservation versus retention duration and investigation-note retention without defining retention periods. No Open Question or status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Replaced the claim that run comparison is not a supported capability with the defined separation of responsibilities: this document retains history, and comparison is the separate operation specified in `run-comparison-design.md`. Narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

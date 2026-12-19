@@ -17,7 +17,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-18` |
+| **Last Updated** | `2026-12-19` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [architecture-overview.md](../04-architecture/architecture-overview.md); [system-context-and-boundaries.md](../04-architecture/system-context-and-boundaries.md); [architecture-decisions.md](../04-architecture/architecture-decisions.md); [component-architecture.md](../04-architecture/component-architecture.md); [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [business-requirements.md](../01-business/business-requirements.md); [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -426,6 +426,21 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 
 `[Verified Fact]` Physical database implementation (tables, columns, SQL types, indexes, migrations, partitioning) is not part of this Data Architecture overview and remains deferred to later technical design (`ADR-006` is Proposed).
 
+### 11.1 Product Requirement Coverage
+
+`[Verified Fact]` Most product requirements are cited by the section that owns their data behavior. The six requirements below had no Data Architecture citation before the consistency remediation. Each is now covered explicitly, at the location named, without changing its meaning:
+
+| Product Requirement | Behavior Owned by Data Architecture | Covered In |
+| :--- | :--- | :--- |
+| `PR-018` | Payments ↔ Gateway Settlements boundary evaluation and explicit per-unit outcome | [canonical-data-model.md](./canonical-data-model.md) §5.6, §5.9; [data-lineage-and-provenance.md](./data-lineage-and-provenance.md) §6 |
+| `PR-030` | Composite evidence evaluation across amount meaning, record type, status, timing, batch membership, and composition | [canonical-data-model.md](./canonical-data-model.md) §5.6, §6; [data-lineage-and-provenance.md](./data-lineage-and-provenance.md) §6 |
+| `PR-037` | Timing-exception classification only under an established rule | [canonical-data-model.md](./canonical-data-model.md) §6.1; [source-data-and-ingestion-model.md](./source-data-and-ingestion-model.md) §13.1 |
+| `PR-041` | Amount-difference conditions with compared amounts and evidence context | [canonical-data-model.md](./canonical-data-model.md) §5.1, §5.9, §6 |
+| `PR-066` | Ambiguous candidates and unmatched outcomes visible with candidate sets or reason markers | [canonical-data-model.md](./canonical-data-model.md) §5.8, §5.9 |
+| `PR-069` | Outcome data supports the existing KPI definitions against synthetic fixtures without redefining a formula or target | [persistence-and-storage-design.md](./persistence-and-storage-design.md) §7.2; [canonical-data-model.md](./canonical-data-model.md) §5.10 |
+
+`[Verified Fact]` A citation here records that the named document already defines the data behavior for that requirement. It does not add a requirement, a rule, or a new capability.
+
 ---
 
 ## 12. References and Change History
@@ -475,3 +490,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/data-architecture-overview.md` covering purpose and metadata, scope, data architecture principles, conceptual data layers, core data domains, conceptual data lifecycle, intended PostgreSQL persistence role, lineage and provenance purposes, data integrity and financial safety, referenced decisions and Open Questions, dependencies on later Data Architecture documents, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
+| `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added §11.1 recording where the previously uncited product requirements (`PR-018`, `PR-030`, `PR-037`, `PR-041`, `PR-066`, `PR-069`) are now covered in the Data Architecture documents. No requirement, rule, Open Question, or status changed. |

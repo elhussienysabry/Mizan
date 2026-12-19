@@ -22,6 +22,8 @@
 
 This document is `Approved` following Project Owner approval on `2026-12-19`. The Documentation / Coding Agent does not approve contents on behalf of the Project Owner.
 
+> `[Verified Fact]` **Re-review required.** This document was revised on `2026-12-19` after approval, to add Run Comparison as a design area and to correct the Open Question framing for `OQ-004`. The revision changes no decision, ADR status, or Open Question status. Project Owner re-review is required to confirm the revision (§7).
+
 ### 1.2 Purpose
 
 `[Verified Fact]` This document is the entry point for MIZAN's Technical Design phase. It translates the established architecture and data architecture into a clear plan for implementation-level technical design without defining the implementation itself.
@@ -95,21 +97,22 @@ It is organized around six questions: the purpose of the Technical Design phase,
 
 ## 3. Technical Design Areas and Documents
 
-`[Verified Fact]` The `docs/06-technical-design/` folder currently contains 13 documents: this overview (`technical-design-overview.md`), the 11 primary design documents mapped below, and the supporting Synthetic Data Generator Design (`synthetic-data-generator-design.md`). All are `Approved`. A single area may share contracts or storage with another, but each area has a primary owner.
+`[Verified Fact]` The `docs/06-technical-design/` folder currently contains 14 documents: this overview (`technical-design-overview.md`), the 12 primary design documents mapped below, and the supporting Synthetic Data Generator Design (`synthetic-data-generator-design.md`). Thirteen are `Approved`. The twelfth area, Run Comparison, is `Draft / Pending Review` and is the only new document added by the consistency remediation. A single area may share contracts or storage with another, but each area has a primary owner.
 
 | # | Technical Design Area | Primary Responsibility | Current Document | Readiness and Main Dependencies |
 | :---: | :--- | :--- | :--- | :--- |
-| 1 | **Physical Database Design** | Proposed PostgreSQL structure for source evidence, canonical data, outcomes, evidence, and runs | `physical-database-design.md` (draft) | Structure designed; final fields, precision, and retention need decisions (`OQ-003`, `OQ-005`, `OQ-025`). |
+| 1 | **Physical Database Design** | Proposed PostgreSQL structure for source evidence, canonical data, outcomes, evidence, runs, and comparisons | `physical-database-design.md` | Structure designed; final fields, precision, and retention need decisions (`OQ-003`, `OQ-005`, `OQ-025`). Physical structures rest on **Proposed** `ADR-006` and `ADR-007`; design approval is not technology-decision approval. |
 | 2 | **Data Contracts and Schemas** | Internal contracts for inputs, canonical records, units, outcomes, evidence, and run context | `data-contracts-and-schemas.md` | Structure designed; final fields await `OQ-003`, `OQ-005`, `OQ-011`, `OQ-012`; unit detail awaits `OQ-004`. |
 | 3 | **Ingestion and Validation Design** | CSV intake, preservation, extraction, validation, and completeness evidence | `ingestion-and-validation-design.md` | Framework designed; exact rules await `OQ-003`, `OQ-005`; period edges await `OQ-023`. |
 | 4 | **Canonical Processing Design** | Source-faithful canonical representation, provenance, lifecycle distinctions, and composition | `canonical-processing-design.md` | Representation designed; eligibility and event scope await `OQ-010`, `OQ-012`, `OQ-015`, `OQ-024`. |
 | 5 | **Matching Engine Design** | Rule-governed evidence evaluation, candidate/ambiguity handling, composition, and rule versioning | `matching-engine-design.md` | Structure designed; detailed rules blocked by `OQ-004`; provisional rules may be labelled (`PR-020`). |
 | 6 | **Reconciliation Execution Design** | Boundary orchestration, run context attachment, eligibility handling, and outcome coordination | `reconciliation-execution-design.md` | Orchestration designed; eligibility, period, and grouping await `OQ-004`, `OQ-010`, `OQ-011`, `OQ-023`, `OQ-024`. |
 | 7 | **Exception and Investigation Design** | Financial/technical separation, residual visibility, evidence packets, and unresolved markers | `exception-and-investigation-design.md` | Separation and evidence structure designed; classification and retention await `OQ-022`, `OQ-025`. |
-| 8 | **Persistence and Run Management Design** | Run identity, snapshot/rule binding, history, and reprocessing comparison | `persistence-and-run-management-design.md` | Run identity and history designed; period and retention await `OQ-023`, `OQ-025`. |
+| 8 | **Persistence and Run Management Design** | Run identity, snapshot/rule binding, history, and reprocessing | `persistence-and-run-management-design.md` | Run identity and history designed; period and retention await `OQ-023`, `OQ-025`. Comparison behavior is owned by area 12. |
 | 9 | **API and CLI Design** | Interaction direction and capability exposure for Finance Operations and Data Team | `api-and-cli-design.md` | Interface-neutral boundaries designed; final surface blocked by `OQ-006`. |
 | 10 | **Error Handling and Idempotency Design** | Error taxonomy, failure separation, duplicate handling, and reprocessing inconsistency | `error-handling-and-idempotency-design.md` | Error separation and idempotency intent designed; retry and key mechanisms and interface behavior await `OQ-006` and related decisions. |
-| 11 | **Testing Strategy and Technical Verification** | Verification layers, invariant/property testing, synthetic fixtures, and negative safety checks | `testing-strategy-and-technical-verification.md` | Strategy and invariants designed; detailed cases await `OQ-004`, `OQ-005`, `OQ-010`, `OQ-012`, `OQ-023`, `OQ-024`. |
+| 11 | **Testing Strategy and Technical Verification** | Verification layers, invariant/property testing, synthetic fixtures, and negative safety checks | `testing-strategy-and-technical-verification.md` | Strategy and all 12 domain invariants designed; detailed cases await `OQ-004`, `OQ-005`, `OQ-010`, `OQ-012`, `OQ-023`, `OQ-024`. |
+| 12 | **Run Comparison Design** | Comparison preconditions, stable outcome identity, added/dropped/changed/regrouped semantics, comparison result, and comparison persistence | `run-comparison-design.md` (`Draft / Pending Review`) | Mechanism, identity structure, classification semantics, persistence, and verification scenarios designed. The identity **component list** and tolerance effects await `OQ-004`; interface surface awaits `OQ-006`. |
 
 `[Verified Fact]` **Synthetic Data Generator Design** ([synthetic-data-generator-design.md](./synthetic-data-generator-design.md)) is a **supporting design document**, not one of the eleven primary technical design areas. It supports testing and synthetic scenario generation by defining controlled synthetic data principles, source generation responsibilities, scenario categories, declared expected outcomes, and reproducibility; its scenario expectations depend on the Open Questions identified in that document, including `OQ-003`, `OQ-004`, and `OQ-005`.
 
@@ -121,7 +124,7 @@ It is organized around six questions: the purpose of the Technical Design phase,
 
 | Open Question | Effect on Technical Design | What Can Proceed Now |
 | :--- | :--- | :--- |
-| `OQ-004` | Blocks final matching rules, candidate/ambiguity criteria, comparison-unit rules, tolerances, and stable outcome-identity definitions. | Rule/version structure, evidence capture, match/candidate separation, and provisional rule labeling. |
+| `OQ-004` | Blocks final matching rules, candidate/ambiguity criteria, comparison-unit rules, tolerances, and therefore the identity component list used by Run Comparison. It does **not** block the comparison mechanism, the identity structure, or the classification semantics. | Rule/version structure, evidence capture, match/candidate separation, provisional rule labeling, and the Run Comparison capability with a declared provisional identity definition ([run-comparison-design.md](./run-comparison-design.md) §3.7). |
 | `OQ-006` | Blocks final API/CLI surface, input submission, output presentation, and investigation interaction. | Interface-neutral capabilities and audience-separated boundaries. |
 | `OQ-010`, `OQ-024` | Block final order eligibility and confirmation-versus-capture sequence rules. | Eligibility/provenance representation and run context. |
 | `OQ-012` | Blocks final refund, partial-capture, chargeback, dispute, and adjustment event scope. | Distinct lifecycle amount/entity representation and separate conditions. |
@@ -189,6 +192,11 @@ Data Architecture:
 - [persistence-and-storage-design.md](../05-data-architecture/persistence-and-storage-design.md)
 - [data-lineage-and-provenance.md](../05-data-architecture/data-lineage-and-provenance.md)
 
+Technical design peers:
+- [run-comparison-design.md](./run-comparison-design.md)
+- [persistence-and-run-management-design.md](./persistence-and-run-management-design.md)
+- [error-handling-and-idempotency-design.md](./error-handling-and-idempotency-design.md)
+
 `[Verified Fact]` Upstream statuses vary (`Approved`, `Draft`, and `Draft / Pending Review`); this document respects their stated decisions without changing their status.
 
 ---
@@ -201,3 +209,4 @@ Data Architecture:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Condensed and refined for readability: removed repeated background, merged areas/documents into one table, shortened Open Questions and governance, and kept decisions, boundaries, references, and unresolved questions intact. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Updated §1.2–§1.3 and §3 to reflect the current 13-document Technical Design set: replaced working filenames with current filenames, marked Synthetic Data Generator Design as a supporting document for testing and scenario generation, and refreshed readiness statements. No decisions, ADR statuses, Open Questions, constraints, or traceability references changed; `OQ-027` remains unresolved. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added Run Comparison Design (`run-comparison-design.md`) as design area 12 and updated the document count from 13 to 14; removed the stale `(draft)` label from area 1 and stated the Proposed-ADR dependency for physical structures; corrected the `OQ-004` effect row so it no longer claims the comparison mechanism is blocked; added `data-lineage-and-provenance.md` and peer documents to §6. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

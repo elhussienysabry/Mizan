@@ -12,7 +12,7 @@
 | **Current Project Phase** | **`Product Definition`** |
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
-| **Last Updated** | `2026-12-16` |
+| **Last Updated** | `2026-12-19` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
@@ -187,7 +187,7 @@ The MVP must demonstrate the following thirteen objectives. The right-hand colum
 | `CAP-036` | Run identity: snapshot and rule version | Bind each run to one input snapshot and one rule/configuration version. | P0 | Data Team | `BR-018` | `UN-013` | None blocking | Without fixed identity, runs are not comparable. |
 | `CAP-037` | Run history | Preserve prior runs with their identity and outcome summary. | P0 | Data Team | `BR-018` | `UN-013` | None blocking; ordinary run history is distinct from investigation-note retention | Cancelled or overwritten history destroys comparability. |
 | `CAP-038` | Controlled reprocessing | Rerun on the same snapshot and rule version, without hidden input change. | P0 | Data Team | `BR-018` | `UN-013` | None blocking | Reprocessing must be deliberate and traceable. |
-| `CAP-039` | Reprocessing comparison and inconsistency reporting | Show added, dropped, changed, and regrouped outcomes, and report the run-level condition. | P0 | Data Team | `BR-018`, `BR-022` | `UN-013`, `UN-008` | None blocking | Hidden differences would look like changed financial facts. |
+| `CAP-039` | Reprocessing comparison and inconsistency reporting | Show added, dropped, changed, and regrouped outcomes, and report the run-level condition. Behavior is designed in `run-comparison-design.md`. | P0 | Data Team | `BR-018`, `BR-022` | `UN-013`, `UN-008` | None blocking; `OQ-004` limits only the identity component list | Hidden differences would look like changed financial facts. |
 
 ---
 
@@ -518,6 +518,7 @@ No identifier was renumbered, reused, or resolved.
 
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
+| `2026-12-19` | `Draft` / `Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: recorded that `CAP-039` behavior is designed in `run-comparison-design.md` and that `OQ-004` limits only the identity component list. Capability IDs, priorities, and scope unchanged. |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Final dependency precision fix: restricted `OQ-022` to `CAP-022` delay-breach classification and removed it from `CAP-014` and `CAP-015`; corrected `CAP-012` dependency wording to distinguish `OQ-004` (matching semantics) from `OQ-001` (domain-rule traceability prefix); split the `CAP-017` scope classification between documented relationship-structure representation and grouping determination under final matching criteria. All 39 capabilities, IDs, priorities, and exclusions preserved. |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Final Product refinement: removed `OQ-007`, `OQ-008`, `OQ-009`, `OQ-013`, `OQ-019`, and `OQ-020` as MVP capability dependencies; restricted `OQ-025` to `CAP-033`; limited `OQ-021` to `CAP-004`; separated evidence-packet creation and unresolved marking from investigation-note retention; aligned capability dependency cells with the register. All 39 capabilities, IDs, priorities, and exclusions preserved. |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Cross-document refinement: corrected `OQ-001`, `OQ-002`, `OQ-003`, `OQ-005`, `OQ-007`, `OQ-013`, `OQ-015`, `OQ-023`, and `OQ-025` meanings and capability mappings; removed `OQ-002` as an identifier-convention claim and `OQ-007` as an export dependency; separated `CAP-033` investigation-note retention from `CAP-037` run history; removed `OQ-023` from `CAP-036`, `CAP-038`, `CAP-039`; updated §12.2 and identifier notes. All 39 capabilities, IDs, priorities, objectives, and exclusions preserved. |

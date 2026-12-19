@@ -45,7 +45,7 @@ This document is `Approved`. It defines conceptual error-handling, recovery, and
 | **Execution failures** | A run or stage that cannot complete or partially completes. | Run identity, snapshot and rule version, stage and affected scope, reason, limitations, and any produced partial results. | A boundary exception, financial loss, or completed stage. |
 | **Persistence failures** | An inability to durably record or retrieve evidence, derived records, outcomes, or run history. | Available failure context, affected operation scope, run and snapshot context where known, confirmed durable records, and explicit markers for records whose persistence outcome is unknown or unavailable. | Confirmed persistence, silent success, overwritten evidence, fabricated writes, or a financial outcome. |
 
-`[Verified Fact]` Ordinary technical execution failures remain separate from hypothetical comparison-based inconsistency findings. Actual outcome-to-outcome comparison semantics, stable outcome identity, and reprocessing-inconsistency detection remain provisional under `OQ-004`; identical inputs and rules producing different outputs is not an approved or supported error-detection capability.
+`[Verified Fact]` Ordinary technical execution failures remain separate from comparison-based inconsistency findings. Comparison semantics, stable outcome identity, classification rules, and the reprocessing-inconsistency condition are defined in [run-comparison-design.md](./run-comparison-design.md). A reprocessing inconsistency is a comparison-scoped technical condition. It is not an execution failure, not a boundary disposition, and not a financial discrepancy.
 
 `[Verified Fact]` For persistence failures, confirmed durable records must remain distinguishable from records whose persistence outcome is unknown. An output is not presented as preserved unless successful persistence is confirmed. Available failure context is retained with explicit confirmation state identifying what is confirmed, unavailable, or uncertain; uncertain persistence is never treated as success, and no successful writes or preserved outputs are fabricated.
 
@@ -75,7 +75,7 @@ This document is `Approved`. It defines conceptual error-handling, recovery, and
 
 - **Preserve before retrying or resuming.** Previous partial results, technical processing conditions, failure context, and confirmed partial records remain preserved. A retry or resume must not silently overwrite or erase previous failure context or confirmed partial results.
 - **Repeated request, retry, resume, and intentional new run are distinct concepts.** Repeating the same execution request is addressed as an idempotency concept in §5. Retrying a failed technical operation and resuming an interrupted operation are conceptually distinct from both repeated submission and intentional creation of a new reconciliation run.
-- **Intentional new run.** Intentionally creating a new reconciliation run creates a distinct run with its own identity even when snapshot and rule version are unchanged; prior run history remains preserved. Outcome comparison remains provisional under `OQ-004`.
+- **Intentional new run.** Intentionally creating a new reconciliation run creates a distinct run with its own identity even when snapshot and rule version are unchanged; prior run history remains preserved. Comparing the two runs is a separate operation defined in [run-comparison-design.md](./run-comparison-design.md).
 - **Retry or resume mechanism is undefined.** This document does not assume that a retry or resume either continues the same run or creates a new run. Any new state produced by a retry or resume must be identifiable with its execution context where available, and unavailable outputs remain explicitly marked unavailable rather than filled by guesswork.
 - **Technical, not financial interpretation.** Retrying or resuming addresses a failed or interrupted technical operation under its declared context; it does not reclassify a failure as success or create a financial outcome.
 
@@ -91,7 +91,7 @@ This document is `Approved`. It defines conceptual error-handling, recovery, and
 | :--- | :--- |
 | **Same source file or snapshot content resubmitted** | Preserved source evidence and fixed snapshot membership remain unchanged; resubmission does not silently overwrite, repair, or duplicate preserved records within the same snapshot. Repeated rows inside supplied files remain preserved and surfaced as technical observations, not silently removed. |
 | **Same execution request repeated** | Repeating an execution request must not silently create conflicting derived state or alter an existing run's snapshot, rule binding, or recorded outcomes. The final behavior for repeated requests remains unresolved. |
-| **Intentional new run on the same snapshot and rules** | Explicitly creating a new reconciliation run creates a distinct run with its own identity and must not be suppressed merely because its snapshot and rule/configuration context match an earlier run. Prior run history and partial results remain preserved; outcome comparison remains provisional under `OQ-004`. |
+| **Intentional new run on the same snapshot and rules** | Explicitly creating a new reconciliation run creates a distinct run with its own identity and must not be suppressed merely because its snapshot and rule/configuration context match an earlier run. Prior run history and partial results remain preserved. Comparing the two runs is a separate, repeatedly safe operation ([run-comparison-design.md](./run-comparison-design.md) §3.5). |
 | **Failed technical operation retried** | Retry preserves prior failure context and partial results; any new state produced is identifiable and does not silently overwrite prior records. Retry semantics and whether retry continues the same run or creates a new run remain undefined. |
 | **Interrupted operation resumed** | Resume is conceptually distinct from repeating a request, retrying a failed operation, and intentional new run creation. Existing run history and partial results are not silently overwritten; resume semantics and whether resume continues the same run or creates a new run remain undefined. |
 
@@ -116,6 +116,20 @@ This document is `Approved`. It defines conceptual error-handling, recovery, and
 
 ---
 
+### 6.1 Upstream Traceability
+
+No new identifier is introduced. Each mapping rests on the content of the named section.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §2 Error classification | `PR-044`, `PR-045`, `PR-054` | `BR-015`, `BR-021` | `CAP-024`, `CAP-032` | `ADR-008` (Proposed) |
+| §3 Failure handling | `PR-006`, `PR-064`, `PR-067` | `BR-001`, `BR-022` | `CAP-024`, `CAP-032` | — |
+| §4 Retry and recovery concepts | `PR-058` | `BR-018` | `CAP-037` | `OQ-006` open |
+| §5 Idempotency and duplicate protection | `PR-056`, `PR-058` | `BR-018` | `CAP-036`, `CAP-037` | `ADR-010` (Proposed) |
+| §6 Observability and error feedback | `PR-051`, `PR-067` | `BR-017`, `BR-022` | `CAP-029`, `CAP-032` | `ADR-009` (Proposed) |
+
+---
+
 ## 7. Dependencies and Open Questions
 
 `[Open Question]` No existing Open Question is resolved by this document.
@@ -125,10 +139,10 @@ This document is `Approved`. It defines conceptual error-handling, recovery, and
 | `OQ-001` | Identifier and traceability conventions affect run, snapshot, record, outcome, and request identities. | Stable internal identities for runs and records without defining final formats or new prefixes. |
 | `OQ-006` | Interaction surface affects how errors are surfaced, how repeated requests are submitted, and how retry, resume, or duplicate behavior is exposed. | Interface-neutral error context, audience separation, intended idempotency protection, and conceptual distinctions without approving retry, resume, or recovery mechanisms; no API, CLI, or UI behavior. |
 | `OQ-025` | Retention of investigation status, notes, and review context remains open. | Preserve technical conditions, review records, and failure history in a distinguished form without retention periods or statuses. |
-| `OQ-004` | Stable outcome identity, comparison-unit behavior, actual outcome-to-outcome comparison semantics, and reprocessing-inconsistency detection remain provisional; inconsistency detection is not an approved or supported error-detection capability. | Preserve run-scoped outcomes and retained comparison context/references without asserting added, dropped, changed, regrouped, or automated inconsistency detection or inventing identity formats. |
+| `OQ-004` | Comparison-unit definitions, tolerances, and therefore the identity component list used by Run Comparison remain open. The comparison mechanism, its classifications, and the reprocessing-inconsistency condition are defined in [run-comparison-design.md](./run-comparison-design.md) §3.7. | Record comparison-scoped technical conditions with their declared identity definition; keep them distinct from execution failures, boundary dispositions, and financial conditions. |
 | `OQ-003`, `OQ-005` | Source export structures and validation depth affect which file-level and record-level errors can be detected. | Record generic validation and extraction failures with source context; concrete rule sets remain provisional. |
 
-`[Verified Fact]` `ADR-006` and `ADR-010` remain **Proposed**. What remains unresolved includes retry and resume policy, automatic retry, resume, or recovery mechanisms, idempotency keys, duplicate-resolution behavior, comparison semantics and reprocessing-inconsistency detection under `OQ-004`, error-taxonomy enumerations, concurrency behavior, and interface presentation.
+`[Verified Fact]` `ADR-006` and `ADR-010` remain **Proposed**. What remains unresolved includes retry and resume policy, automatic retry, resume, or recovery mechanisms, idempotency keys, duplicate-resolution behavior, the Run Comparison identity component list under `OQ-004`, error-taxonomy enumerations, concurrency behavior, and interface presentation.
 
 ---
 
@@ -137,6 +151,7 @@ This document is `Approved`. It defines conceptual error-handling, recovery, and
 Governing and technical:
 - [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
 - [technical-design-overview.md](./technical-design-overview.md)
+- [run-comparison-design.md](./run-comparison-design.md)
 - [data-contracts-and-schemas.md](./data-contracts-and-schemas.md)
 - [ingestion-and-validation-design.md](./ingestion-and-validation-design.md)
 - [canonical-processing-design.md](./canonical-processing-design.md)
@@ -168,3 +183,4 @@ Product and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed Error Handling and Idempotency Design. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Aligned retry/resume/idempotency concepts with Persistence and Run Management by distinguishing repeated requests, intentional new runs, retries, and resumes without approving automatic mechanisms or run-continuation behavior; clarified idempotency as an intended protection principle and left repeated-request behavior unresolved; removed implication that automated reprocessing-inconsistency detection exists, keeping comparison semantics under `OQ-004`; clarified persistence-failure confirmation states and separation of technical failures from boundary outcomes and financial conditions. No Open Question, ADR status, or document status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Replaced the statement that reprocessing-inconsistency detection is not a supported capability with the defined comparison-scoped technical condition in `run-comparison-design.md`; narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

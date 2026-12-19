@@ -62,7 +62,7 @@ flowchart TB
 | **7. Record outcomes and evidence** | Record one boundary disposition per eligible unit and its evidence packet, linked to the run, boundary, unit, and member canonical records. | [matching-engine-design.md](./matching-engine-design.md) §4, §6 |
 | **8. Complete the run** | Record the execution status achieved, incomplete stages, processing coverage, and every limitation, technical condition, and partial result. Run completion never hides or changes recorded outcomes and must not present partial execution as full success. | `PR-062`; [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md) §3.K |
 
-`[Verified Fact]` A run's completion status is a statement about execution, not a statement about financial correctness. Reprocessing the same snapshot and rule version creates a distinct run and preserves prior run history. Run-comparison structures and comparison context may be retained, but actual outcome-to-outcome comparison semantics and stable outcome identity remain provisional under `OQ-004`; complete or approved cross-run outcome comparison is not asserted.
+`[Verified Fact]` A run's completion status is a statement about execution, not a statement about financial correctness. Reprocessing the same snapshot and rule version creates a distinct run and preserves prior run history. This document ends at recorded outcomes. Comparing two runs is a separate declared operation defined in [run-comparison-design.md](./run-comparison-design.md); execution neither triggers it automatically nor depends on it.
 
 ---
 
@@ -127,7 +127,18 @@ Every execution result is stored as a MIZAN-derived record linked to its executi
 | **Comparison units** | Every boundary disposition links to the exact unit evaluated, including its member canonical records and composition (`1:1`, `1:N`, `N:1`). |
 | **Boundary outcomes** | Outcomes, evidence packets, and any derived discrepancy conditions link back to their unit, boundary, and run. Conditions never replace the outcome record. |
 
-`[Verified Fact]` Missing or unavailable evidence is represented explicitly rather than by fabricated links. Historical runs and their outcomes are retained unchanged, and reprocessing creates a distinct run. Run-comparison structures and comparison context may be retained across preserved runs, but actual outcome-to-outcome comparison semantics and stable outcome identity remain provisional under `OQ-004`; complete cross-run comparison behavior is not asserted.
+`[Verified Fact]` Missing or unavailable evidence is represented explicitly rather than by fabricated links. Historical runs and their outcomes are retained unchanged, and reprocessing creates a distinct run. Comparison reads the retained outcomes and never writes them back ([run-comparison-design.md](./run-comparison-design.md)).
+
+**Upstream traceability.** No new identifier is introduced.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §2 Execution flow | `PR-006`, `PR-044`, `PR-045` | `BR-001`, `BR-015` | `CAP-024` | — |
+| §3 Reconciliation boundaries | `PR-018`, `PR-019`, `PR-025` | `BR-001`, `BR-006`, `BR-013` | `CAP-021`, `CAP-022` | `ADR-005` (Recorded) |
+| §4 Execution dependencies and supplied period context | `PR-038`, `PR-056`, `PR-059` | `BR-012`, `BR-018` | `CAP-036`, `CAP-038` | `ADR-010` (Proposed) |
+| §5 Boundary dispositions and run-status separation | `PR-021`, `PR-024`, `PR-062` | `BR-001`, `BR-018` | `CAP-014`, `CAP-029` | `ADR-008` (Proposed) |
+| §5 Run results | `PR-062`, `PR-064` | `BR-001`, `BR-018` | `CAP-029`, `CAP-032` | `ADR-008` (Proposed) |
+| §6 Traceability | `PR-047`, `PR-051` | `BR-002`, `BR-017` | `CAP-026`, `CAP-029` | `ADR-009` (Proposed) |
 
 ---
 
@@ -137,7 +148,7 @@ Every execution result is stored as a MIZAN-derived record linked to its executi
 
 | Open Question | Effect on Execution Design | What Can Proceed Now |
 | :--- | :--- | :--- |
-| `OQ-004` | Final matching rules, comparison-unit definitions, candidate/ambiguity criteria, stable outcome identity, and outcome-to-outcome comparison semantics remain open. | Execution sequencing, boundary separation, unit intake, rule-version binding, outcome recording, evidence linkage, and retention of run-comparison structures/context; actual comparison semantics remain provisional. |
+| `OQ-004` | Final matching rules, comparison-unit definitions, candidate/ambiguity criteria, tolerances, and therefore the identity component list used by Run Comparison remain open. | Execution sequencing, boundary separation, unit intake, rule-version binding, outcome recording, and evidence linkage. Comparison semantics are defined separately in [run-comparison-design.md](./run-comparison-design.md). |
 | `OQ-010`, `OQ-024` | Order eligibility milestone and confirmation-versus-capture sequence rules remain open. | Carry eligibility basis and lifecycle context; mark undetermined eligibility explicitly without encoding a rule. |
 | `OQ-011` | Number of gateways and corporate bank accounts affects grouping and account context at the second and third boundaries. | Preserve gateway/account context and keep units and grouping extensible. |
 | `OQ-012` | Refund, partial-capture, chargeback, and adjustment scope and whether refunds participate in reconciliation execution remain open. | Preserve refund-related records and financial context as structurally representable; do not treat refund matching as approved or mandatory. |
@@ -151,6 +162,7 @@ Every execution result is stored as a MIZAN-derived record linked to its executi
 Governing and technical:
 - [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
 - [technical-design-overview.md](./technical-design-overview.md)
+- [run-comparison-design.md](./run-comparison-design.md)
 - [data-contracts-and-schemas.md](./data-contracts-and-schemas.md)
 - [ingestion-and-validation-design.md](./ingestion-and-validation-design.md)
 - [canonical-processing-design.md](./canonical-processing-design.md)
@@ -179,3 +191,4 @@ Product and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed Reconciliation Execution Design. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified partial execution and processing-coverage reporting, including traceability of failed/skipped items and no fabricated outcomes; clarified refund participation at Payments ↔ Gateway Settlements remains subject to `OQ-012`; distinguished run history retention and comparison structures from outcome comparison semantics under `OQ-004`; clarified rule-version inheritance through `run_id`; broadened Stage Processing Outcomes to the relevant subject per stage in alignment with `run_stage_outcome`. No Open Question or status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Stated that execution ends at recorded outcomes and that comparison is the separate operation in `run-comparison-design.md`; narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

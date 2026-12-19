@@ -59,7 +59,28 @@ This document is `Approved`. All contract names, field groups, type choices, and
 | **Comparison Unit Contract** | Represents the derived item evaluated at one declared boundary, composed from one or more canonical records. | `comparison_unit_id`; `run_id`; boundary; member canonical-record references and composition (`1:1`, `1:N`, or `N:1`); eligibility basis including a declared provisional rule reference where used; provenance and run/rule context. It is not a confirmed relationship, and a canonical record may participate in multiple units. | Comparison Unit Preparation / Reconciliation Orchestration → Matching Engine, Boundary Outcome Management, Evidence Management |
 | **Boundary Outcome Contract** | Records the single boundary-level disposition for one eligible comparison unit. | `boundary_outcome_id`; `run_id`; boundary; `comparison_unit_ref`; disposition exactly one of `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`; reason category or explicit unresolved marker; conditional match-group reference for `Confirmed Match` or candidate-set reference for `Ambiguous Candidate`, never both; evidence packet reference; run/rule context by reference. No rank, score, or automatic selection is carried. | Matching / Boundary Outcome Management → Evidence Management, Discrepancy Classification, reporting and run comparison |
 | **Evidence Reference Contract** | Provides a traceable link from an evidence packet to a real preserved or derived target, or an explicit marker when evidence is missing or unavailable. | `evidence_reference_id`; evidence packet/outcome reference; exactly one target kind and target identifier (for example source file, raw record, validation result, canonical record, comparison unit, or financial condition); cited source location or value context where useful; evidence availability/state marker; run context. Missing or contradictory evidence uses an explicit marker, never a fabricated target. | Evidence Management / Investigation → Evidence Packet consumers, investigation, forward and backward traceability |
-| **Reconciliation Run Context Contract** | Binds one execution to a fixed input snapshot and declared rule version, and carries context to all derived outputs. | `run_id`; `snapshot_id`; immutable rule/configuration version reference; declared scope (stages and boundaries); period context where supplied; run lifecycle status; completion or limitation context where applicable. Each run binds exactly one snapshot and one rule version; reprocessing creates a new run and preserves prior runs. | Reconciliation Orchestration / Run Management → all processing stages, Evidence Management, run comparison and history |
+| **Comparison Result Contract** | Records one declared comparison of a baseline run and a target run, with the difference set per boundary and the untranslatable cases made explicit. | `comparison_id`; `baseline_run_ref`; `target_run_ref`; baseline and target snapshot and rule/configuration version references; baseline and target `identity_definition_ref`; declared boundary scope; period context per run; comparability state (`Identical Condition`, `Different Declared Condition`, `Not Comparable`); completion state (`Complete`, `Partial`, `Refused`); limitations; per-item entries carrying boundary, `comparison_unit_identity_key`, identity state (`Resolved`, `Unidentifiable`, `Collision`), classification (`Added`, `Dropped`, `Changed`, `Regrouped`, `Unchanged`), both dispositions or `Absent`, both compositions, difference detail, both evidence packet references, and both outcome references; per-boundary counts. It is not a boundary disposition, not a financial discrepancy, and never modifies a run. | Run Management / Reprocessing and Comparison → reporting, evidence consumers, run history |
+| **Reconciliation Run Context Contract** | Binds one execution to a fixed input snapshot and declared rule version, and carries context to all derived outputs. | `run_id`; `snapshot_id`; immutable rule/configuration version reference, including the declared `identity_definition_ref` used for cross-run identity; declared scope (stages and boundaries); period context where supplied; run lifecycle status; completion or limitation context where applicable. Each run binds exactly one snapshot and one rule version; reprocessing creates a new run and preserves prior runs. | Reconciliation Orchestration / Run Management → all processing stages, Evidence Management, run comparison and history |
+
+`[Verified Fact]` **Terminology note.** This document says **Raw Source Record Contract**. The Canonical Data Model says **Source Record**. They name the same concept: one record actually extracted from a supplied file, preserved with its original values before validation. The physical design calls the relation `raw_source_record`. All three refer to one concept; no second entity is implied ([canonical-data-model.md](../05-data-architecture/canonical-data-model.md) §5.1).
+
+#### 3.1 Proposed Contract-to-Relation Mapping
+
+`[Assumption]` The mapping below links each contract to the proposed physical relation that would store it. It is a design aid, not an approved schema. Relation names are proposals ([physical-database-design.md](./physical-database-design.md) §3).
+
+| Contract | Proposed Relation(s) |
+| :--- | :--- |
+| Source File Contract | `input_snapshot`, `source_file` |
+| Raw Source Record Contract | `raw_source_record` |
+| Validation Result Contract | `validation_result` |
+| Canonical Record Contract | `canonical_record`, `canonical_amount` |
+| Comparison Unit Contract | `comparison_unit`, `comparison_unit_member` |
+| Boundary Outcome Contract | `boundary_outcome`, `match_group`, `candidate_set`, `boundary_outcome_member` |
+| Evidence Reference Contract | `evidence_packet`, `evidence_reference`, `reference_target` |
+| Comparison Result Contract | `run_comparison`, `run_comparison_item` |
+| Reconciliation Run Context Contract | `reconciliation_run`, `rule_configuration_version` |
+
+`[Verified Fact]` The mapping is one-directional and does not imply that every contract field has a column, or that every relation belongs to exactly one contract. `run_stage_outcome` and `technical_processing_condition` carry stage and technical context across several contracts.
 
 `[Verified Fact]` Run status, stage-level processing outcome, boundary-level disposition, financial conditions, and technical conditions are separate dimensions. A `Candidate Set` is never a `Match Group`, an `Ambiguous Candidate` is never a `Confirmed Match`, and a technical failure is never a financial discrepancy.
 
@@ -96,6 +117,20 @@ This document is `Approved`. All contract names, field groups, type choices, and
 
 ---
 
+### 5.1 Upstream Traceability
+
+No new identifier is introduced. Each mapping rests on the content of the named section.
+
+| This Document | Product Requirement | Business Requirement | Capability | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| §3 Source, validation, and canonical contracts | `PR-001`–`PR-005`, `PR-051` | `BR-002`, `BR-015` | `CAP-005`–`CAP-011`, `CAP-029` | `ADR-003`, `ADR-004` (Recorded) |
+| §3 Comparison unit and boundary outcome contracts | `PR-023`, `PR-047`, `PR-056` | `BR-001`, `BR-023` | `CAP-021`, `CAP-027` | `ADR-005` (Recorded) |
+| §3 Comparison result contract | `PR-060`, `PR-061`, `PR-068` | `BR-018`, `BR-022` | `CAP-039` | `ADR-010` (Proposed) |
+| §4 Important data rules | `PR-011`, `PR-049` | `BR-020` | `CAP-012`, `CAP-028` | `ADR-009` (Proposed) |
+| §5 Contract validation | `PR-050` | `BR-017`, `BR-022` | `CAP-028` | — |
+
+---
+
 ## 6. Dependencies and Open Questions
 
 `[Open Question]` No Open Question is resolved by this document. The following questions limit final field catalogs and rules while allowing the contract structure to proceed.
@@ -103,7 +138,7 @@ This document is `Approved`. All contract names, field groups, type choices, and
 | Open Question | Effect on Contracts | What Can Proceed Now / Remains Provisional |
 | :--- | :--- | :--- |
 | `OQ-003`, `OQ-005` | Exact source export structures, field names, status vocabularies, validation depth, and dataset shapes remain unknown. | Preserve raw payloads, locations, provenance, and typed amount structures now. Concrete field lists, CSV mappings, and source validation rules remain provisional. |
-| `OQ-004` | Comparison-unit definitions, matching behavior, candidate/ambiguity criteria, tolerances, and stable outcome identity format remain open. | Unit membership structure, boundary fields, and conditional match/candidate separation can proceed. Membership semantics, candidate criteria, and outcome identity format remain provisional. |
+| `OQ-004` | Comparison-unit definitions, matching behavior, candidate/ambiguity criteria, tolerances, and therefore the identity component list remain open. | Unit membership structure, boundary fields, conditional match/candidate separation, and the Comparison Result contract can proceed. Membership semantics, candidate criteria, and the identity components remain provisional. |
 | `OQ-010`, `OQ-024` | Order eligibility milestone and confirmation-versus-capture sequence rules remain open. | Carry eligibility-basis and sequence context where supplied. Eligibility determination and event-sequence rules remain provisional. |
 | `OQ-011` | Number of gateways and corporate bank accounts remains open. | Carry gateway/account context as supplied and keep references extensible. Fixed single-account or single-gateway assumptions and grouping rules remain provisional. |
 | `OQ-012` | Refund, partial-capture, chargeback, duplicate-capture, and adjustment scope remains open. | Represent distinct lifecycle amount concepts and separate financial/technical conditions now. Final event scope and component enumerations remain provisional. |
@@ -118,6 +153,7 @@ Governing and technical:
 - [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md)
 - [technical-design-overview.md](./technical-design-overview.md)
 - [physical-database-design.md](./physical-database-design.md)
+- [run-comparison-design.md](./run-comparison-design.md)
 
 Data Architecture:
 - [data-architecture-overview.md](../05-data-architecture/data-architecture-overview.md)
@@ -143,3 +179,4 @@ Architecture, domain, product, and business:
 | :--- | :--- | :--- | :--- |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed data contracts and schema guidance. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Added the Comparison Result contract and the `identity_definition_ref` on the run context contract, referencing `run-comparison-design.md`; narrowed the `OQ-004` effect to the identity component list. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |

@@ -369,7 +369,7 @@ Source Data Preservation occurs before or independently of validation outcomes a
 - `[Verified Fact]` Eligible records rejected or not processed are reported as stage-level processing outcomes with a reason, separate from the boundary disposition of any comparison unit (`PR-045`).
 - `[Verified Fact]` Malformed, incomplete, duplicate-row, or inconsistent input conditions are technical conditions with a source location; the original rows remain intact (`PR-004`; `BR-015`).
 - `[Verified Fact]` Technical conditions route to the Data Team within documented responsibilities; they must not be labeled as financial discrepancies or loss without evidence (`BR-021`, `PR-054`; `ASM-011`).
-- `[Verified Fact]` A run-level reprocessing inconsistency is a run-level/operational condition, not a financial discrepancy and not a replacement for a boundary disposition (`PR-061`; `discrepancy-and-exception-taxonomy.md` §8.4, §9.2).
+- `[Verified Fact]` A run-level reprocessing inconsistency is a run-level/operational condition, not a financial discrepancy and not a replacement for a boundary disposition (`PR-061`; `discrepancy-and-exception-taxonomy.md` §8.4, §9.2). Its detection, identity, and classification rules are defined in [run-comparison-design.md](../06-technical-design/run-comparison-design.md).
 
 #### I.3 Separation Rule
 
@@ -430,7 +430,7 @@ Source Data Preservation occurs before or independently of validation outcomes a
 - `[Verified Fact]` A run is not a boundary outcome. One run spans the stages and boundaries in scope; boundary outcomes belong to their boundaries and comparison units (`PR-062`; `BR-001`).
 - `[Verified Fact]` Run status is reported separately from boundary dispositions and must not change or mask them (`PR-062`).
 - `[Verified Fact]` Repeatable processing on the same snapshot and rule version creates distinct runs with comparable outcomes (`PR-057`).
-- `[Verified Fact]` A reprocessing inconsistency on identical snapshot and rules is reported as a run-level exception with the difference set visible; it is not presented as a financial discrepancy (`PR-061`; `BR-022`).
+- `[Verified Fact]` A reprocessing inconsistency on identical snapshot and rules is reported as a run-level exception with the difference set visible; it is not presented as a financial discrepancy (`PR-061`; `BR-022`). The comparison is a separate declared operation after both runs complete ([run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.5).
 - `[Verified Fact]` Repeatability or consistency does not prove correctness (`BR-022`, `PR-070`).
 - `[Out of Scope]` Exact run states, persistence mechanisms, and retention periods are not defined here (`OQ-025`; `ADR-006` Proposed).
 - `[Open Question]` Period cutoff and in-flight handling affect a run's declared scope and period context (`OQ-023`, `PR-038`).
@@ -752,8 +752,8 @@ flowchart TB
 - `[Verified Fact]` Invalid or rejected records retain their original source values, file/snapshot reference, and source location, so technical conditions and stage-level outcomes remain traceable without deletion (`PR-003`, `PR-004`; `BR-002`, `BR-015`).
 - `[Assumption]` MIZAN-generated references may be needed conceptually for file/snapshot identity, run identity, comparison units, outcomes, and evidence packets. Their exact format, naming, generation strategy, and persistence are not finalized here.
 - `[Verified Fact]` A MIZAN outcome must not fabricate a link to a source record that the evidence does not support; unsupported links are marked unavailable (`PR-048`; `BR-002`).
-- `[Verified Fact]` Run identity is bound to exactly one input snapshot and one rule/configuration version (`PR-056`). Run comparison uses a declared stable outcome identity (`PR-060`); the exact stable-identity design is deferred and is not invented here.
-- `[Verified Fact]` Exact identifier and domain-rule traceability conventions remain open (`OQ-001`; `OQ-005` dataset shapes; `PR-060`). No new project-wide identifier prefix is introduced.
+- `[Verified Fact]` Run identity is bound to exactly one input snapshot and one rule/configuration version (`PR-056`). Run comparison uses a declared stable outcome identity (`PR-060`) composed from the boundary and a declared comparison-unit key; the identity **structure** is defined in [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.2, while the identity **component list** remains open under `OQ-004`.
+- `[Verified Fact]` Exact identifier and domain-rule traceability conventions remain open (`OQ-001`; `OQ-005` dataset shapes). No new project-wide identifier prefix is introduced.
 
 ### 6.3 Provenance Guardrails
 
@@ -998,6 +998,10 @@ flowchart TB
 
 ## 11. References
 
+### Technical Design
+
+- [run-comparison-design.md](../06-technical-design/run-comparison-design.md) — Defined Run Comparison behavior (stage K)
+
 ### Business Documentation
 
 - [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md)
@@ -1042,4 +1046,5 @@ flowchart TB
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/04-architecture/data-flow-and-processing-architecture.md` covering metadata, data flow overview, stages A–L, Mermaid end-to-end data flow diagram, boundary-specific data flow, lineage and provenance, failure and exception paths, integrity guardrails, traceability, dependencies/assumptions/open questions, references, and change history. |
+| `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: pointed the stage K and §7 reprocessing statements at the defined Run Comparison operation, and separated the identity structure (defined) from the identity component list (open under `OQ-004`). No Open Question resolved and no status changed. |
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Refined raw source preservation before validation and invalid/rejected-record traceability, qualified boundary outcomes for financial classification, separated `OQ-004` matching criteria from `OQ-022` timing classification, aligned `OQ-023` narrative with the register classification, and aligned Persistence supporting direction. No identifiers or statuses changed. |

@@ -41,7 +41,7 @@ The model is a business/domain foundation for later product and technical design
 | **Document Status** | `Draft` |
 | **Approval State** | `Pending Review` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-16` |
+| **Last Updated** | `2026-12-19` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (`Pending Review`) |
 
@@ -246,6 +246,15 @@ An **Ambiguous Candidate is never a Confirmed Match**. It counts as boundary cov
 
 ---
 
+#### 6.4.6 Cross-Run Comparison (Conceptual)
+
+- **Comparison** is a MIZAN analytical activity that pairs the recorded boundary outcomes of two runs by a declared stable outcome identity and reports differences. It does not create, change, or re-derive a disposition (`PR-060`, `PR-068`).
+- **Identity versus attributes:** the identity of an outcome across runs is the boundary plus a declared comparison-unit key. Disposition, reason category, compared amounts, and the composition of a Match Group or Candidate Set are attributes that comparison reports, not identity (`PR-060`; `reconciliation-domain-model.md` §6.4.2).
+- **Four difference categories:** **Added Outcome**, **Dropped Outcome**, **Changed Outcome** (a recorded attribute changed), and **Regrouped Outcome** (the composition of a matched or ambiguous relationship changed while the identity and disposition did not). Each identity receives exactly one category, so they do not overlap (`PR-060`, `PR-068`).
+- **Guardrails:** comparison of identical inputs and rules may produce a run-level reprocessing inconsistency, which is a technical condition, not a financial discrepancy (`PR-061`). No comparison result proves correctness, resolves ambiguity, or establishes loss; unpaired outcomes are reported, never guessed (`BR-018`, `BR-022`; domain invariant 9). Detailed semantics belong to the Technical Design phase.
+
+---
+
 ### 6.5 Evidence and Investigation Concepts
 
 - **Evidence** is source-grounded information used to support or explain a reconciliation outcome or investigation—such as source record identifiers/references where available, `EGP` amounts, statuses, relevant stage timestamps, batch membership, and run/rule references. Evidence must remain traceable to original source records; unavailable fields are explicitly marked with their source reference rather than fabricated (`BR-002`, `BR-017`, `PD-11`).
@@ -403,6 +412,7 @@ All existing Open Questions remain unresolved and none is downgraded or converte
 - [business-requirements.md](../01-business/business-requirements.md) — Business requirements (`BR-001`–`BR-023`), boundaries, evidence, and governance obligations.
 - [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) — Project Decisions, Assumptions, Constraints, and Open Questions registers.
 - [domain-glossary.md](./domain-glossary.md) — Working draft domain terminology and glossary distinctions; not treated as approved.
+- [run-comparison-design.md](../06-technical-design/run-comparison-design.md) — Technical semantics of cross-run comparison referenced by §6.4.6.
 
 ---
 
@@ -411,3 +421,4 @@ All existing Open Questions remain unresolved and none is downgraded or converte
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Initial creation of `docs/02-domain/reconciliation-domain-model.md` defining the conceptual reconciliation domain model: four workflow stages and three adjacent boundaries, core business/payment, settlement/banking, reconciliation, evidence/investigation concepts, relationship and cardinality register (including unspecified/source-dependent relationships), lifecycle relationships, twelve domain invariants and guardrails, epistemic distinctions, preserved Open Questions, and the Settlement-to-Bank cardinality wording conflict for Project Owner review. No other files were modified. |
+| `2026-12-19` | `Draft` / `Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added §6.4.6 stating the conceptual cross-run comparison activity, the identity-versus-attribute distinction, the four non-overlapping categories, and the guardrails. No invariant, Open Question, or status changed. |

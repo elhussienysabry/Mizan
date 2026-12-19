@@ -224,14 +224,16 @@ The following items are derived from the established baseline project decisions 
 
 - [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) — Central navigation index, documentation roadmap, baseline project decisions, and seed registers (`ASM-001`–`ASM-002`, `OQ-003`–`OQ-007`).
 - [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) — Documentation principles, integrity rules, epistemic classifications, standard document structure, traceability rules, and approval lifecycle (`OQ-001`–`OQ-002`).
-- Downstream `01-business/` documents (`Planned` — not yet created):
-  - `docs/01-business/business-context-and-operating-model.md`
-  - `docs/01-business/stakeholders-and-responsibilities.md`
-  - `docs/01-business/current-state-financial-workflow.md`
-  - `docs/01-business/pain-points-and-business-problems.md`
-  - `docs/01-business/business-goals-and-kpis.md`
-  - `docs/01-business/business-requirements.md`
-  - `docs/01-business/assumptions-constraints-and-open-questions.md`
+- Downstream `01-business/` documents (all now authored; status as shown):
+  - [business-context-and-operating-model.md](./business-context-and-operating-model.md) (`Draft`) — Operating model, lifecycles, timestamps, and business context
+  - [stakeholders-and-responsibilities.md](./stakeholders-and-responsibilities.md) (`Draft`) — Stakeholder roles and handoffs
+  - [current-state-financial-workflow.md](./current-state-financial-workflow.md) (`Draft`) — Current-state financial workflow
+  - [pain-points-and-business-problems.md](./pain-points-and-business-problems.md) (`Draft`) — Pain points and business problems (`BP-NNN`)
+  - [business-goals-and-kpis.md](./business-goals-and-kpis.md) (`Draft`) — Goals and provisional KPIs
+  - [business-requirements.md](./business-requirements.md) (`Draft`) — Business requirements (`BR-NNN`)
+  - [assumptions-and-constraints.md](./assumptions-and-constraints.md) (`Draft`) — Project Decisions, Assumptions, Constraints, and Open Questions registers
+
+`[Verified Fact]` The register file exists at `docs/01-business/assumptions-and-constraints.md`. `DOCUMENTATION_INDEX.md` previously listed a different planned filename for it. The canonical naming decision remains `OQ-027` and is not resolved here; this reference points to the file that exists.
 
 ---
 
@@ -242,3 +244,4 @@ The following items are derived from the established baseline project decisions 
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Initial creation of `docs/01-business/company-profile.md` introducing Northstar Commerce, fictional scenario boundaries, business model, sales/payment channels, illustrative scale, financial/operational actors, conceptual systems context, relationship to MIZAN, and separated decisions, assumptions, and open questions. |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Refined payment channel scope to establish Online Card Payments via Payment Gateway as the sole active baseline channel while marking COD and Direct Bank Transfers as deferred/future scope; classified `EGP`-only initial currency as a `Project Decision` and deferred multi-currency to `OQ-009`; removed `[Verified Fact]` labels from fictional scenario characteristics and general domain principles; removed non-baseline edges from the Systems Context diagram; and updated `OQ-008` and `OQ-009`. |
 | `2026-12-16` | `Approved` | Project Owner | Approved `docs/01-business/company-profile.md` as the baseline Company Profile for Northstar Commerce. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: replaced the stale `Planned` reference list in §7 with links to the documents that now exist, and replaced the non-existent path `assumptions-constraints-and-open-questions.md` with the existing `assumptions-and-constraints.md`, keeping `OQ-027` unresolved. No scenario content, decision, assumption, or Open Question status changed. Project Owner re-review required. |
