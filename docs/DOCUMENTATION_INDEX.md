@@ -2,20 +2,37 @@
 
 ## 1. Purpose
 
-This document serves as the central navigation hub for the **MIZAN** documentation workspace. It presents the project overview, records the documentation roadmap across the nine existing documentation domains, establishes the documentation status lifecycle, provides navigation to every authored artifact, and records the established baseline project decisions.
+This document is the central navigation hub for the **MIZAN** documentation workspace. It states the approved folder structure, the responsibility of each folder, the mapping between folders and the seven project phases, the actual status of every document that exists, and the dependencies between documentation areas.
+
+It answers five questions for a new contributor:
+
+- Where does a document of this kind belong?
+- Which folder is authoritative for a topic?
+- What already exists, and what is still planned?
+- Which documents are approved, which await review, and which contain proposed decisions?
+- Which area must be read before which?
+
+This index organizes documentation. It does not approve anything. The Project Owner remains the only approval authority.
 
 ## 2. Scope
 
 **In Scope:**
-- High-level orientation for the MIZAN project during the documentation and discovery phase.
-- Mapping of the nine existing directories under `docs/` (`01-business` through `09-delivery`).
-- Navigation to every document that currently exists, with its actual status.
-- Summary of established baseline project decisions.
+
+- The purpose of MIZAN documentation and of this index.
+- The approved ten-folder structure under `docs/`, and the responsibility of each folder.
+- The mapping between the ten folders and the seven project phases.
+- The actual documentation status, derived from the files on disk.
+- Navigation to every document that exists.
+- Dependencies between documentation areas, and the planned-versus-completed view.
+- The distinction between approved documents, documents awaiting review, and proposed decisions.
 
 **Out of Scope:**
-- Authoring domain content (business, domain, product, architecture, data architecture, technical design).
-- Application implementation, Python modules, PostgreSQL schemas, FastAPI endpoints, Typer commands, Docker configurations, or synthetic datasets.
-- Renaming directories or files, or deciding the canonical name of a document (`OQ-027`).
+
+- Authoring domain content (business, domain, product, architecture, data architecture, technical design, reliability, security).
+- Application implementation, PostgreSQL schemas, FastAPI endpoints, Typer commands, Docker configuration, and synthetic datasets.
+- Creating, moving, renaming, or deleting directories and documents.
+- Granting approval, changing an ADR status, or resolving an Open Question.
+- Deciding the canonical file path of a document (`OQ-027`).
 
 ## 3. Status
 
@@ -24,33 +41,34 @@ This document serves as the central navigation hub for the **MIZAN** documentati
 | **Document Status** | `Approved` |
 | **Approval State** | Approved |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-20` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Approved) |
 
-> `[Verified Fact]` **Re-review required.** This index was revised on `2026-12-19` after approval, because it had gone stale: it described the workspace as empty and did not list the documents that now exist. The revision changes navigation and status reporting only. It changes no project decision, no requirement, and no Open Question status. Project Owner re-review is required to confirm the revision (§8).
+> `[Verified Fact]` **Re-review required.** This index is `Approved`, and it was revised after approval on `2026-12-19` and twice on `2026-12-20`. The first `2026-12-20` revision records the approved ten-folder structure, the phase mapping, and the actual folder contents. The second `2026-12-20` revision records that the three `07-reliability-security/` documents completed the Coding Agent final review and now await Project Owner approval (§5.D.7). Both revisions change navigation and status reporting only. They change no project decision, no requirement, no ADR status, no Open Question status, and no approval state. Project Owner re-review is required to confirm these revisions (§8).
 
 ## 4. Context
 
-`[Verified Fact]` Inspection of the workspace on `2026-12-19` found **42 Markdown files** under `docs/`: 40 documents in the domain folders, plus this index and the Documentation Standards. Five directories contain documents. Four are empty, and one further directory exists outside the nine-domain roadmap:
+`[Verified Fact]` MIZAN is a documentation-first **Financial Reconciliation & Investigation Engine** built around the fictional **Northstar Commerce** case study. No application code, production infrastructure, or measured result exists. All inputs are synthetic (`PD-08`, `CN-03`).
 
-| Directory | Authored documents | Directory state |
-| :--- | :---: | :--- |
-| `01-business` | 8 | Populated |
-| `02-domain` | 4 | Populated |
-| `03-product` | 4 | Populated |
-| `04-architecture` | 5 | Populated |
-| `05-data-architecture` | 5 | Populated |
-| `06-technical-design` | 14 | Populated |
-| `06-reliability-security` | 0 | **Empty** — no reliability or security document authored yet |
-| `07-testing` | 0 | **Empty** — verification currently lives in `06-technical-design` |
-| `08-decisions` | 0 | **Empty** — ADRs are recorded in `04-architecture` |
-| `09-delivery` | 0 | **Empty** — no delivery document authored yet |
-| `05-technical-design` (not in the roadmap) | 0 | **Empty** — superseded in practice by `06-technical-design`; naming decision open (see §5.B) |
+`[Verified Fact]` **Approved structure and actual tree agree.** On `2026-12-20` the workspace contains **ten documentation folders** and **45 Markdown files**: 43 documents inside the folders, plus this index and the Documentation Standards. The four folders that carry no document are empty and planned, not missing.
 
-`[Verified Fact]` The earlier statement that the workspace contained nine **empty** directories with **no** authored documents is no longer true and has been removed. Two directory facts remain open and are recorded, not resolved: the unused `05-technical-design` directory, and the placement of ADR records outside `08-decisions/`. Both are governance questions for the Project Owner; this index does not rename or move anything.
+| # | Folder | Documents | State |
+| :---: | :--- | :---: | :--- |
+| 1 | `01-business/` | 8 | Populated |
+| 2 | `02-domain/` | 4 | Populated |
+| 3 | `03-product/` | 4 | Populated |
+| 4 | `04-architecture/` | 5 | Populated |
+| 5 | `05-data-architecture/` | 5 | Populated |
+| 6 | `06-technical-design/` | 14 | Populated |
+| 7 | `07-reliability-security/` | 3 | Populated, all reviewed by the Coding Agent and awaiting Project Owner approval |
+| 8 | `08-testing/` | 0 | **Empty — planned** |
+| 9 | `09-decisions/` | 0 | **Empty — planned** |
+| 10 | `10-delivery/` | 0 | **Empty — planned** |
 
-All documentation in this workspace must follow the governance, epistemic classification, traceability, and approval rules defined in [DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md).
+`[Verified Fact]` **The earlier legacy directory no longer exists.** The workspace previously contained an empty `05-technical-design/` directory and an empty `06-reliability-security/` directory. Neither is present in the tree today. `06-technical-design/` is the actual and approved Technical Design directory, and reliability and security now live in `07-reliability-security/`. No directory was renamed, moved, or deleted by this revision.
+
+All documentation in this workspace follows the governance, epistemic classification, traceability, and approval rules in [DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md).
 
 ---
 
@@ -66,7 +84,7 @@ All documentation in this workspace must follow the governance, epistemic classi
 - **Intended Users:**
   - **Primary User:** `[Project Decision]` **Finance Operations** (the primary business user group intended to investigate unmatched or inconsistent transactions; how Finance Operations will interact with MIZAN remains open under `OQ-006`).
   - **Secondary Technical Users:** `[Project Decision]` **Data Engineers and Data Teams** (the secondary technical user group for pipeline operations, data integration, and technical validation).
-- **Current Project Phase:** `[Verified Fact]` **Documentation and Discovery Phase**. No application code or production infrastructure has been built.
+- **Current Project Phase:** `[Verified Fact]` **Documentation and Discovery Phase** as recorded in `PD-01` and `CN-11`. No application code or production infrastructure has been built.
 
 #### Business Discovery Integrity Notice
 
@@ -78,42 +96,136 @@ All documentation in this workspace must follow the governance, epistemic classi
 
 ---
 
-### B. Documentation Roadmap
+### B. Approved Documentation Structure
 
-The documentation workspace uses the nine existing directories under `docs/` as the authoritative structure. The diagram below shows the **actual** current content.
+`[Project Decision]` The approved structure contains these ten folders. A document belongs to exactly one folder, and the Technical Design folder is `06-technical-design/`.
 
-```mermaid
-flowchart TD
-    D0["Root: DOCUMENTATION_INDEX.md · DOCUMENTATION_STANDARDS.md"]
-    D1["01-business: 8 documents · Draft (company-profile Approved)"]
-    D2["02-domain: 4 documents · Draft"]
-    D3["03-product: 4 documents · Draft"]
-    D4["04-architecture: 5 documents · Draft (ADR-001–ADR-010)"]
-    D5["05-data-architecture: 5 documents · Draft"]
-    D6["06-technical-design: 14 documents · 13 Approved, 1 Draft"]
-    D7["07-testing: empty · testing covered inside 06-technical-design"]
-    D8["08-decisions: empty · ADRs live in 04-architecture"]
-    D9["09-delivery: empty · not yet authored"]
-    D10["05-technical-design · 06-reliability-security: empty"]
-
-    D0 --> D1
-    D1 --> D2
-    D2 --> D3
-    D3 --> D4
-    D1 --> D4
-    D4 --> D5
-    D5 --> D6
-    D4 --> D6
-    D3 --> D6
-    D6 --> D7
-    D6 --> D8
-    D7 --> D9
+```text
+docs/
+├── 01-business/
+├── 02-domain/
+├── 03-product/
+├── 04-architecture/
+├── 05-data-architecture/
+├── 06-technical-design/
+├── 07-reliability-security/
+├── 08-testing/
+├── 09-decisions/
+└── 10-delivery/
 ```
 
-#### 1. `01-business` (8 documents)
+#### B.1 Folder Responsibilities
 
-- **Purpose:** Establishes the fictional case-study boundaries for Northstar Commerce, business context and operating model, stakeholders, current-state financial workflow, pain points and business problems (`BP-NNN`), goals and KPIs, business requirements (`BR-NNN`), and the centralized Project Decision / Assumption / Constraint / Open Question registers.
-- **Documents:**
+| # | Folder | Owns | Does Not Own |
+| :---: | :--- | :--- | :--- |
+| 1 | `01-business/` | Case-study context, stakeholders, current-state workflow, business problems (`BP-NNN`), goals and KPIs, business requirements (`BR-NNN`), and the central decision, assumption, constraint, and Open Question registers. | Domain definitions, product requirements, architecture, technical design. |
+| 2 | `02-domain/` | Canonical domain language, conceptual reconciliation entities, Conservative Matching semantics, discrepancy and exception taxonomy, domain invariants. | Business justification, requirement identifiers, implementation structure. |
+| 3 | `03-product/` | Product vision and principles, MVP scope and capabilities (`CAP-NNN`), product requirements (`PR-NNN`), personas and journeys, non-goals. | Solution architecture, physical data design, test cases. |
+| 4 | `04-architecture/` | Modular Monolith architecture, components, data flow, system context and boundaries, and the Architecture Decision Records (`ADR-NNN`). | Detailed technical contracts, physical database structure, reliability and security design. |
+| 5 | `05-data-architecture/` | Conceptual data layers, canonical data model including the input snapshot, source ingestion model, persistence and storage responsibilities, lineage and provenance. | Table-level design, SQL, retention periods. |
+| 6 | `06-technical-design/` | Implementation-ready technical design: physical database, contracts, ingestion, canonical processing, matching, execution, exceptions, persistence and run management, run comparison, interfaces, error handling, testing strategy, synthetic data generation. | Business rationale, domain semantics, approved reliability and security policy. |
+| 7 | `07-reliability-security/` | Production-readiness design: reliability objectives, recovery limits, failure isolation, audit and operational traceability, security objectives and boundaries. | Repeating technical design; retry, timeout, and retention values that remain undecided. |
+| 8 | `08-testing/` | Planned: benchmark design, verification case catalogue, failure-scenario and property-based test material, and test evidence. | Verification strategy itself, which is owned by `06-technical-design/testing-strategy-and-technical-verification.md`. |
+| 9 | `09-decisions/` | Planned: architecture review records, requirements traceability review, risk assessment, and ADR approval records. | The ADR content itself, which currently lives in `04-architecture/architecture-decisions.md`. |
+| 10 | `10-delivery/` | Planned: implementation readiness, delivery sequencing, and handover material. | Requirements, design, or approval status. |
+
+`[Verified Fact]` **Path note, recorded not resolved.** Some existing documents still name the old folder paths. `DOCUMENTATION_STANDARDS.md` §5.5 and §5.6 refer to `05-technical-design/`, `06-reliability-security/`, and `07-testing/`; `technical-design-overview.md` §1.3 notes a separate empty reliability and security directory. Those statements are now stale. They are in `Approved` documents, so they are reported here and not edited by this revision.
+
+#### B.2 Folder-to-Phase Mapping
+
+`[Project Decision]` The documentation structure maps to seven project phases as follows.
+
+| Phase | Phase Name | Folders | Expected Content |
+| :---: | :--- | :--- | :--- |
+| **1–5** | Business, Domain, Product and Architecture Design | `01-business/`, `02-domain/`, `03-product/`, `04-architecture/`, `05-data-architecture/`, `06-technical-design/` | Business problems and requirements, domain semantics, product requirements and scope, architecture and ADRs, data model and lineage, and implementation-ready technical design. |
+| **6** | Production Readiness Design | `07-reliability-security/`, `08-testing/` | Reliability, recovery, idempotency, audit, security, testing, benchmarking, and failure scenarios. |
+| **7** | Architecture Approval | `09-decisions/`, `10-delivery/` | Architecture review, requirements traceability, risk assessment, ADR approval, and implementation readiness. |
+
+```mermaid
+flowchart LR
+    P15["Phases 1-5<br/>Business, Domain, Product<br/>and Architecture Design"] --> F15["01-business · 02-domain · 03-product<br/>04-architecture · 05-data-architecture<br/>06-technical-design"]
+    P6["Phase 6<br/>Production Readiness Design"] --> F6["07-reliability-security<br/>08-testing"]
+    P7["Phase 7<br/>Architecture Approval"] --> F7["09-decisions<br/>10-delivery"]
+```
+
+`[Verified Fact]` The approved structure groups **phases 1–5 as one block over six folders**. It does not assign one folder to each phase number. This index does not invent that finer assignment.
+
+`[Verified Fact]` **Documentation organization is not approval status.** A populated Phase 6 folder does not make Phase 6 approved, and an empty Phase 7 folder does not mean Phase 7 has passed. Phase position states where a document belongs. Approval state is recorded per document in §5.C.
+
+`[Verified Fact]` **Recorded phase labels differ from the seven-phase model.** `PD-01` and `CN-11` record the project phase as `Documentation and Discovery Phase`, and the technical design documents record `Technical Design` in their metadata. The seven-phase model organizes documentation. It does not change those recorded values, and this revision does not edit them.
+
+---
+
+### C. Documentation Status, Approval, and Planned Work
+
+#### C.1 What Exists
+
+Every document is listed in §5.D by folder, with its actual `Document Status` as written in the file.
+
+#### C.2 Status Counts
+
+`[Verified Fact]` Measured from the files on `2026-12-20`:
+
+| `Document Status` | Count | Meaning |
+| :--- | :---: | :--- |
+| `Approved` | 16 | Formally approved by the Project Owner. |
+| `Draft` | 11 | Authored, awaiting review. |
+| `Draft / Pending Review` | 18 | Authored, awaiting review, with an explicit `Approval State` of `Pending Review`. |
+| **Total** | **45** | 43 folder documents, plus this index and the Documentation Standards. |
+
+`[Verified Fact]` **Two status wordings coexist.** `Draft` and `Draft / Pending Review` are not two lifecycle positions. Both mean *authored, awaiting review, not approved*; `Draft / Pending Review` adds an explicit `Approval State` row. Only the six lifecycle statuses in §5.C.4 are formal, and standardising the wording is a governance change for the Project Owner.
+
+`[Verified Fact]` **Six documents carry no `Approval State` row:** `company-profile.md`, `business-context-and-operating-model.md`, `stakeholders-and-responsibilities.md`, `current-state-financial-workflow.md`, `pain-points-and-business-problems.md`, and `DOCUMENTATION_STANDARDS.md`. The field was introduced later. Adding it to an `Approved` document is an approval-scope change, so it is recorded here and not applied.
+
+#### C.3 Planned Versus Completed
+
+| Folder | Completed | Planned but not authored |
+| :--- | :--- | :--- |
+| `01-business/` | 8 documents | — |
+| `02-domain/` | 4 documents | — |
+| `03-product/` | 4 documents | — |
+| `04-architecture/` | 5 documents | — |
+| `05-data-architecture/` | 5 documents | — |
+| `06-technical-design/` | 14 documents | — |
+| `07-reliability-security/` | 3 documents, Coding Agent final review complete, awaiting Project Owner approval | Benchmarking and performance-limits design |
+| `08-testing/` | 0 documents | Verification case catalogue, failure-scenario suite, test evidence |
+| `09-decisions/` | 0 documents | Architecture review record, traceability review, risk assessment, ADR approval record |
+| `10-delivery/` | 0 documents | Implementation readiness and delivery sequencing |
+
+`[Verified Fact]` The `TD-NNN` and `TC-NNN` identifier conventions are **not adopted** ([DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md) §5.6.1). No document uses either prefix, so no planned document has a reserved identifier.
+
+#### C.4 Approved, Pending, and Proposed
+
+Three different things are often confused. They are separated here.
+
+| Category | Meaning | Where It Applies Today |
+| :--- | :--- | :--- |
+| **Approved document** | The Project Owner has reviewed the document and accepted it as baseline. | 16 documents. |
+| **Pending document** | The document is complete but not approved. Its content may still change. | 29 documents: 11 `Draft` and 18 `Draft / Pending Review`. |
+| **Proposed decision** | A decision is stated inside a document but is **not** accepted, even when the document is approved. | `ADR-006`–`ADR-010` (Proposed); the three proposed entries Q-1, Q-2, Q-3 in `run-comparison-design.md` §3.9; the `[Proposed Decision]` entries in the three `07-reliability-security/` documents; provisional `BG`/`KPI` labels under `OQ-026`. |
+
+`[Verified Fact]` An approved document can contain a proposed decision. Approval of a document does not approve every proposal inside it, and approval of a proposal is not implied by the document's status.
+
+#### C.5 Lifecycle Statuses
+
+All MIZAN documentation uses the six lifecycle statuses below. **No document may be marked `Approved` unless the Project Owner has explicitly approved it.**
+
+| Status | Definition |
+| :--- | :--- |
+| **Planned** | Expected document identified in the structure; file does not yet exist on disk. |
+| **In Progress** | Authoring is actively underway; incomplete sections remain. |
+| **Draft** | Complete version authored by contributor/agent, awaiting review. |
+| **Under Review** | Submitted to the Project Owner for formal evaluation and feedback. |
+| **Approved** | Explicitly reviewed and approved by the **Project Owner** as authoritative baseline documentation. |
+| **Superseded** | Replaced by a newer approved document or decision record; retained for historical traceability. |
+
+---
+
+### D. Navigation
+
+#### D.1 `01-business` (8 documents)
+
+- **Purpose:** Establishes the fictional case-study boundary, business context and operating model, stakeholders, current-state workflow, business problems (`BP-NNN`), goals and KPIs, business requirements (`BR-NNN`), and the central registers.
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
@@ -126,12 +238,11 @@ flowchart TD
 | [business-requirements.md](./01-business/business-requirements.md) | `Draft` | Business requirements (`BR-001`–`BR-023`) and boundaries. |
 | [assumptions-and-constraints.md](./01-business/assumptions-and-constraints.md) | `Draft` | Central register: `PD-01`–`PD-13`, `ASM-001`–`ASM-015`, `CN-01`–`CN-11`, `OQ-001`–`OQ-027`. |
 
-- **Naming note:** earlier versions of this index listed a planned file named `assumptions-constraints-and-open-questions.md`. The register exists as `assumptions-and-constraints.md`. The canonical path question remains `OQ-027` and is not resolved here.
+- **Path note:** earlier versions of this index listed a planned file named `assumptions-constraints-and-open-questions.md`. The register exists as `assumptions-and-constraints.md`. The canonical path question remains `OQ-027` and is not resolved here.
 
-#### 2. `02-domain` (4 documents)
+#### D.2 `02-domain` (4 documents)
 
-- **Purpose:** Defines domain language, conceptual reconciliation concepts, Conservative Matching semantics, and discrepancy/exception classification principles.
-- **Documents:**
+- **Purpose:** Defines domain language, conceptual reconciliation concepts, Conservative Matching semantics, and discrepancy and exception classification principles.
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
@@ -140,48 +251,44 @@ flowchart TD
 | [conservative-matching-rules.md](./02-domain/conservative-matching-rules.md) | `Draft` | Conservative Matching principles and preserved conflict notes. |
 | [discrepancy-and-exception-taxonomy.md](./02-domain/discrepancy-and-exception-taxonomy.md) | `Draft` | Discrepancy and exception categories, separation principles. |
 
-#### 3. `03-product` (4 documents)
+#### D.3 `03-product` (4 documents)
 
 - **Purpose:** Defines product vision, MVP scope and capabilities (`CAP-NNN`), product requirements (`PR-NNN`), and user journeys.
-- **Documents:**
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
-| [product-vision-and-principles.md](./03-product/product-vision-and-principles.md) | `Draft` | Vision, principles, non-goals framing. |
-| [product-scope-and-mvp.md](./03-product/product-scope-and-mvp.md) | `Draft` | MVP scope, 39 document-local capabilities (`CAP-001`–`CAP-039`), exclusions, risks. |
-| [product-requirements.md](./03-product/product-requirements.md) | `Draft` | 70 product requirements (`PR-001`–`PR-070`), maturity, traceability, OQ dependency register. |
-| [user-personas-and-journeys.md](./03-product/user-personas-and-journeys.md) | `Draft` | Personas and journeys; interaction model open (`OQ-006`). |
+| [product-vision-and-principles.md](./03-product/product-vision-and-principles.md) | `Draft / Pending Review` | Vision, principles, non-goals framing. |
+| [product-scope-and-mvp.md](./03-product/product-scope-and-mvp.md) | `Draft / Pending Review` | MVP scope, 39 document-local capabilities (`CAP-001`–`CAP-039`), exclusions, risks. |
+| [product-requirements.md](./03-product/product-requirements.md) | `Draft / Pending Review` | 70 product requirements (`PR-001`–`PR-070`), maturity, traceability, OQ dependency register. |
+| [user-personas-and-journeys.md](./03-product/user-personas-and-journeys.md) | `Draft / Pending Review` | Personas and journeys; interaction model open (`OQ-006`). |
 
-#### 4. `04-architecture` (5 documents)
+#### D.4 `04-architecture` (5 documents)
 
-- **Purpose:** Defines the Modular Monolith architecture, components, data flow, system context, and architecture decision records.
-- **Documents:**
-
-| Document | Status | Description |
-| :--- | :--- | :--- |
-| [architecture-overview.md](./04-architecture/architecture-overview.md) | `Draft` | Architecture principles and component overview. |
-| [system-context-and-boundaries.md](./04-architecture/system-context-and-boundaries.md) | `Draft` | System boundary and in/out-of-scope capabilities. |
-| [component-architecture.md](./04-architecture/component-architecture.md) | `Draft` | 15 components, including 14. Reprocessing and Comparison. |
-| [data-flow-and-processing-architecture.md](./04-architecture/data-flow-and-processing-architecture.md) | `Draft` | Stages A–L, boundary flow, stage K comparison, failure paths. |
-| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft` | `ADR-001`–`ADR-005` recorded; `ADR-006`–`ADR-010` **Proposed**. |
-
-#### 5. `05-data-architecture` (5 documents)
-
-- **Purpose:** Defines conceptual data layers, the canonical data model (including Input Snapshot), source ingestion, persistence responsibilities, and lineage and provenance.
-- **Documents:**
+- **Purpose:** Defines the Modular Monolith architecture, components, data flow, system context, and Architecture Decision Records.
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
-| [data-architecture-overview.md](./05-data-architecture/data-architecture-overview.md) | `Draft` | Layers, data domains, lifecycle, requirement coverage. |
-| [canonical-data-model.md](./05-data-architecture/canonical-data-model.md) | `Draft` | Source and processing entities including Input Snapshot (§5.2), relationships, invariants. |
-| [source-data-and-ingestion-model.md](./05-data-architecture/source-data-and-ingestion-model.md) | `Draft` | File intake, preservation, extraction, validation, snapshots. |
-| [persistence-and-storage-design.md](./05-data-architecture/persistence-and-storage-design.md) | `Draft` | Conceptual persistence responsibilities and retention constraints. |
-| [data-lineage-and-provenance.md](./05-data-architecture/data-lineage-and-provenance.md) | `Draft` | Lineage chains A–L, provenance, historical lineage. |
+| [architecture-overview.md](./04-architecture/architecture-overview.md) | `Draft / Pending Review` | Architecture principles and component overview. |
+| [system-context-and-boundaries.md](./04-architecture/system-context-and-boundaries.md) | `Draft / Pending Review` | System boundary and in/out-of-scope capabilities. |
+| [component-architecture.md](./04-architecture/component-architecture.md) | `Draft / Pending Review` | 15 components, including 14. Reprocessing and Comparison. |
+| [data-flow-and-processing-architecture.md](./04-architecture/data-flow-and-processing-architecture.md) | `Draft / Pending Review` | Stages A–L, boundary flow, stage K comparison, failure paths. |
+| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006`–`ADR-010` **Proposed**. |
 
-#### 6. `06-technical-design` (14 documents)
+#### D.5 `05-data-architecture` (5 documents)
 
-- **Purpose:** Implementation-ready technical design: physical database, contracts, ingestion, canonical processing, matching, execution, exceptions, persistence and run management, comparison, interfaces, error handling, testing, and synthetic data generation.
-- **Documents:**
+- **Purpose:** Defines conceptual data layers, the canonical data model, source ingestion, persistence responsibilities, and lineage and provenance.
+
+| Document | Status | Description |
+| :--- | :--- | :--- |
+| [data-architecture-overview.md](./05-data-architecture/data-architecture-overview.md) | `Draft / Pending Review` | Layers, data domains, lifecycle, requirement coverage. |
+| [canonical-data-model.md](./05-data-architecture/canonical-data-model.md) | `Draft / Pending Review` | Source and processing entities including Input Snapshot (§5.2), relationships, invariants. |
+| [source-data-and-ingestion-model.md](./05-data-architecture/source-data-and-ingestion-model.md) | `Draft / Pending Review` | File intake, preservation, extraction, validation, snapshots. |
+| [persistence-and-storage-design.md](./05-data-architecture/persistence-and-storage-design.md) | `Draft / Pending Review` | Conceptual persistence responsibilities and retention constraints. |
+| [data-lineage-and-provenance.md](./05-data-architecture/data-lineage-and-provenance.md) | `Draft / Pending Review` | Lineage chains A–L, provenance, historical lineage. |
+
+#### D.6 `06-technical-design` (14 documents)
+
+- **Purpose:** Implementation-ready technical design. This is the single Technical Design folder; it replaces the planned `05-technical-design` location.
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
@@ -194,62 +301,39 @@ flowchart TD
 | [reconciliation-execution-design.md](./06-technical-design/reconciliation-execution-design.md) | `Approved` | Boundary orchestration, run results, outcome separation. |
 | [exception-and-investigation-design.md](./06-technical-design/exception-and-investigation-design.md) | `Approved` | Financial/technical separation, evidence packets, review. |
 | [persistence-and-run-management-design.md](./06-technical-design/persistence-and-run-management-design.md) | `Approved` | Run identity, snapshot/rule binding, history, reprocessing. |
-| [run-comparison-design.md](./06-technical-design/run-comparison-design.md) | `Draft` | Preconditions, stable outcome identity, four classifications, persistence, verification. |
 | [api-and-cli-design.md](./06-technical-design/api-and-cli-design.md) | `Approved` | Interface roles and capabilities; surface open (`OQ-006`). |
 | [error-handling-and-idempotency-design.md](./06-technical-design/error-handling-and-idempotency-design.md) | `Approved` | Error taxonomy, failure handling, idempotency intent. |
 | [testing-strategy-and-technical-verification.md](./06-technical-design/testing-strategy-and-technical-verification.md) | `Approved` | Levels, verification areas, all 12 domain invariants, comparison scenarios. |
+| [run-comparison-design.md](./06-technical-design/run-comparison-design.md) | `Draft / Pending Review` | Preconditions, stable outcome identity, four classifications, evidence availability, persistence, 44 verification scenarios. |
 | [synthetic-data-generator-design.md](./06-technical-design/synthetic-data-generator-design.md) | `Approved` | Supporting document: synthetic scenario generation. |
 
-#### 7. `07-testing` (0 documents)
+#### D.7 `07-reliability-security` (3 documents)
 
-- **Status:** Empty. Test scenarios (`TC-NNN`) are not yet authored. Verification is currently specified in `06-technical-design/testing-strategy-and-technical-verification.md`.
-- **Open governance note:** none of the authored documents uses a `TC-NNN` identifier. The convention question is recorded in [DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md) §5.6.
+- **Purpose:** Production Readiness Design. Extends the Technical Design; does not repeat it.
 
-#### 8. `08-decisions` (0 documents)
+| Document | Status | Description |
+| :--- | :--- | :--- |
+| [reliability-and-recovery-design.md](./07-reliability-security/reliability-and-recovery-design.md) | `Draft / Pending Review` | Reliability objectives and non-objectives, idempotency guarantees, retry/resume/recovery separation, failure isolation, 12 failure scenarios, recovery limits. |
+| [audit-and-operational-traceability-design.md](./07-reliability-security/audit-and-operational-traceability-design.md) | `Draft / Pending Review` | Audit purpose, 12 audited events, record content, traceability chain, record-kind separation, integrity, retention and access. |
+| [security-design.md](./07-reliability-security/security-design.md) | `Draft / Pending Review` | Security objectives and threat boundary, local deployment assumptions, CSV safety, protection layers, secrets, diagnostics, dependencies, 6 unresolved authorization requirements, 12 failure scenarios. |
 
-- **Status:** Empty. Architecture decision records are maintained in [architecture-decisions.md](./04-architecture/architecture-decisions.md), not in this directory. The directory/home mismatch is recorded and not resolved here.
+`[Verified Fact]` **Coding Agent final review complete; Project Owner approval not given.** On `2026-12-20` all three documents passed a final readiness review by the Coding Agent. The review covered failure handling and recovery boundaries, interrupted runs, persistence availability and diagnostic feedback, audit-write failure behavior, application-level versus database-enforced protection, source-data immutability, and cross-document consistency. Each document records the outcome in its own §8 Change History.
 
-#### 9. `09-delivery` (0 documents)
+`[Verified Fact]` **This is a readiness review, not approval.** All three keep `Document Status` `Draft / Pending Review` and `Approval State` `Pending Review`. No approval entry was added, and no document in this folder is marked `Approved`. The `[Proposed Decision]` entries inside them remain proposed. Project Owner approval is still required.
 
-- **Status:** Empty. No delivery roadmap, risk register, or readiness checklist has been authored.
+#### D.8 `08-testing` (0 documents)
 
-#### Also empty
+- **Status:** Empty and planned. Verification strategy and the verification areas currently live in `06-technical-design/testing-strategy-and-technical-verification.md`. `TC-NNN` test-case identifiers are not adopted, and none is reserved.
 
-- `05-technical-design` — no documents; the technical design lives in `06-technical-design`. Recorded, not resolved.
-- `06-reliability-security` — no documents; reliability and security content currently lives inside the technical design documents.
+#### D.9 `09-decisions` (0 documents)
 
----
+- **Status:** Empty and planned. Architecture Decision Records are maintained in `04-architecture/architecture-decisions.md`. The approved structure gives this folder the review and approval records, not the ADR content. Moving the ADR records here is a Project Owner decision and is not proposed by this revision.
 
-### C. Documentation Status
+#### D.10 `10-delivery` (0 documents)
 
-All MIZAN documentation uses the six lifecycle statuses below. **No document may be marked `Approved` unless the Project Owner has explicitly approved it.**
+- **Status:** Empty and planned. No delivery, readiness, or handover document has been authored.
 
-| Status | Definition |
-| :--- | :--- |
-| **Planned** | Expected document identified in the roadmap; file does not yet exist on disk. |
-| **In Progress** | Authoring is actively underway; incomplete sections remain. |
-| **Draft** | Complete version authored by contributor/agent, awaiting review. |
-| **Under Review** | Submitted to the Project Owner for formal evaluation and feedback. |
-| **Approved** | Explicitly reviewed and approved by the **Project Owner** as authoritative baseline documentation. |
-| **Superseded** | Replaced by a newer approved document or decision record; retained for historical traceability. |
-
-`[Verified Fact]` **Observed status wording differs from this table.** Documents use three forms in their own Status section:
-
-| Observed `Document Status` | Count | Meaning |
-| :--- | :---: | :--- |
-| `Approved` | 16 | Formally approved by the Project Owner. |
-| `Draft` | 11 | Authored, awaiting review. |
-| `Draft / Pending Review` | 15 | Authored, awaiting review, with an explicit `Approval State` of `Pending Review`. |
-
-`[Verified Fact]` `Draft / Pending Review` is not one of the six lifecycle statuses above; it is a combined label used by later documents. The two labels carry the same lifecycle position (**awaiting review, not approved**). Standardising the wording is a documentation-governance change and is left to the Project Owner; this index reports both forms rather than converting them.
-
-`[Verified Fact]` Seven documents do not carry an `Approval State` row: `company-profile.md`, `business-context-and-operating-model.md`, `stakeholders-and-responsibilities.md`, `current-state-financial-workflow.md`, `pain-points-and-business-problems.md`, this index, and the Documentation Standards. The field was introduced later. Adding it to an `Approved` document is an approval-scope change, so it is recorded here and not applied.
-
----
-
-### D. Navigation
-
-Every authored document is listed above in §5.B by directory. Cross-cutting entry points:
+#### D.11 Cross-Cutting Entry Points
 
 | Need | Start here |
 | :--- | :--- |
@@ -258,8 +342,11 @@ Every authored document is listed above in §5.B by directory. Cross-cutting ent
 | Decided scope and MVP capabilities | [product-scope-and-mvp.md](./03-product/product-scope-and-mvp.md) |
 | Decisions, including Proposed ADRs | [architecture-decisions.md](./04-architecture/architecture-decisions.md) |
 | Every unresolved question | [assumptions-and-constraints.md](./01-business/assumptions-and-constraints.md) §9 |
-| Data model and snapshot | [canonical-data-model.md](./05-data-architecture/canonical-data-model.md) |
+| Data model and input snapshot | [canonical-data-model.md](./05-data-architecture/canonical-data-model.md) |
 | Run comparison behavior | [run-comparison-design.md](./06-technical-design/run-comparison-design.md) |
+| Failure and recovery behavior | [reliability-and-recovery-design.md](./07-reliability-security/reliability-and-recovery-design.md) |
+| Audit expectations | [audit-and-operational-traceability-design.md](./07-reliability-security/audit-and-operational-traceability-design.md) |
+| Security boundaries | [security-design.md](./07-reliability-security/security-design.md) |
 | Verification obligations | [testing-strategy-and-technical-verification.md](./06-technical-design/testing-strategy-and-technical-verification.md) |
 
 ---
@@ -283,16 +370,38 @@ Every authored document is listed above in §5.B by directory. Cross-cutting ent
 
 ---
 
+### F. Dependencies Between Documentation Areas
+
+`[Verified Fact]` Documentation areas depend on each other in one direction. A document must not contradict the area it depends on; if it must, the conflict is surfaced as an Open Question rather than resolved silently.
+
+| Area | Depends On | Why |
+| :--- | :--- | :--- |
+| `01-business/` | — | Root of the requirement chain. |
+| `02-domain/` | `01-business/` | Domain terms and invariants must serve stated business problems. |
+| `03-product/` | `01-business/`, `02-domain/` | Requirements cite `BR-NNN` and domain semantics. |
+| `04-architecture/` | `03-product/`, `02-domain/` | ADRs cite requirements and invariants. |
+| `05-data-architecture/` | `04-architecture/`, `02-domain/` | Data model follows architectural boundaries. |
+| `06-technical-design/` | `03-product/`, `04-architecture/`, `05-data-architecture/`, `02-domain/` | Design cites requirements, ADRs, and the canonical model. |
+| `07-reliability-security/` | `06-technical-design/`, `04-architecture/` | Extends approved design without repeating it. |
+| `08-testing/` | `06-technical-design/`, `07-reliability-security/` | Cases verify declared behavior and failure scenarios. |
+| `09-decisions/` | all areas | Review and approval records cite the whole chain. |
+| `10-delivery/` | `09-decisions/` | Readiness follows approval and risk review. |
+
+`[Verified Fact]` Within `06-technical-design/`, the order is: overview, then physical database, contracts, ingestion, canonical processing, matching, execution, exceptions, persistence, comparison, interfaces, error handling, and testing strategy.
+
+---
+
 ## 6. Assumptions and Open Questions
 
-- `[Assumption][ASM-001]` The nine existing directories (`01-business` through `09-delivery`) represent the complete top-level documentation taxonomy intended by the Project Owner.
+- `[Assumption][ASM-001]` The directories under `docs/` form the complete top-level documentation taxonomy intended by the Project Owner. `[Verified Fact]` This assumption states **nine** directories (`01-business` through `09-delivery`); the approved structure now has **ten** (`01-business` through `10-delivery`). The register is not edited by this revision, and the assumption remains unresolved.
 - `[Assumption][ASM-002]` In the fictional Northstar Commerce scenario, specific operational reconciliation problems exist across independent financial records and require investigation tooling; these are designed scenario cases, not verified incidents.
-- `[Open Question][OQ-003]` What specific fictional operational details should define Northstar Commerce's initial workflow in `01-business/` and `02-domain/`?
-- `[Open Question][OQ-004]` What exact business rules, tolerance boundaries (if any), and ambiguity criteria constitute **Conservative Matching**? This question limits the Run Comparison identity component list, not the comparison mechanism.
+- `[Open Question][OQ-002]` Whether empty documentation folders should be tracked in Git, and whether repository tracking rules should be specified, remains open. The corrected folder structure does not answer it.
+- `[Open Question][OQ-003]` What specific fictional operational details define Northstar Commerce's initial workflow in `01-business/` and `02-domain/`?
+- `[Open Question][OQ-004]` What exact business rules, tolerance boundaries, and ambiguity criteria constitute **Conservative Matching**? This question limits the Run Comparison identity component list, not the comparison mechanism.
 - `[Open Question][OQ-005]` What synthetic dataset volume, schema shapes, and discrepancy patterns should be modeled?
 - `[Open Question][OQ-006]` **Finance Operations Interaction Model:** How will Finance Operations interact with MIZAN? No CLI use and no web dashboard are assumed.
 - `[Open Question][OQ-007]` **Scenario Problem Severity, Frequency & Impact:** What are the frequency, severity, financial impact, and operational consequences of discrepancies in the scenario?
-- `[Open Question][OQ-027]` **Register file path alignment:** the register exists at `assumptions-and-constraints.md`. The canonical path is undecided; no file is renamed and no identifier is reassigned.
+- `[Open Question][OQ-027]` **Register file path alignment:** the register exists at `assumptions-and-constraints.md`. The canonical path is undecided; no file is renamed and no identifier is reassigned. The approved folder numbering does **not** resolve this question.
 
 All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-constraints.md](./01-business/assumptions-and-constraints.md) §9.
 
@@ -302,6 +411,8 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 
 - [DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md) — Documentation principles, integrity rules, epistemic classifications, document structure, traceability conventions, and review/approval lifecycle.
 - [assumptions-and-constraints.md](./01-business/assumptions-and-constraints.md) — Project Decisions, Assumptions, Constraints, and Open Questions registers.
+- [technical-design-overview.md](./06-technical-design/technical-design-overview.md) — Entry point to the Technical Design folder.
+- [reliability-and-recovery-design.md](./07-reliability-security/reliability-and-recovery-design.md) — Entry point to the Production Readiness Design folder.
 
 ---
 
@@ -313,4 +424,6 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Refined classification of intended purpose (`Project Decision`), scenario problems (`Assumption`), and severity/frequency/impact (`Open Question`); added Business Discovery Integrity Notice; expanded `01-business` roadmap separation; and reframed `OQ-006` so Finance Operations interaction/interface choices remain open without assuming CLI usage or deciding a web dashboard. |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Updated navigation and roadmap status for `01-business/company-profile.md` (`Approved` per Project Owner approval) and added `01-business/business-context-and-operating-model.md` (`Draft`). |
 | `2026-12-16` | `Approved` | Project Owner | Approved `docs/DOCUMENTATION_INDEX.md` and updated status entries for `DOCUMENTATION_INDEX.md` and `DOCUMENTATION_STANDARDS.md` to `Approved`. |
-| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Rebuilt §4 and §5.B–§5.D from the actual workspace: removed the stale claim of nine empty directories with no authored documents; listed all 42 documents with their real statuses across the populated directories; recorded the empty directories, the unused `05-technical-design`, and the ADR home mismatch without renaming anything; reported the three observed status wordings and the seven documents without an `Approval State` row; corrected the register link to `assumptions-and-constraints.md` while keeping `OQ-027` unresolved. The Project Decision summary is unchanged. No decision, requirement, or Open Question status changed. Project Owner re-review required. |
+| `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Rebuilt §4 and §5.B–§5.D from the actual workspace: removed the stale claim of nine empty directories with no authored documents; listed all 42 documents with their real statuses; recorded the empty directories, the unused `05-technical-design`, and the ADR home mismatch; reported the three observed status wordings and the documents without an `Approval State` row. No decision, requirement, or Open Question status changed. |
+| `2026-12-20` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Structure alignment after the approved documentation structure. Recorded the ten-folder structure and removed the stale `05-technical-design` canonical reference; added §5.B folder responsibilities, §5.B.2 folder-to-phase mapping for the seven project phases, §5.C.3 planned-versus-completed view, §5.C.4 separation of approved documents, pending documents, and proposed decisions, and §5.F dependencies between documentation areas. Re-measured status from the 45 files on disk and updated navigation to include `07-reliability-security/`. Recorded that the legacy empty directories no longer exist and that stale old-path references remain in `DOCUMENTATION_STANDARDS.md` and `technical-design-overview.md`. No decision, ADR status, Open Question status, approval state, or other file changed. |
+| `2026-12-20` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Final review record for `07-reliability-security/`. Recorded that the three documents completed the Coding Agent final review and await Project Owner approval, in §4, §5.C.3, and §5.D.7. Confirmed the three keep `Document Status` `Draft / Pending Review` and `Approval State` `Pending Review`, and that no document in that folder is labelled `Approved`. Status counts, folder contents, and phase mapping are unchanged from the earlier `2026-12-20` revision. No document outside this index was edited by this entry. |
