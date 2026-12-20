@@ -37,14 +37,14 @@ This document does not repeat the lineage and provenance model in [data-lineage-
 
 | Attribute | Value |
 | :--- | :--- |
-| **Document Status** | `Draft / Pending Review` |
-| **Approval State** | Pending Review |
+| **Document Status** | `Approved` |
+| **Approval State** | Approved |
 | **Project Phase** | `Production Readiness Design` (baseline phase in `PD-01` / `CN-11` remains `Documentation and Discovery Phase`) |
 | **Last Updated** | `2026-12-20` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
-| **Approval Authority** | Project Owner only (Pending Review) |
+| **Approval Authority** | Project Owner (Approved) |
 
-This document is not `Approved`. Only the Project Owner can approve it.
+This document is `Approved`. Approval applies to the document only: it approves no `[Proposed Decision]`, no ADR, no assumption, and no Open Question inside it. The `[Proposed Decision]` entries remain proposed.
 
 ## 4. Context
 
@@ -283,3 +283,4 @@ Peer in this folder:
 | :--- | :--- | :--- | :--- |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Review remediation. Added §5.9 to separate a failed durable audit record from diagnostic feedback about that failure, to state that an unavailable audit store cannot record its own failure, and to keep open whether an audit-write failure blocks the underlying action; no logging or second store introduced. Restated the ordering property as a requirement for ordering when timestamps are insufficient, with no sequence-generation mechanism, transaction strategy, or database implementation prescribed. Rewrote the status of audited events 1–9 to separate the existing operations from the proposed obligation to audit them. Aligned event 4 and the interruption wording with the Reliability and Recovery Design §5.9, and recorded that `insert-once` and `append-only` describe MIZAN's behavior rather than tamper-proofing. No new identifier, Open Question, or ADR change. |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the Audit and Operational Traceability Design. Defines audit purpose and six explicit non-purposes; lists twelve audited events and states which processing artifacts are not audited; defines six audit-record elements with explicit unavailability; maps the correlation chain to existing run, snapshot, outcome, packet, and comparison references; separates audit, technical log, lineage, and financial evidence; states six integrity properties; records four unresolved decisions without assigning identifiers. Records that no audit requirement exists in the source set. No Open Question, ADR status, or document status changed. |
+| `2026-12-20` | `Approved` | Project Owner | Project Owner approval recorded for this document on `2026-12-20`. `Document Status` changed from `Draft / Pending Review` to `Approved`, and `Approval State` from `Pending Review` to `Approved`. No technical content, requirement, decision, assumption, Open Question, or ADR status changed. The `[Proposed Decision]` entries remain proposed and are not approved by this act. |

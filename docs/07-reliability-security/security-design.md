@@ -41,14 +41,14 @@ It also records the authorization requirements that remain unresolved, and the s
 
 | Attribute | Value |
 | :--- | :--- |
-| **Document Status** | `Draft / Pending Review` |
-| **Approval State** | Pending Review |
+| **Document Status** | `Approved` |
+| **Approval State** | Approved |
 | **Project Phase** | `Production Readiness Design` (baseline phase in `PD-01` / `CN-11` remains `Documentation and Discovery Phase`) |
 | **Last Updated** | `2026-12-20` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
-| **Approval Authority** | Project Owner only (Pending Review) |
+| **Approval Authority** | Project Owner (Approved) |
 
-This document is not `Approved`. Only the Project Owner can approve it.
+This document is `Approved`. Approval applies to the document only: it approves no `[Proposed Decision]`, no ADR, no assumption, and no Open Question inside it. The `[Proposed Decision]` entries remain proposed.
 
 ## 4. Context
 
@@ -309,3 +309,4 @@ Peer in this folder:
 | :--- | :--- | :--- | :--- |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Review remediation. Scoped immutability objectives 1 and 3 to MIZAN's own capabilities and added the access-path table in §5.4, which separates application-level protection from direct database and host access, states that local records are not tamper-proof, and records that an administrator with sufficient direct access may alter local data. Added the requirement for a database-enforced protection mechanism because application-level restriction alone is insufficient, and kept the specific mechanism open. The database layer row in §5.4 now names database-enforced controls, so the wording no longer implies that one database constraint is the only possible mechanism. Amended the dependency practice note and §5.9 scenarios 6 and 8 to state that pinning improves version control and reproducibility but does not prove that a dependency is secure or free of vulnerabilities. No new infrastructure, product, or guarantee introduced. |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the Security Design. Defines five ordered security objectives, a three-source threat boundary, and six local deployment assumptions with their failure consequences; states eight input and CSV safety rules; separates operating-system, database, and application protection layers; states six secret-handling rules; requires diagnostics to carry references rather than values; lists eight dependency and application practices; records six unresolved authorization requirements without identifiers; and states twelve failure scenarios with mitigation and residual risk. Records that no security or access requirement exists in the source set. No Open Question, ADR status, or document status changed. |
+| `2026-12-20` | `Approved` | Project Owner | Project Owner approval recorded for this document on `2026-12-20`. `Document Status` changed from `Draft / Pending Review` to `Approved`, and `Approval State` from `Pending Review` to `Approved`. No technical content, requirement, decision, assumption, Open Question, or ADR status changed. The `[Proposed Decision]` entries remain proposed and are not approved by this act. |

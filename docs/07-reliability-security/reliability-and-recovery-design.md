@@ -36,14 +36,14 @@ This document does not repeat the error taxonomy or the failure-handling rules i
 
 | Attribute | Value |
 | :--- | :--- |
-| **Document Status** | `Draft / Pending Review` |
-| **Approval State** | Pending Review |
+| **Document Status** | `Approved` |
+| **Approval State** | Approved |
 | **Project Phase** | `Production Readiness Design` (baseline phase in `PD-01` / `CN-11` remains `Documentation and Discovery Phase`) |
 | **Last Updated** | `2026-12-20` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
-| **Approval Authority** | Project Owner only (Pending Review) |
+| **Approval Authority** | Project Owner (Approved) |
 
-This document is not `Approved`. Only the Project Owner can approve it.
+This document is `Approved`. Approval applies to the document only: it approves no `[Proposed Decision]`, no ADR, no assumption, and no Open Question inside it. The `[Proposed Decision]` entries remain proposed.
 
 ## 4. Context
 
@@ -310,3 +310,4 @@ Peer in this folder:
 | :--- | :--- | :--- | :--- |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Review remediation. Qualified reliability objective 2 so a failure report is durable only where persistence is available, and added §5.8 to separate a durable failure record from temporary diagnostic feedback, to forbid claiming a durable record when the store was unreachable, and to add no new logging or persistence infrastructure. Added §5.9 to separate detecting an interrupted run from recovering or resuming it, to state that no detection mechanism is assumed or approved, and to keep the mechanism open. Aligned failure scenarios 6, 7, and 8 and the closing paragraph of §5.7 with both sections. Failure Scenario 1 in §5.5 now states that a durable failure record is written only where persistence is available, and that temporary diagnostic feedback per §5.8 applies otherwise. The principle that a failure is never presented as success is preserved. |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the Reliability and Recovery Design. Defines six reliability objectives and seven explicit non-objectives; separates structural idempotency guarantees from four unresolved choices; distinguishes repeat request, retry, resume, intentional reprocessing, and recovery; defines six failure-isolation levels and the unconfirmed-evidence-packet crossover; states twelve failure scenarios across ingestion, processing, matching, persistence, and comparison; states five recovery limitations and the behavior expected after an interruption. References the existing error-handling, persistence, execution, and comparison designs instead of repeating them. No Open Question, ADR status, or document status changed. |
+| `2026-12-20` | `Approved` | Project Owner | Project Owner approval recorded for this document on `2026-12-20`. `Document Status` changed from `Draft / Pending Review` to `Approved`, and `Approval State` from `Pending Review` to `Approved`. No technical content, requirement, decision, assumption, Open Question, or ADR status changed. The `[Proposed Decision]` entries remain proposed and are not approved by this act. |
