@@ -13,12 +13,16 @@ authors = [{ name = "Elhussieny Sabry", email = "elhussienysabry@gmail.com" }]
 keywords = ["reconciliation", "finance", "data-engineering"]
 
 # Runtime dependencies follow the intended stack recorded in `PD-13`.
-# Persistence libraries are not listed: the detailed persistence design is still
-# a Proposed ADR (`ADR-006`), and no database code exists yet.
+# SQLAlchemy, Psycopg, and Alembic implement the database foundation only.
+# No table or business schema is defined: the physical design is still a proposal
+# and `ADR-006` remains Proposed.
 dependencies = [
     "polars>=1.0",
     "fastapi>=0.110",
     "typer>=0.12",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.1",
+    "alembic>=1.13",
 ]
 
 [project.optional-dependencies]

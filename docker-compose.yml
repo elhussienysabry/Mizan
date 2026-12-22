@@ -9,7 +9,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-mizan}
       POSTGRES_USER: ${POSTGRES_USER:-mizan}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mizanpass}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -34,8 +34,8 @@ services:
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB:-mizan}
       POSTGRES_USER: ${POSTGRES_USER:-mizan}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-mizan}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-mizan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mizanpass}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mizan}:${POSTGRES_PASSWORD:-mizanpass}@postgres:5432/${POSTGRES_DB:-mizan}
     depends_on:
       postgres:
         condition: service_healthy
