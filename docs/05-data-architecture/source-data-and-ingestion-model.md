@@ -17,7 +17,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-22` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [data-architecture-overview.md](./data-architecture-overview.md); [canonical-data-model.md](./canonical-data-model.md); [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md); [component-architecture.md](../04-architecture/component-architecture.md); [system-context-and-boundaries.md](../04-architecture/system-context-and-boundaries.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [business-requirements.md](../01-business/business-requirements.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -78,7 +78,7 @@ Source ingestion therefore cannot be a simple load-and-clean step. The ingestion
 
 ### 1.5 Path and Naming Note
 
-`[Verified Fact]` [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.B lists the planned Technical Design directory `05-technical-design`. This document is created at the path requested for this task: `docs/05-data-architecture/source-data-and-ingestion-model.md`. The index is not modified, and the canonical folder name is not decided here. This is a document-local open note; no new global Open Question ID is assigned.
+`[Verified Fact]` [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.B lists the approved ten-folder structure, including `05-data-architecture/` and `06-technical-design/`. This document is at `docs/05-data-architecture/source-data-and-ingestion-model.md`. The earlier reference to a planned `05-technical-design` directory is legacy and does not describe the current tree; no new global Open Question ID is assigned.
 
 ---
 
@@ -544,7 +544,7 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | 1 | `[Assumption]` An input snapshot is the declared set of supplied files and their references for a run, with period context where supplied. | Explains the ingestion relationship to snapshots and reprocessing. | An approved definition of input snapshot that differs. |
 | 2 | `[Assumption]` File and record references in this document are conceptual. | Describes traceability without defining identifier formats or storage. | An approved identifier convention or data design (`OQ-001`). |
 | 3 | `[Verified Fact]` Settlement-to-bank cardinality wording conflict is preserved in the source baseline: `company-profile.md` §5.4 says `1:1 or N:1`; detailed sources and `BR-010` include `1:1`, `1:N`, `N:1`. Ingestion does not model that cardinality and does not resolve the conflict. | Cross-document consistency note; recorded in `canonical-data-model.md` §7.2 and `reconciliation-domain-model.md` §10.2. | Project Owner resolution in source documents. |
-| 4 | `[Open Question]` Document-local path note: this file uses `docs/05-data-architecture/`, while `DOCUMENTATION_INDEX.md` §5.B lists `05-technical-design`. | Records the requested path without modifying the index or creating a global `OQ` ID. | Project Owner decision on the canonical folder name and index update. |
+| 4 | `[Verified Fact]` Document-local path note: this file uses `docs/05-data-architecture/`, and `DOCUMENTATION_INDEX.md` §5.B lists both `05-data-architecture/` and `06-technical-design/`. | Records the current path without creating a global `OQ` ID. | Not applicable; the approved index lists this folder. |
 | 5 | `[Verified Fact]` No new global identifier, domain-rule prefix, decision ID, or Open Question ID is introduced by this document. | Preserves existing identifier conventions. | Not applicable; this is a guardrail, not an assumption. |
 
 ---
@@ -598,3 +598,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | :--- | :--- | :--- | :--- |
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/source-data-and-ingestion-model.md` covering purpose and scope, ingestion context and source categories, ingestion principles, conceptual ingestion lifecycle aligned with stages A–D, Source File model, Raw Source Record model, file-level and record-level validation, validation results and technical exceptions, valid and invalid record handling, duplicate and repeated input handling, ingestion summary, reprocessing and snapshot considerations, security and integrity, relevant Open Questions, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: aligned §13.1 with the Input Snapshot entity in `canonical-data-model.md` §5.2 (insert-once declaration), and referenced the defined Run Comparison operation in §13.3 instead of an unspecified comparison. No Open Question resolved and no status changed. |
+| `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation: corrected the stale §1.5 path note and §15.3 local path row to state that `DOCUMENTATION_INDEX.md` §5.B lists the approved ten-folder structure, including `05-data-architecture/` and `06-technical-design/`. No ingestion rule, identifier, Open Question, or status changed. |

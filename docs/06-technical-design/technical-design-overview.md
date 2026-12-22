@@ -16,13 +16,13 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-22` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Primary Upstream Sources** | Business, Domain, Product, Architecture, and Data Architecture documents listed in §6 |
 
 This document is `Approved` following Project Owner approval on `2026-12-19`. The Documentation / Coding Agent does not approve contents on behalf of the Project Owner.
 
-> `[Verified Fact]` **Re-review required.** This document was revised on `2026-12-19` after approval, to add Run Comparison as a design area and to correct the Open Question framing for `OQ-004`. The revision changes no decision, ADR status, or Open Question status. Project Owner re-review is required to confirm the revision (§7).
+> `[Verified Fact]` **Re-review required.** This document was revised on `2026-12-19` after approval, to add Run Comparison as a design area and to correct the Open Question framing for `OQ-004`. It was revised again on `2026-12-22` to correct legacy folder-path references and the supporting-document count wording ("eleven" to "twelve") and to record the approval position while preserving the `run-comparison-design.md` metadata conflict. The revisions change no decision, ADR status, or Open Question status. Project Owner re-review is required to confirm the revisions (§7).
 
 ### 1.2 Purpose
 
@@ -34,9 +34,9 @@ It is organized around six questions: the purpose of the Technical Design phase,
 
 ### 1.3 Path, Scope, and Non-Claims
 
-`[Verified Fact]` [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.B lists a planned `05-technical-design` directory, while this document and the other technical design documents listed in §3 are under `docs/06-technical-design/`. An empty `docs/05-technical-design/` directory and a separate `docs/06-reliability-security/` directory also exist.
+`[Verified Fact]` [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.B lists the approved ten-folder structure, with Technical Design in `06-technical-design/`. This document and the other technical design documents listed in §3 are under `docs/06-technical-design/`. Earlier revisions referred to a planned `05-technical-design/` directory and a separate `06-reliability-security/` directory; neither directory exists, and those legacy references have been corrected.
 
-`[Open Question]` Path, directory, and planned-document naming differences remain for Project Owner decision. This overview does not rename directories, modify the index, or resolve `OQ-027` (the `assumptions-and-constraints.md` register path mismatch). No new global Open Question identifier is created.
+`[Open Question]` Path and naming details that remain open are tracked by `OQ-027` (the `assumptions-and-constraints.md` register path). This overview does not rename directories, move files, or resolve `OQ-027`. No new global Open Question identifier is created.
 
 `[Verified Fact]` MIZAN is not implemented. No application code, physical database schema, API contract, CLI command, test suite, or measured result exists. Exact physical tables, DDL, indexes, application structure, matching algorithms, thresholds, and test cases belong in the detailed technical design documents or implementation work. No production-readiness, real-world validation, or performance claim is made; all scenario data and evaluation are synthetic (`PD-08`, `CN-03`, `CN-09`).
 
@@ -97,7 +97,7 @@ It is organized around six questions: the purpose of the Technical Design phase,
 
 ## 3. Technical Design Areas and Documents
 
-`[Verified Fact]` The `docs/06-technical-design/` folder currently contains 14 documents: this overview (`technical-design-overview.md`), the 12 primary design documents mapped below, and the supporting Synthetic Data Generator Design (`synthetic-data-generator-design.md`). Thirteen are `Approved`. The twelfth area, Run Comparison, is `Draft / Pending Review` and is the only new document added by the consistency remediation. A single area may share contracts or storage with another, but each area has a primary owner.
+`[Verified Fact]` The `docs/06-technical-design/` folder currently contains 14 documents: this overview (`technical-design-overview.md`), the 12 primary design documents mapped below, and the supporting Synthetic Data Generator Design (`synthetic-data-generator-design.md`). The Project Owner approved all 14 documents. Thirteen record `Approved` in their own metadata; the twelfth area, Run Comparison, still records `Draft / Pending Review` in `run-comparison-design.md`, whose own text also states that approval has not been granted. That approval-record conflict is preserved, and its proposed entries `Q-1`–`Q-3` remain pending. A single area may share contracts or storage with another, but each area has a primary owner.
 
 | # | Technical Design Area | Primary Responsibility | Current Document | Readiness and Main Dependencies |
 | :---: | :--- | :--- | :--- | :--- |
@@ -112,9 +112,9 @@ It is organized around six questions: the purpose of the Technical Design phase,
 | 9 | **API and CLI Design** | Interaction direction and capability exposure for Finance Operations and Data Team | `api-and-cli-design.md` | Interface-neutral boundaries designed; final surface blocked by `OQ-006`. |
 | 10 | **Error Handling and Idempotency Design** | Error taxonomy, failure separation, duplicate handling, and reprocessing inconsistency | `error-handling-and-idempotency-design.md` | Error separation and idempotency intent designed; retry and key mechanisms and interface behavior await `OQ-006` and related decisions. |
 | 11 | **Testing Strategy and Technical Verification** | Verification layers, invariant/property testing, synthetic fixtures, and negative safety checks | `testing-strategy-and-technical-verification.md` | Strategy and all 12 domain invariants designed; detailed cases await `OQ-004`, `OQ-005`, `OQ-010`, `OQ-012`, `OQ-023`, `OQ-024`. |
-| 12 | **Run Comparison Design** | Comparison preconditions, stable outcome identity, added/dropped/changed/regrouped semantics, comparison result, and comparison persistence | `run-comparison-design.md` (`Draft / Pending Review`) | Mechanism, identity structure, classification semantics, persistence, and verification scenarios designed. The identity **component list** and tolerance effects await `OQ-004`; interface surface awaits `OQ-006`. |
+| 12 | **Run Comparison Design** | Comparison preconditions, stable outcome identity, added/dropped/changed/regrouped semantics, comparison result, and comparison persistence | `run-comparison-design.md` (approved by Project Owner; file metadata reads `Draft / Pending Review`) | Mechanism, identity structure, classification semantics, persistence, and verification scenarios designed. The identity **component list** and tolerance effects await `OQ-004`; interface surface awaits `OQ-006`. Proposed entries `Q-1`–`Q-3` remain pending. |
 
-`[Verified Fact]` **Synthetic Data Generator Design** ([synthetic-data-generator-design.md](./synthetic-data-generator-design.md)) is a **supporting design document**, not one of the eleven primary technical design areas. It supports testing and synthetic scenario generation by defining controlled synthetic data principles, source generation responsibilities, scenario categories, declared expected outcomes, and reproducibility; its scenario expectations depend on the Open Questions identified in that document, including `OQ-003`, `OQ-004`, and `OQ-005`.
+`[Verified Fact]` **Synthetic Data Generator Design** ([synthetic-data-generator-design.md](./synthetic-data-generator-design.md)) is a **supporting design document**, not one of the twelve primary technical design areas. It supports testing and synthetic scenario generation by defining controlled synthetic data principles, source generation responsibilities, scenario categories, declared expected outcomes, and reproducibility; its scenario expectations depend on the Open Questions identified in that document, including `OQ-003`, `OQ-004`, and `OQ-005`.
 
 ---
 
@@ -210,3 +210,4 @@ Technical design peers:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Updated §1.2–§1.3 and §3 to reflect the current 13-document Technical Design set: replaced working filenames with current filenames, marked Synthetic Data Generator Design as a supporting document for testing and scenario generation, and refreshed readiness statements. No decisions, ADR statuses, Open Questions, constraints, or traceability references changed; `OQ-027` remains unresolved. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added Run Comparison Design (`run-comparison-design.md`) as design area 12 and updated the document count from 13 to 14; removed the stale `(draft)` label from area 1 and stated the Proposed-ADR dependency for physical structures; corrected the `OQ-004` effect row so it no longer claims the comparison mechanism is blocked; added `data-lineage-and-provenance.md` and peer documents to §6. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-22` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Documentation reconciliation. Corrected §1.3 to the approved ten-folder structure and removed the claim that legacy `05-technical-design/` or `06-reliability-security/` directories exist. Recorded that all 14 technical design documents are approved, while `run-comparison-design.md` metadata and text still read `Draft / Pending Review` and its proposed entries `Q-1`–`Q-3` remain pending. Corrected §3 supporting-document wording from "eleven" to "twelve". No decision, ADR status, Open Question, identifier, or approval status changed; Project Owner re-review required. |

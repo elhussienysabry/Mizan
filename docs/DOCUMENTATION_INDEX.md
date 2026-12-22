@@ -38,33 +38,35 @@ This index organizes documentation. It does not approve anything. The Project Ow
 
 | Attribute | Value |
 | :--- | :--- |
-| **Document Status** | `Approved` |
-| **Approval State** | Approved |
+| **Document Status** | `Draft / Pending Review` |
+| **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-21` |
+| **Last Updated** | `2026-12-22` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
-| **Approval Authority** | Project Owner (Approved) |
+| **Approval Authority** | Project Owner (the current revision awaits review) |
 
-> `[Verified Fact]` **Revision reviewed and approved.** This index is `Approved`, and it was revised after approval on `2026-12-19`, twice on `2026-12-20`, and on `2026-12-21`. The first `2026-12-20` revision records the approved ten-folder structure, the phase mapping, and the actual folder contents. The second `2026-12-20` revision records the Coding Agent final review of the three `07-reliability-security/` documents. The `2026-12-21` revisions record the approved `08-testing/` documents (§5.D.8), the Project Owner approval of the three `07-reliability-security/` documents (§5.D.7), the corrected benchmark-design ownership, and this index revision. The Project Owner reviewed and approved this index revision on `2026-12-21` (§8). The revisions change navigation and status reporting only, apart from the document approvals the Project Owner gave. They change no project decision, no requirement, no ADR status, no Open Question status, and no other document state.
+> `[Verified Fact]` **The current revision awaits Project Owner review.** Section 8 holds two Project Owner approval rows. The `2026-12-16` row records approval of this index as it stood on that date. The `2026-12-21` row records approval of the 50-file revision that row describes, with 24 `Approved`, 11 `Draft`, and 15 `Draft / Pending Review`; that approval applies only to that revision. It does not approve the current 59-file revision, because the `09-decisions/` and `10-delivery/` documents, the Documentation Governance reference, and the status snapshot were added after it. No record shows Project Owner review or approval of the current revision, so this revision reads `Draft / Pending Review`. Subsequent revisions change navigation, inventory, and status reporting only, and record the Project Owner's approvals of all 14 `06-technical-design/` documents and of the complete `08-testing/` folder. They change no project decision, requirement, ADR status, Open Question status, project phase, or other document metadata. The Project Owner must review this revision before any reader calls it approved.
 
 ## 4. Context
 
 `[Verified Fact]` MIZAN is a documentation-first **Financial Reconciliation & Investigation Engine** built around the fictional **Northstar Commerce** case study. No application code, production infrastructure, or measured result exists. All inputs are synthetic (`PD-08`, `CN-03`).
 
-`[Verified Fact]` **Approved structure and actual tree agree.** On `2026-12-21` the workspace contains **ten documentation folders** and **50 Markdown files**: 48 documents inside the folders, plus this index and the Documentation Standards. The two folders that carry no document are empty and planned, not missing.
+`[Verified Fact]` **Approved structure and actual tree agree.** On `2026-12-22` the workspace contains **ten documentation folders** and **59 Markdown files**: 55 documents inside the folders, plus this index, the Documentation Standards, the Documentation Governance reference, and the documentation status snapshot. Every folder now holds at least one document, so no folder is empty.
 
-| # | Folder | Documents | State |
-| :---: | :--- | :---: | :--- |
-| 1 | `01-business/` | 8 | Populated |
-| 2 | `02-domain/` | 4 | Populated |
-| 3 | `03-product/` | 4 | Populated |
-| 4 | `04-architecture/` | 5 | Populated |
-| 5 | `05-data-architecture/` | 5 | Populated |
-| 6 | `06-technical-design/` | 14 | Populated |
-| 7 | `07-reliability-security/` | 3 | Populated, approved |
-| 8 | `08-testing/` | 5 | Populated, approved |
-| 9 | `09-decisions/` | 0 | **Empty — planned** |
-| 10 | `10-delivery/` | 0 | **Empty — planned** |
+| # | Folder | Documents | Metadata state | Project Owner folder approval |
+| :---: | :--- | :---: | :--- | :--- |
+| 1 | `01-business/` | 8 | 1 `Approved`, 7 `Draft` | Approved |
+| 2 | `02-domain/` | 4 | 4 `Draft` | Approved |
+| 3 | `03-product/` | 4 | 4 `Draft / Pending Review` | Approved |
+| 4 | `04-architecture/` | 5 | 5 `Draft / Pending Review` | Approved |
+| 5 | `05-data-architecture/` | 5 | 5 `Draft / Pending Review` | Approved |
+| 6 | `06-technical-design/` | 14 | 13 `Approved`, 1 `Draft / Pending Review` | Approved (all 14 documents, including `run-comparison-design.md`) |
+| 7 | `07-reliability-security/` | 3 | 3 `Approved` | Approved |
+| 8 | `08-testing/` | 5 | 3 `Approved`, 2 `Draft / Pending Review` | Approved (complete folder) |
+| 9 | `09-decisions/` | 4 | 4 `Draft / Pending Review` | Approved |
+| 10 | `10-delivery/` | 3 | 3 `Approved` | Approved |
+
+`[Verified Fact]` **Folder approval and document metadata are two records.** The column above separates them. A folder can be approved while its files still read `Draft`, and a file can read `Approved` while the folder is not approved. Neither column decides the other, and this index reports both without merging them. `06-technical-design/` is a current example of the first gap: all 14 documents are approved, while `run-comparison-design.md` still records `Draft / Pending Review` in its own metadata. `08-testing/` is another: the complete folder is approved, while `benchmark-design.md` and `test-evidence/README.md` still record `Draft / Pending Review` in their own metadata.
 
 `[Verified Fact]` **The earlier legacy directory no longer exists.** The workspace previously contained an empty `05-technical-design/` directory and an empty `06-reliability-security/` directory. Neither is present in the tree today. `06-technical-design/` is the actual and approved Technical Design directory, and reliability and security now live in `07-reliability-security/`. No directory was renamed, moved, or deleted by this revision.
 
@@ -126,12 +128,14 @@ docs/
 | 6 | `06-technical-design/` | Implementation-ready technical design: physical database, contracts, ingestion, canonical processing, matching, execution, exceptions, persistence and run management, run comparison, interfaces, error handling, testing strategy, synthetic data generation. | Business rationale, domain semantics, approved reliability and security policy. |
 | 7 | `07-reliability-security/` | Production-readiness design: reliability objectives, recovery limits, failure isolation, audit and operational traceability, security objectives and boundaries. | Repeating technical design; benchmark design, which `08-testing/` owns; retry, timeout, and retention values that remain undecided. |
 | 8 | `08-testing/` | Verification case catalogue, failure-scenario suite, property-based testing design, benchmark design, and the reserved test evidence location. | Verification strategy itself, which is owned by `06-technical-design/testing-strategy-and-technical-verification.md`. |
-| 9 | `09-decisions/` | Planned: architecture review records, requirements traceability review, risk assessment, and ADR approval records. | The ADR content itself, which currently lives in `04-architecture/architecture-decisions.md`. |
-| 10 | `10-delivery/` | Planned: implementation readiness, delivery sequencing, and handover material. | Requirements, design, or approval status. |
+| 9 | `09-decisions/` | Architecture review records, requirements traceability review, risk assessment, and ADR approval records. | The ADR content itself, which currently lives in `04-architecture/architecture-decisions.md`. |
+| 10 | `10-delivery/` | Implementation readiness, delivery sequencing and milestones, and handover material. | Requirements, design, or approval status. |
 
 `[Verified Fact]` **Benchmark design has one home.** `benchmark-design.md` is owned by `08-testing/`, and `07-reliability-security/` no longer lists benchmarking as planned work. The word "benchmarking" in the phase-6 content list means the Phase 6 area as a whole, not a second document. No file was moved or renamed.
 
-`[Verified Fact]` **Path note, recorded not resolved.** Some existing documents still name the old folder paths. `DOCUMENTATION_STANDARDS.md` §5.5 and §5.6 refer to `05-technical-design/`, `06-reliability-security/`, and `07-testing/`; `technical-design-overview.md` §1.3 notes a separate empty reliability and security directory. Those statements are now stale. They are in `Approved` documents, so they are reported here and not edited by this revision.
+`[Verified Fact]` **Legacy folder-path statements were corrected in this reconciliation.** Earlier revisions of `DOCUMENTATION_STANDARDS.md`, `technical-design-overview.md`, several `01-business/` documents, and the five `05-data-architecture/` path notes named legacy folders (`05-technical-design/`, `06-reliability-security/`, `07-testing/`, `08-decisions/`, `09-delivery/`). Those references have been corrected to the approved ten-folder structure; see [architecture-review-record.md](./09-decisions/architecture-review-record.md) `AR-09`. `ASM-001` in [assumptions-and-constraints.md](./01-business/assumptions-and-constraints.md) still says nine directories and remains preserved for Project Owner decision; `OQ-027` remains open. This index revision remains `Draft / Pending Review`.
+
+`[Verified Fact]` **Reading paths and approval interpretation are in one governance reference.** [DOCUMENTATION_GOVERNANCE.md](./DOCUMENTATION_GOVERNANCE.md) records the approval and status governance model, reading paths for all ten folders, the documentation boundary matrix, and information-ownership rules. It is `Approved`: the Project Owner approved its current revision on `2026-12-22`. That approval covers the governance reference only. It changes no approval record in this index, and it does not approve any decision quoted in it.
 
 #### B.2 Folder-to-Phase Mapping
 
@@ -150,6 +154,8 @@ flowchart LR
     P7["Phase 7<br/>Architecture Approval"] --> F7["09-decisions<br/>10-delivery"]
 ```
 
+`[Verified Fact]` **Phase 7 is a filing label, not a stage the project reached.** The name `Architecture Approval` is the recorded label in the folder mapping. It does not mean that the project advanced to an architecture approval stage. The current project phase stays `Documentation and Discovery Phase` (`PD-01`, `CN-11`). The approval of `10-delivery/` approves three documents. It does not authorize implementation, and it does not approve `ADR-006` to `ADR-010`, which stay `Proposed`. This index does not rename Phase 7.
+
 `[Verified Fact]` The approved structure groups **phases 1–5 as one block over six folders**. It does not assign one folder to each phase number. This index does not invent that finer assignment.
 
 `[Verified Fact]` **Documentation organization is not approval status.** A populated Phase 6 folder does not make Phase 6 approved, and an empty Phase 7 folder does not mean Phase 7 has passed. Phase position states where a document belongs. Approval state is recorded per document in §5.C.
@@ -166,14 +172,18 @@ Every document is listed in §5.D by folder, with its actual `Document Status` a
 
 #### C.2 Status Counts
 
-`[Verified Fact]` Measured from the files on `2026-12-21`:
+`[Verified Fact]` Measured from the files in the workspace on `2026-12-22`, for this revision. The date is the date of the measurement, not the `Last Updated` field:
 
 | `Document Status` | Count | Meaning |
 | :--- | :---: | :--- |
-| `Approved` | 24 | Formally approved by the Project Owner. |
+| `Approved` | 25 | Formally approved by the Project Owner in the file. |
 | `Draft` | 11 | Authored, awaiting review. |
-| `Draft / Pending Review` | 15 | Authored, awaiting review, with an explicit `Approval State` of `Pending Review`. |
-| **Total** | **50** | 48 folder documents, plus this index and the Documentation Standards. |
+| `Draft / Pending Review` | 23 | Authored, awaiting review, with an explicit `Approval State` of `Pending Review`. |
+| **Total** | **59** | 55 folder documents, plus this index, the Documentation Standards, the Documentation Governance reference, and the documentation status snapshot. |
+
+`[Verified Fact]` **The counts follow the `Document Status` written in each file.** The approvals recorded in §4 for all 14 `06-technical-design/` documents and for the complete `08-testing/` folder do not rewrite the three file metadata entries that still read `Draft / Pending Review`: `run-comparison-design.md`, `benchmark-design.md`, and `test-evidence/README.md`.
+
+`[Verified Fact]` **The total counts this index, the Documentation Standards, and the Documentation Governance reference.** `DOCUMENTATION_STANDARDS.md` reads `Approved`. `DOCUMENTATION_GOVERNANCE.md` reads `Approved`, approved by the Project Owner on `2026-12-22`. `DOCUMENTATION_STATUS_SNAPSHOT.md` reads `Draft / Pending Review`. This index reads `Draft / Pending Review`, because no record shows Project Owner approval of its current revision. The counts above therefore stand at 25 `Approved`, 11 `Draft`, and 23 `Draft / Pending Review`. If the Project Owner approves this index revision, the counts would move to 26 `Approved` and 22 `Draft / Pending Review`, with the same total of 59 files.
 
 `[Verified Fact]` **Two status wordings coexist.** `Draft` and `Draft / Pending Review` are not two lifecycle positions. Both mean *authored, awaiting review, not approved*; `Draft / Pending Review` adds an explicit `Approval State` row. Only the six lifecycle statuses in §5.C.4 are formal, and standardising the wording is a governance change for the Project Owner.
 
@@ -188,11 +198,11 @@ Every document is listed in §5.D by folder, with its actual `Document Status` a
 | `03-product/` | 4 documents | — |
 | `04-architecture/` | 5 documents | — |
 | `05-data-architecture/` | 5 documents | — |
-| `06-technical-design/` | 14 documents | — |
+| `06-technical-design/` | 14 documents, all approved (13 metadata entries `Approved`) | — |
 | `07-reliability-security/` | 3 documents, approved | — |
-| `08-testing/` | 5 documents, approved | Executed test evidence and benchmark results (the location is reserved and still empty) |
-| `09-decisions/` | 0 documents | Architecture review record, traceability review, risk assessment, ADR approval record |
-| `10-delivery/` | 0 documents | Implementation readiness and delivery sequencing |
+| `08-testing/` | 5 documents, folder approved (3 of 5 metadata entries `Approved`) | Executed test evidence and benchmark results (the location is reserved and still empty) |
+| `09-decisions/` | 4 documents, folder approved | — |
+| `10-delivery/` | 3 documents, folder approved | — |
 
 `[Verified Fact]` The `TD-NNN` and `TC-NNN` identifier conventions are **not adopted** ([DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md) §5.6.1). No document uses either prefix, so no planned document has a reserved identifier.
 
@@ -202,8 +212,8 @@ Three different things are often confused. They are separated here.
 
 | Category | Meaning | Where It Applies Today |
 | :--- | :--- | :--- |
-| **Approved document** | The Project Owner has reviewed the document and accepted it as baseline. | 24 documents. |
-| **Pending document** | The document is complete but not approved. Its content may still change. | 26 documents: 11 `Draft` and 15 `Draft / Pending Review`. |
+| **Approved document** | The Project Owner has reviewed the document and accepted it as baseline. | 25 documents record `Approved` in their own metadata, including `DOCUMENTATION_GOVERNANCE.md`; all ten folders are approved at folder level. The Project Owner approved all 14 documents in `06-technical-design/`, including `run-comparison-design.md`, whose file metadata remains `Draft / Pending Review`. The `08-testing/` folder is approved, while two of its files remain `Draft / Pending Review` in metadata. |
+| **Pending document** | The document's own metadata does not record approval. Its content may still change. | 34 documents by file metadata: 11 `Draft` and 23 `Draft / Pending Review`. This count follows the files, not folder-level approval; see §4 and §5.C.2. |
 | **Proposed decision** | A decision is stated inside a document but is **not** accepted, even when the document is approved. | `ADR-006`–`ADR-010` (Proposed); the three proposed entries Q-1, Q-2, Q-3 in `run-comparison-design.md` §3.9; the `[Proposed Decision]` entries in the three `07-reliability-security/` documents and in `08-testing/`; provisional `BG`/`KPI` labels under `OQ-026`. |
 
 `[Verified Fact]` An approved document can contain a proposed decision. Approval of a document does not approve every proposal inside it, and approval of a proposal is not implied by the document's status.
@@ -272,7 +282,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | :--- | :--- | :--- |
 | [architecture-overview.md](./04-architecture/architecture-overview.md) | `Draft / Pending Review` | Architecture principles and component overview. |
 | [system-context-and-boundaries.md](./04-architecture/system-context-and-boundaries.md) | `Draft / Pending Review` | System boundary and in/out-of-scope capabilities. |
-| [component-architecture.md](./04-architecture/component-architecture.md) | `Draft / Pending Review` | 15 components, including 14. Reprocessing and Comparison. |
+| [component-architecture.md](./04-architecture/component-architecture.md) | `Draft / Pending Review` | 16 logical components across seven groups, numbered 1–16, including Reprocessing and Comparison. |
 | [data-flow-and-processing-architecture.md](./04-architecture/data-flow-and-processing-architecture.md) | `Draft / Pending Review` | Stages A–L, boundary flow, stage K comparison, failure paths. |
 | [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006`–`ADR-010` **Proposed**. |
 
@@ -291,6 +301,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 #### D.6 `06-technical-design` (14 documents)
 
 - **Purpose:** Implementation-ready technical design. This is the single Technical Design folder; it replaces the planned `05-technical-design` location.
+- **Status:** The Project Owner approved all 14 documents, including `run-comparison-design.md`. The table reports the exact metadata in each file: 13 documents record `Approved`; `run-comparison-design.md` records `Draft / Pending Review` with `Approval State` `Pending Review`, and that file state is preserved as found.
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
@@ -326,31 +337,55 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 #### D.8 `08-testing` (5 documents)
 
 - **Purpose:** Concrete verification artifacts: named cases, failure scenarios, generated-input properties, and benchmark design.
-- **Status:** Approved. The verification strategy itself stays in `06-technical-design/testing-strategy-and-technical-verification.md`. `TC-NNN` test-case identifiers are not adopted; the local labels in these documents are not identifiers.
+- **Status:** Approved as a complete folder by the Project Owner. In their own metadata, three entries record `Approved` and two record `Draft / Pending Review`: `benchmark-design.md` and `test-evidence/README.md`. The verification strategy itself stays in `06-technical-design/testing-strategy-and-technical-verification.md`. `TC-NNN` test-case identifiers are not adopted; the local labels in these documents are not identifiers.
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
-| [verification-case-catalogue.md](./08-testing/verification-case-catalogue.md) | `Approved` | 47 document-local cases (`VC-01`–`VC-47`), their fields, and the coverage map. |
+| [verification-case-catalogue.md](./08-testing/verification-case-catalogue.md) | `Approved` | 49 document-local cases (`VC-01`–`VC-49`), their fields, and the coverage map. |
 | [failure-scenario-suite.md](./08-testing/failure-scenario-suite.md) | `Approved` | 32 failure scenarios (`FS-01`–`FS-32`), durable evidence, and diagnostic behavior. |
 | [property-based-testing-design.md](./08-testing/property-based-testing-design.md) | `Approved` | 23 properties (`P-01`–`P-23`), input dimensions, and forbidden properties. |
-| [benchmark-design.md](./08-testing/benchmark-design.md) | `Approved` | Objectives, workload dimensions, metrics, 12 scenarios (`BM-01`–`BM-12`), methodology, reporting structure. |
-| [test-evidence/README.md](./08-testing/test-evidence/README.md) | `Approved` | Reserved evidence location and entry rules. Holds no evidence. |
+| [benchmark-design.md](./08-testing/benchmark-design.md) | `Draft / Pending Review` | Objectives, workload dimensions, metrics, 12 scenarios (`BM-01`–`BM-12`), methodology, reporting structure. |
+| [test-evidence/README.md](./08-testing/test-evidence/README.md) | `Draft / Pending Review` | Reserved evidence location and entry rules. Holds no evidence. |
 
-`[Verified Fact]` **No test, benchmark, or measurement was executed.** The folder holds design and verification obligations only. Approval of these documents approves the obligations, not any `[Proposed Decision]` inside them and not any project decision.
+`[Verified Fact]` **No test, benchmark, or measurement was executed.** The folder holds design and verification obligations only. The approval does not approve any `[Proposed Decision]` inside the documents and does not approve any project decision.
 
-#### D.9 `09-decisions` (0 documents)
+`[Verified Fact]` **Folder approval and file metadata differ for two entries.** The Project Owner approved the complete folder on `2026-12-21`. Three files record `Document Status` `Approved` and `Approval State` `Approved` in their own metadata: `verification-case-catalogue.md`, `failure-scenario-suite.md`, and `property-based-testing-design.md`. `benchmark-design.md` records `Document Status` `Draft / Pending Review` and `Approval State` `Pending Review`; `test-evidence/README.md` records `Document Status` `Draft / Pending Review`, `Approval State` `Pending Review`, and `Approval Authority` `Project Owner (Pending Review)`. Their metadata is preserved as found. The folder approval covers the verification obligations and the reserved evidence location, approves no `[Proposed Decision]` and no project decision, and does not claim that any test, benchmark, or measurement was executed.
 
-- **Status:** Empty and planned. Architecture Decision Records are maintained in `04-architecture/architecture-decisions.md`. The approved structure gives this folder the review and approval records, not the ADR content. Moving the ADR records here is a Project Owner decision and is not proposed by this revision.
+#### D.9 `09-decisions` (4 documents)
 
-#### D.10 `10-delivery` (0 documents)
+- **Purpose:** Review, decision, and approval records that cite the whole documentation chain.
+- **Status:** Approved as a folder by the Project Owner. All four documents still record `Draft / Pending Review` in their own metadata, so the two records differ. Architecture Decision Records are maintained in `04-architecture/architecture-decisions.md`. Moving the ADR content here is a Project Owner decision and is not proposed by this revision.
 
-- **Status:** Empty and planned. No delivery, readiness, or handover document has been authored.
+| Document | Status | Description |
+| :--- | :--- | :--- |
+| [architecture-review-record.md](./09-decisions/architecture-review-record.md) | `Draft / Pending Review` | Architecture review findings (`AR-01`–`AR-08`), reviewed areas, and the recorded review position. |
+| [requirements-traceability-review.md](./09-decisions/requirements-traceability-review.md) | `Draft / Pending Review` | Requirement-to-design traceability findings (`TR-01`–`TR-03`) and the gaps they record. |
+| [risk-assessment.md](./09-decisions/risk-assessment.md) | `Draft / Pending Review` | 14 project risks (`RISK-01`–`RISK-14`), structural work versus policy decisions, controls, and next actions. |
+| [adr-approval-record.md](./09-decisions/adr-approval-record.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` as restatements of established decisions, and `ADR-006`–`ADR-010` as `Proposed`. |
+
+`[Verified Fact]` **Folder approval is not ADR approval.** The Project Owner approved this folder. `ADR-006` to `ADR-010` stay `Proposed`, and no approval record can change that without a separate Project Owner decision.
+
+#### D.10 `10-delivery` (3 documents)
+
+- **Purpose:** Implementation readiness, delivery sequencing, and handover material.
+- **Status:** Approved as a folder by the Project Owner, and the three documents also record `Approved` in their own metadata. This folder states readiness; it does not authorize implementation.
+
+| Document | Status | Description |
+| :--- | :--- | :--- |
+| [delivery-roadmap-and-milestones.md](./10-delivery/delivery-roadmap-and-milestones.md) | `Approved` | Ten proposed stages (`0`–`9`), nine milestones (`A`–`I`), ten decision gates, stage dependencies, and work that can proceed. |
+| [implementation-readiness-assessment.md](./10-delivery/implementation-readiness-assessment.md) | `Approved` | Nine readiness areas, confirmed foundations, blockers, conditional work, nine entry criteria, and the `Ready with Conditions` conclusion. |
+| [project-handover.md](./10-delivery/project-handover.md) | `Approved` | Consolidation and starting point for a new contributor: scope, architecture, design entry points, decision state, risks, and known inconsistencies. |
+
+`[Verified Fact]` **Approval of this folder is not an implementation authorization.** The three documents record that implementation is not authorized and that no start authorization exists. Approving them approves the plan and the assessment, not the start of work.
+
+`[Verified Fact]` **The folder is part of the approved ten-folder structure.** Its three documents were authored after the structure was approved and were then approved by the Project Owner. No file was renamed or moved.
 
 #### D.11 Cross-Cutting Entry Points
 
 | Need | Start here |
 | :--- | :--- |
 | Governance, labels, traceability rules | [DOCUMENTATION_STANDARDS.md](./DOCUMENTATION_STANDARDS.md) |
+| Point-in-time status and readiness | [DOCUMENTATION_STATUS_SNAPSHOT.md](./DOCUMENTATION_STATUS_SNAPSHOT.md) |
 | Business problem → requirement chain | [pain-points-and-business-problems.md](./01-business/pain-points-and-business-problems.md) → [business-requirements.md](./01-business/business-requirements.md) → [product-requirements.md](./03-product/product-requirements.md) |
 | Decided scope and MVP capabilities | [product-scope-and-mvp.md](./03-product/product-scope-and-mvp.md) |
 | Decisions, including Proposed ADRs | [architecture-decisions.md](./04-architecture/architecture-decisions.md) |
@@ -406,7 +441,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 
 ## 6. Assumptions and Open Questions
 
-- `[Assumption][ASM-001]` The directories under `docs/` form the complete top-level documentation taxonomy intended by the Project Owner. `[Verified Fact]` This assumption states **nine** directories (`01-business` through `09-delivery`); the approved structure now has **ten** (`01-business` through `10-delivery`). The register is not edited by this revision, and the assumption remains unresolved.
+- `[Assumption][ASM-001]` The directories under `docs/` form the complete top-level documentation taxonomy intended by the Project Owner. `[Verified Fact]` This assumption states **nine** directories (`01-business` through `09-delivery`); the approved structure now has **ten** (`01-business` through `10-delivery`). The register is not edited by this revision. The assumption stays unresolved, and the classification does not change. This inconsistency needs a separate Project Owner decision: either `ASM-001` is corrected to ten directories, or the tenth directory is recorded as an intended exception.
 - `[Assumption][ASM-002]` In the fictional Northstar Commerce scenario, specific operational reconciliation problems exist across independent financial records and require investigation tooling; these are designed scenario cases, not verified incidents.
 - `[Open Question][OQ-002]` Whether empty documentation folders should be tracked in Git, and whether repository tracking rules should be specified, remains open. The corrected folder structure does not answer it.
 - `[Open Question][OQ-003]` What specific fictional operational details define Northstar Commerce's initial workflow in `01-business/` and `02-domain/`?
@@ -431,6 +466,8 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 
 ## 8. Change History
 
+`[Verified Fact]` **Each row describes one revision, on its date.** The status in the second column applies to the revision in that row only. An approval row approves the revision it describes and no later revision. File counts and status totals in a row describe the tree on that date, so rows with different dates do not agree. The `2026-12-21` Project Owner row reports 50 files; the later reconciliation row reports 57, because the `09-decisions/` and `10-delivery/` documents were added in between. Neither row approves the current revision.
+
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Initial creation of `docs/DOCUMENTATION_INDEX.md` with Project Overview, Documentation Roadmap across `01-business` through `09-delivery`, Status lifecycle definitions, Navigation table, and Established Baseline Project Decisions summary. |
@@ -441,4 +478,12 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-20` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Structure alignment after the approved documentation structure. Recorded the ten-folder structure and removed the stale `05-technical-design` canonical reference; added §5.B folder responsibilities, §5.B.2 folder-to-phase mapping for the seven project phases, §5.C.3 planned-versus-completed view, §5.C.4 separation of approved documents, pending documents, and proposed decisions, and §5.F dependencies between documentation areas. Re-measured status from the 45 files on disk and updated navigation to include `07-reliability-security/`. Recorded that the legacy empty directories no longer exist and that stale old-path references remain in `DOCUMENTATION_STANDARDS.md` and `technical-design-overview.md`. No decision, ADR status, Open Question status, approval state, or other file changed. |
 | `2026-12-20` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Final review record for `07-reliability-security/`. Recorded that the three documents completed the Coding Agent final review and await Project Owner approval, in §4, §5.C.3, and §5.D.7. Confirmed the three keep `Document Status` `Draft / Pending Review` and `Approval State` `Pending Review`, and that no document in that folder is labelled `Approved`. Status counts, folder contents, and phase mapping are unchanged from the earlier `2026-12-20` revision. No document outside this index was edited by this entry. |
 | `2026-12-21` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the approved `08-testing/` documentation set. Added §5.D.8 as a document table, updated the folder count, the status counts to 21 `Approved` of 50 files, and the planned-versus-completed view. Recorded that no test, benchmark, or measurement was executed and that the `test-evidence/` location is still empty. No other document status, decision, ADR status, or Open Question status changed. Project Owner re-review required. |
-| `2026-12-21` | `Approved` | Project Owner | Final index review and approval. Recorded the Project Owner approval of the three `07-reliability-security/` documents and updated their navigation rows to `Approved`; removed the duplicate "Benchmarking and performance-limits design" planned-work entry from `07-reliability-security/`, because `benchmark-design.md` is owned by `08-testing/`; re-measured the tree to 24 `Approved`, 11 `Draft`, and 15 `Draft / Pending Review` of 50 files. Verified every documented path, folder count, and approval state against the tree, with 0 broken relative links. No document was moved or renamed, and no decision, ADR status, Open Question status, or other document state changed. |
+| `2026-12-21` | `Approved` | Project Owner | Approved the index revision of this date, which reported 50 files. This is a historical record; it does not approve any later revision. Recorded the Project Owner approval of the three `07-reliability-security/` documents and updated their navigation rows to `Approved`; removed the duplicate "Benchmarking and performance-limits design" planned-work entry from `07-reliability-security/`, because `benchmark-design.md` is owned by `08-testing/`; re-measured the tree to 24 `Approved`, 11 `Draft`, and 15 `Draft / Pending Review` of 50 files. Verified every documented path, folder count, and approval state against the tree, with 0 broken relative links. No document was moved or renamed, and no decision, ADR status, Open Question status, or other document state changed. |
+| `2026-12-21` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Documentation state reconciliation after the folder-level reviews. Rebuilt §4, §5.B.1, §5.C, §5.D.9, and §5.D.10 from the actual tree: 10 folders, 55 folder documents, 57 Markdown files, and 27 `Approved`, 11 `Draft`, 19 `Draft / Pending Review`. Separated document metadata from folder approval in every table. Recorded `09-decisions/` as approved with four documents that still read `Draft / Pending Review`, `10-delivery/` as approved with three `Approved` documents, `06-technical-design/` as 13 approved of 14, and `08-testing/` as metadata-approved only, with folder approval not established. No file was moved or renamed, and no decision, ADR status, Open Question, or project phase changed. **Corrected by final reconciliation below:** the current tree has 24 `Approved`, 11 `Draft`, and 22 `Draft / Pending Review` of 57 files; `08-testing/` was subsequently approved as a complete folder, and all 14 `06-technical-design/` documents are approved with file metadata preserved as written. |
+| `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Final index reconciliation. Set this index to `Draft / Pending Review` with `Approval State` `Pending Review`, because no record shows Project Owner approval of the current revision. Made the change-history chronology and scope explicit: each row covers one revision, and the earlier approval row covers its own revision only. Corrected the `component-architecture.md` description in §5.D.4 from 15 to 16 logical components, verified against §4 of that document. Added the §5.B.2 note that Phase 7 is a filing label and that the project phase stays `Documentation and Discovery Phase` (`PD-01`, `CN-11`). Kept `ASM-001` unresolved and named the separate Project Owner decision it needs. Left the six documents without an `Approval State` row and the folder approval matrix unchanged. Re-measured the tree to 26 `Approved`, 11 `Draft`, and 20 `Draft / Pending Review` of 57 files. Only this file was edited. No decision, ADR, Open Question, requirement, or project phase changed. |
+| `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Index polish. Reworded the `component-architecture.md` row in §5.D.4, keeping the verified count of 16. Reworded the §3 note so it names the `2026-12-21` Project Owner row in §8, states that the approval covers that 50-file revision only, and states that it does not approve the current 57-file revision. Named `2026-12-21` in §5.C.2 as the date of the measurement, not the `Last Updated` field. Counts, folder approvals, document statuses, ADRs, Open Questions, and the project phase are unchanged. |
+| `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Project Owner's approval of the complete `08-testing/` folder. Updated §3, §4, §5.C.3, §5.C.4, and §5.D.8 so the folder reads approved, the approved-folder count is nine, and the metadata and folder records agree. Corrected the `verification-case-catalogue.md` inventory count to 49 cases (`VC-01`–`VC-49`). This index remains `Draft / Pending Review`; its own approval state is unchanged and its review is separate. No decision, ADR status, Open Question, requirement, project phase, or other document state changed, and no test or benchmark was executed. **Corrected by final reconciliation below:** the metadata records do not all agree: three of the five `08-testing/` entries read `Approved` and two read `Draft / Pending Review`; with all 14 `06-technical-design/` documents approved, all ten folders are approved at folder level. |
+| `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Final metadata reconciliation, index-only. Audited all 57 Markdown files under `docs/` and corrected §3, §4, §5.C.2–§5.C.4, §5.D.6, §5.D.8, and stale Change History claims. Actual file metadata is 24 `Approved`, 11 `Draft`, and 22 `Draft / Pending Review`; all ten folders are approved at folder level. §5.D.6 records Project Owner approval of all 14 `06-technical-design/` documents, including `run-comparison-design.md`, whose exact metadata remains `Draft / Pending Review` and `Pending Review`. §5.D.8 records approval of the complete `08-testing/` folder while reporting three files with `Approved` metadata and two (`benchmark-design.md`, `test-evidence/README.md`) with `Draft / Pending Review` metadata. Earlier Project Owner approval records retain their original revision scope. No other file, decision, ADR status, Open Question, requirement, project phase, identifier, or document metadata changed, and no test, benchmark, or Git operation was performed. |
+| `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation. Updated §5.B.1 to record correction of legacy folder-path references in `DOCUMENTATION_STANDARDS.md`, `technical-design-overview.md`, several `01-business/` documents, and the five `05-data-architecture/` path notes, while preserving `ASM-001` (nine directories) and `OQ-027`. Updated `09-decisions/`, `10-delivery/`, `06-technical-design/`, `01-business/`, and `05-data-architecture/` documents and their Change History records to reflect all ten approved folders, all 14 approved `06-technical-design/` documents with `run-comparison-design.md` metadata preserved, complete-folder approval of `08-testing/` with the `benchmark-design.md` and `test-evidence/README.md` conflicts preserved, and the `07-reliability-security/` approval date of `2026-12-20`. No document metadata, decision, ADR status, Open Question status, identifier, project phase, or historical approval record changed; this index revision remains `Draft / Pending Review`. |
+| `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Index reconciliation after the Project Owner approved `DOCUMENTATION_GOVERNANCE.md` on `2026-12-22`. Updated the §4 governance-reference statement, the §5.C.2 status counts to 25 `Approved`, 11 `Draft`, and 22 `Draft / Pending Review` of 58 files, and the §5.C.4 approved and pending counts to 25 and 33. This index remains `Draft / Pending Review`, because its own current revision is not approved. Folder-level approval, per-file metadata of every other document, and the historical Project Owner rows of `2026-12-16` and `2026-12-21` are unchanged. No ADR, Open Question, assumption, requirement, Project Decision, or implementation authorization changed. |
+| `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the new `DOCUMENTATION_STATUS_SNAPSHOT.md` in the inventory and navigation. Updated §3, §4, §5.C.2, §5.C.4, and §5.D.11 to report 59 Markdown files, 25 `Approved`, 11 `Draft`, and 23 `Draft / Pending Review`. The snapshot reads `Draft / Pending Review` in its own metadata and approves nothing. This index remains `Draft / Pending Review`; no approval is recorded for its current revision. Folder-level approval, the metadata of every other document, and the historical Project Owner rows of `2026-12-16` and `2026-12-21` are unchanged. No ADR, Open Question, assumption, constraint, Project Decision, or implementation authorization changed. |

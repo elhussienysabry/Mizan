@@ -36,7 +36,7 @@ Specifically, this document shows why a complete, traceable reconciliation and i
 | :--- | :--- |
 | **Document Status** | `Draft` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-16` |
+| **Last Updated** | `2026-12-22` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Pending Review) |
 
@@ -383,7 +383,7 @@ All existing Open Questions remain preserved and unresolved pending Project Owne
 
 | ID | Question | Context / Dependency | Target Discovery Document |
 | :--- | :--- | :--- | :--- |
-| `OQ-025` | **Unresolved Exception Tracking & Evidence Retention Scope:** For discrepancies whose root cause cannot be established from exported records alone (`5.3`, `BP-016`), what business-level investigation status and supporting notes should Finance Operations retain alongside MIZAN outputs across runs? | Ensures genuinely unexplained cases remain preserved without inventing root causes or prematurely designing database audit schemas. | `01-business/business-requirements.md`, `03-product/investigation-workflows-and-ux.md` |
+| `OQ-025` | **Unresolved Exception Tracking & Evidence Retention Scope:** For discrepancies whose root cause cannot be established from exported records alone (`5.3`, `BP-016`), what business-level investigation status and supporting notes should Finance Operations retain alongside MIZAN outputs across runs? | Ensures genuinely unexplained cases remain preserved without inventing root causes or prematurely designing database audit schemas. | `01-business/business-requirements.md`, `03-product/product-requirements.md` |
 
 ### 6.4 Out of Scope
 
@@ -416,3 +416,4 @@ All existing Open Questions remain preserved and unresolved pending Project Owne
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Initial creation of `docs/01-business/pain-points-and-business-problems.md` (`Pending Review`), establishing the problem context, 17 designed scenario pain points (`BP-001`–`BP-017`), root-cause vs. symptom separation, qualitative potential business and stakeholder impacts, manual approach limitations (`ASM-015`), MIZAN business rationale, structured Business Problem Register, and traceability linkage to future `BR-NNN` / `PR-NNN` documents (`OQ-025`). |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Refined under Project Owner review: qualified independent-source-system wording in Section `5.1`; qualified refund timing in `BP-006` and bank-statement reference wording in `BP-008`; audited and corrected Open Question references in the Business Problem Register and Section `6.3` (removed `OQ-012` from `BP-003` and `OQ-010` from `BP-017`; retained valid dependencies and added `OQ-004` to `BP-013`, `OQ-018`/`OQ-021` to `BP-012`); reframed Section `5.7` capabilities as intended/planned qualities rather than implemented guarantees; and made `ASM-015` explicitly hypothetical. All 17 `BP-NNN` IDs preserved; status remains `Draft` / `Pending Review`. |
+| `2026-12-22` | `Draft` | Documentation / Coding Agent | Documentation reconciliation: corrected `OQ-025` target-resolution path to `03-product/product-requirements.md`. The question remains open and unchanged. |

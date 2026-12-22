@@ -17,7 +17,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-22` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [architecture-overview.md](../04-architecture/architecture-overview.md); [system-context-and-boundaries.md](../04-architecture/system-context-and-boundaries.md); [architecture-decisions.md](../04-architecture/architecture-decisions.md); [component-architecture.md](../04-architecture/component-architecture.md); [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [business-requirements.md](../01-business/business-requirements.md); [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -55,7 +55,7 @@ The document answers these architecture-level questions:
 
 ### 1.4 Path and Naming Note
 
-`[Verified Fact]` [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.B lists the planned Technical Design directory `05-technical-design` and its planned documents. It does not list a `05-data-architecture` directory. This document is created at the path requested for this task: `docs/05-data-architecture/data-architecture-overview.md`. The index is not modified, and the canonical folder name is not decided here. This is a document-local open note; no new global Open Question ID is assigned.
+`[Verified Fact]` [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.B lists the approved ten-folder structure, including `05-data-architecture/` and `06-technical-design/`. This document is at `docs/05-data-architecture/data-architecture-overview.md`. The earlier reference to a planned `05-technical-design` directory is legacy and does not describe the current tree; no new global Open Question ID is assigned.
 
 ---
 
@@ -408,7 +408,7 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | 1 | The six conceptual data layers in §4 are a useful architecture orientation. | Explains data responsibilities without defining physical stores or schemas. | An approved data architecture or canonical data model that defines different layers. |
 | 2 | The conceptual role of PostgreSQL in §7 is a proposed interpretation of `PD-13`. | Describes intended retention responsibility without designing a schema. | Project Owner rejection or revision of `ADR-006`, or a later persistence design that changes the role. |
 | 3 | The decimal-based financial representation requirement in §9 is established by the Project Owner requirement for this document. | Records the explicit financial-precision requirement. | Later approved technical design that changes representation requirements; exact precision, scale, and rounding remain open. |
-| 4 | `[Open Question]` Document-local path note: this file uses `docs/05-data-architecture/`, while `DOCUMENTATION_INDEX.md` §5.B lists `05-technical-design`. | Records the requested path without modifying the index or creating a global `OQ` ID. | Project Owner decision on the canonical folder name and index update. |
+| 4 | `[Verified Fact]` Document-local path note: this file uses `docs/05-data-architecture/`, and `DOCUMENTATION_INDEX.md` §5.B lists both `05-data-architecture/` and `06-technical-design/`. | Records the current path without creating a global `OQ` ID. | Not applicable; the approved index lists this folder. |
 | 5 | `[Verified Fact]` No new global identifier, decision ID, or Open Question ID is introduced by this document. | Preserves existing identifier conventions. | Not applicable; this is a guardrail, not an assumption. |
 
 ---
@@ -491,3 +491,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | :--- | :--- | :--- | :--- |
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/data-architecture-overview.md` covering purpose and metadata, scope, data architecture principles, conceptual data layers, core data domains, conceptual data lifecycle, intended PostgreSQL persistence role, lineage and provenance purposes, data integrity and financial safety, referenced decisions and Open Questions, dependencies on later Data Architecture documents, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added §11.1 recording where the previously uncited product requirements (`PR-018`, `PR-030`, `PR-037`, `PR-041`, `PR-066`, `PR-069`) are now covered in the Data Architecture documents. No requirement, rule, Open Question, or status changed. |
+| `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation: corrected the stale §1.4 path note and §10.3 local path row to state that `DOCUMENTATION_INDEX.md` §5.B lists the approved ten-folder structure, including `05-data-architecture/` and `06-technical-design/`. No requirement, rule, identifier, Open Question, or status changed. |

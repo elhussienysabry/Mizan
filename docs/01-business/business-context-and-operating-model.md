@@ -27,7 +27,7 @@ This document explains how **Northstar Commerce** operates as a business within 
 | :--- | :--- |
 | **Document Status** | `Draft` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-16` |
+| **Last Updated** | `2026-12-22` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Pending Review) |
 
@@ -220,7 +220,7 @@ Across the four baseline stages, records do not follow simple one-to-one (`1:1`)
 - **One settlement batch may contain many payment transactions** (`1:N` batching), combining captures, refunds, fees, and adjustments into one net payout.
 - **Settlement payouts and bank transactions do not always follow a 1:1 mapping:** While a typical payout may have a one-to-one (`1:1`) relationship with a bank credit, a single payout may also be split into multiple bank credits (`1:N`), and multiple payouts may sometimes be grouped into one bank credit (`N:1`). Consequently, one bank transaction may indirectly represent part of a batch, one full batch, or multiple settlement batches.
 
-*(Note: Logical schemas, primary keys, and deterministic matching logic are intentionally deferred to `02-domain/` and `05-technical-design/`.)*
+*(Note: Logical schemas, primary keys, and deterministic matching logic are intentionally deferred to `02-domain/` and `06-technical-design/`.)*
 
 ### 5.11 MIZAN Business Context
 
@@ -286,7 +286,7 @@ All decisions below align with [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.m
 - `[Out of Scope]` **Multi-currency / FX** transactions and foreign-currency settlement conversions (deferred — `OQ-009`).
 - `[Out of Scope]` Detailed job responsibilities and organizational matrices (deferred to `docs/01-business/stakeholders-and-responsibilities.md`).
 - `[Out of Scope]` Formal discrepancy/exception taxonomy (deferred to `docs/02-domain/discrepancy-and-exception-taxonomy.md`).
-- `[Out of Scope]` Technical schemas, database design, matching algorithms, and application code (`04-architecture/`, `05-technical-design/`, implementation phases).
+- `[Out of Scope]` Technical schemas, database design, matching algorithms, and application code (`04-architecture/`, `06-technical-design/`, implementation phases).
 
 ---
 
@@ -311,3 +311,4 @@ All decisions below align with [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.m
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Initial creation of `docs/01-business/business-context-and-operating-model.md` covering Northstar Commerce's baseline operating model, business actors, order/payment/settlement/bank deposit lifecycles, end-to-end financial flow, business events vs. financial records, normal variations, timestamps/relationships, MIZAN business context, and separated decisions, assumptions, open questions, and exclusions. |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Clarified authorization vs. capture vs. clearing/settlement in Section 5.4; updated Sections 5.6, 5.7, and 5.10 so settlement-to-bank relationships clearly reflect typical `1:1` plus split (`1:N`) and grouped (`N:1`) payouts; redefined `ASM-008` around synthetic gateway event/status data rather than a general domain principle; refined `ASM-002` so reconciliation gaps are explicitly described as designed scenario cases rather than verified operational incidents; and updated reference statuses for `DOCUMENTATION_INDEX.md` and `DOCUMENTATION_STANDARDS.md` to `Approved`. |
+| `2026-12-22` | `Draft` | Documentation / Coding Agent | Documentation reconciliation: corrected stale `05-technical-design/` folder references in §5 and §7 to `06-technical-design/`. No scope, decision, assumption, identifier, Open Question, or status changed. |

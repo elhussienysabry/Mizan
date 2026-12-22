@@ -7,7 +7,7 @@ This document defines the mandatory writing, structure, classification, traceabi
 ## 2. Scope
 
 **In Scope:**
-- All documentation files authored under `docs/` across all documentation domains (`01-business` through `09-delivery`) and root index/governance files.
+- All documentation files authored under `docs/` across all documentation domains (`01-business` through `10-delivery`) and root index/governance files.
 - Standards for distinguishing verified statements from assumptions, open questions, and decisions.
 - End-to-end traceability conventions linking business problems through verification tests.
 - Change control and project-owner approval rules.
@@ -22,11 +22,11 @@ This document defines the mandatory writing, structure, classification, traceabi
 | :--- | :--- |
 | **Document Status** | `Approved` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-22` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Approved) |
 
-> `[Verified Fact]` **Re-review required.** This document was revised on `2026-12-19` after approval, to correct identifier homes and to record actual identifier usage. No rule was weakened, and no new identifier was created. Project Owner re-review is required to confirm the revision (§8).
+> `[Verified Fact]` **Re-review required.** This document was revised on `2026-12-19` after approval, to correct identifier homes and to record actual identifier usage, and revised again on `2026-12-22` to correct legacy folder-path references and the scope wording. No rule was weakened, and no new identifier was created. Project Owner re-review is required to confirm the revisions (§8).
 
 ## 4. Context
 
@@ -69,7 +69,7 @@ Every important statement in MIZAN documentation must be clearly distinguishable
 | Classification | Definition | Authoring Rule |
 | :--- | :--- | :--- |
 | **Verified Fact** | A statement directly confirmed by the project brief, inspected workspace state, or explicit verified input from the Project Owner. | State plainly and cite source if non-obvious. Never label fictional scenario inventions as verified real-world facts. |
-| **Project Decision** | An explicit direction or constraint approved in the project baseline or via an approved decision record in `08-decisions/`. | Follow as binding unless formally superseded by the Project Owner. |
+| **Project Decision** | An explicit direction or constraint approved in the project baseline or via an approved decision record (ADRs are held in [architecture-decisions.md](./04-architecture/architecture-decisions.md); review and approval records in `09-decisions/`). | Follow as binding unless formally superseded by the Project Owner. |
 | **Assumption** | A working premise adopted temporarily to continue analysis where verified confirmation does not yet exist. | **Never present an assumption as a verified fact.** Explicitly label it as an `Assumption`, state why it is used, and identify what would invalidate it. |
 | **Open Question** | An unknown detail, ambiguity, or unresolved choice requiring discovery or Project Owner input. | **When a statement is not yet known, preserve it as an open question rather than inventing an answer.** |
 | **Out of Scope** | A capability, system, workflow, or phase intentionally excluded from the current boundary or project target. | State exclusions explicitly so readers do not infer unsupported capabilities. |
@@ -87,7 +87,7 @@ Every substantive MIZAN document should follow the nine-section structure below:
 | 3 | **Scope** | Explicit in-scope and out-of-scope boundaries. | May be brief or combined with Purpose only in short reference notes; never omitted in formal specs. |
 | 4 | **Status** | Current lifecycle status, phase, date, and approval state. | Never omitted. |
 | 5 | **Context** | Background, upstream drivers, and dependencies. | May be omitted in pure index/reference lookups when Purpose and Scope provide complete framing. |
-| 6 | **Main Content** | Core domain-specific sections, models, rules, or specs. | Never omitted (in ADRs under `08-decisions/`, structured into Context, Decision Drivers, Options, Decision Outcome, and Consequences). |
+| 6 | **Main Content** | Core domain-specific sections, models, rules, or specs. | Never omitted (in ADRs under `04-architecture/architecture-decisions.md`, structured into Context, Decision Drivers, Options, Decision Outcome, and Consequences). |
 | 7 | **Assumptions and Open Questions** | Explicit register of document-specific assumptions and open questions. | May be omitted only if explicitly inapplicable; if none exist, prefer stating `"None identified at this time"` rather than silently dropping the section. |
 | 8 | **References** | Relative links to upstream, peer, and dependent documents. | May be omitted only for standalone documents with zero external or workspace references. |
 | 9 | **Change History** | Chronological log of revisions, dates, authors, and summaries. | Never omitted on governed documents. |
@@ -103,7 +103,7 @@ All MIZAN documentation must follow these writing standards:
 - Use tables when they improve clarity (e.g., comparisons, status matrices, field definitions, traceability mappings).
 - Use Mermaid diagrams when they clarify workflows, data flows, state transitions, or dependencies.
 - Keep business documentation (`01-business`, `02-domain`, `03-product`) understandable to non-engineers such as Finance Operations.
-- Keep technical documentation (`04-architecture`, `05-technical-design`, `06-reliability-security`, `07-testing`) precise enough to guide deterministic implementation.
+- Keep technical documentation (`04-architecture/`, `05-data-architecture/`, `06-technical-design/`, `07-reliability-security/`, `08-testing/`) precise enough to guide deterministic implementation.
 
 ### 5.6 Traceability
 
@@ -129,14 +129,14 @@ Documents must assign stable, immutable identifiers using the prefixes below. On
 | Product Requirement | `PR` | `PR-NNN` | `03-product/` |
 | Architecture Decision | `ADR` | `ADR-NNN` | `04-architecture/architecture-decisions.md` (see note below) |
 | Technical Design Spec / Element | `TD` | `TD-NNN` | `06-technical-design/` *(not adopted — see §5.6.1)* |
-| Test Scenario / Case | `TC` | `TC-NNN` | `07-testing/` *(not adopted — see §5.6.1)* |
+| Test Scenario / Case | `TC` | `TC-NNN` | `08-testing/` *(not adopted — see §5.6.1)* |
 | Assumption *(supporting tracker)* | `ASM` | `ASM-NNN` | Central register and document registers |
 | Open Question *(supporting tracker)* | `OQ` | `OQ-NNN` | Central register and document registers |
 
-`[Verified Fact]` **Identifier home corrections.** Two entries in this table did not match the repository:
+`[Verified Fact]` **Identifier home corrections.** The table above records the aligned homes. Earlier entries referred to legacy directory names that do not exist, and are corrected as follows:
 
-- `ADR` records are maintained in [architecture-decisions.md](./04-architecture/architecture-decisions.md), not in `08-decisions/`. The `08-decisions/` directory is empty. The mismatch is recorded, not resolved; moving the records is a Project Owner decision.
-- `TD` records have no home, because the `05-technical-design/` directory is empty and the technical design documents live in `06-technical-design/`.
+- `ADR` records are maintained in [architecture-decisions.md](./04-architecture/architecture-decisions.md), not in a separate decisions folder. The approved folder structure includes `09-decisions/` for review and approval records; moving the ADR records into it remains a Project Owner decision, not resolved here.
+- `TD` records have no home, because the legacy `05-technical-design/` directory does not exist; the technical design documents live in `06-technical-design/`.
 
 #### 5.6.1 Actual Identifier Usage in This Repository
 
@@ -157,7 +157,7 @@ Documents must assign stable, immutable identifiers using the prefixes below. On
 | `BG` | Yes | `BG-001`–`BG-006` in `01-business/business-goals-and-kpis.md` | Provisional labels; official convention open under `OQ-026`. |
 | `KPI` | Yes | `KPI-001`–`KPI-012` in `01-business/business-goals-and-kpis.md` | Provisional labels; official convention open under `OQ-026`. |
 | `TD` | **No** | — | No document uses a `TD-NNN` identifier. The 14 technical design documents are identified by filename and section (§). |
-| `TC` | **No** | — | No document uses a `TC-NNN` identifier. Verification is specified as named areas, invariant rows, and scenario rows in `06-technical-design/testing-strategy-and-technical-verification.md`. The `07-testing/` directory is empty. |
+| `TC` | **No** | — | No document uses a `TC-NNN` identifier. Verification is specified as named areas, invariant rows, and scenario rows in `06-technical-design/testing-strategy-and-technical-verification.md` and the `08-testing/` documents. |
 
 `[Verified Fact]` **Two numbering widths coexist.** `PD`/`CN` use two digits; every other prefix uses three. This is a real inconsistency, and it is preserved: renumbering existing identifiers is prohibited. A future convention should state the width explicitly, and the existing two-digit labels should be grandfathered rather than rewritten.
 
@@ -168,7 +168,7 @@ Documents must assign stable, immutable identifiers using the prefixes below. On
 | # | Question | Impact | Recommended Position |
 | :---: | :--- | :--- | :--- |
 | **I-1** | Must technical design elements carry `TD-NNN` identifiers, or may a technical design element be cited by document filename plus section? | Introducing `TD-NNN` means creating and maintaining identifiers for 14 documents and their sections, and back-filling traceability. Keeping filename plus section keeps traceability readable and already works; see the `Upstream Traceability` tables in the technical design documents. | **Document the deviation.** Cite technical design elements by filename and section, and do not introduce `TD-NNN`. Record the deviation here rather than silently running two conventions. |
-| **I-2** | Must test scenarios carry `TC-NNN` identifiers when `07-testing/` is authored? | The current testing document defines verification areas, invariant rows, and comparison scenarios without identifiers. Identifiers become valuable when test cases are tracked over time. | **Adopt `TC-NNN` only when `07-testing/` is authored**, and keep the current verification areas as the stable reference until then. |
+| **I-2** | Must test scenarios carry `TC-NNN` identifiers in `08-testing/`? | The current testing strategy and verification documents define verification areas, invariant rows, and comparison scenarios without identifiers. Identifiers become valuable when test cases are tracked over time. | **Adopt `TC-NNN` only if the Project Owner decides to introduce them in `08-testing/`**, and keep the current verification areas as the stable reference until then. |
 
 `[Verified Fact]` Until the Project Owner decides, this standards document records the deviation in §5.6.1 and does not create, renumber, or retire any identifier.
 
@@ -189,7 +189,7 @@ Documentation evolves iteratively during discovery and implementation under stri
 1. **Updating Approved Decisions:**
    - Approved project decisions and `Approved` documents must never be modified silently.
    - Minor clarifications that do not alter meaning require a logged entry in `Change History` and Project Owner review.
-   - Material changes to an approved decision require creating a new proposal or a new superseding ADR in `08-decisions/`.
+   - Material changes to an approved decision require creating a new proposal or a new superseding ADR in `04-architecture/architecture-decisions.md`.
 2. **Recording Superseded Decisions:**
    - When an existing decision or document is replaced, its `Status` must be updated to `Superseded`.
    - The document must include a prominent reference to the superseding document/ADR, and its original content must remain intact for historical auditability.
@@ -197,7 +197,7 @@ Documentation evolves iteratively during discovery and implementation under stri
    - When two documents contradict one another or diverge from the project baseline in [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md), the conflict must be surfaced immediately as an `Open Question` (or conflict note in both documents) and escalated to the Project Owner.
    - Contributors must not quietly pick one conflicting statement over another without documenting the resolution.
 4. **Propagating Changes to Dependent Documents:**
-   - Before editing a foundational document (`01-business`, `02-domain`, `03-product`, `08-decisions`), authors must check downstream dependencies in [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md).
+   - Before editing a foundational document (`01-business`, `02-domain`, `03-product`; decision records in `09-decisions/`, and ADRs in `04-architecture/architecture-decisions.md`), authors must check downstream dependencies in [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md).
    - Affected downstream documents must be flagged as requiring review (`Under Review` or updated `Draft`), have their references/traceability verified, and record the impact in `Change History`.
 
 ### 5.8 Review and Approval
@@ -224,7 +224,7 @@ flowchart LR
 ## 6. Assumptions and Open Questions
 
 - `[Open Question][OQ-001]` **Domain Traceability Convention (Unresolved):** Should domain-level definitions and matching rules in `02-domain/` receive a dedicated traceability identifier prefix (for example, a domain-rule prefix such as `DR-NNN`) between `BR-NNN` and `PR-NNN`, or be referenced via `02-domain/` document sections? No new domain identifier convention has been introduced; adoption requires explicit evaluation and approval by the Project Owner.
-- `[Open Question][OQ-002]` Should empty domain subdirectories (`01-business/` through `09-delivery/`) remain untracked in Git until their first documents are authored, or should repository tracking rules be specified later by the Project Owner?
+- `[Open Question][OQ-002]` Should empty domain subdirectories (`01-business/` through `10-delivery/`) remain untracked in Git until their first documents are authored, or should repository tracking rules be specified later by the Project Owner?
 
 ---
 
@@ -242,3 +242,4 @@ flowchart LR
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Refined Context epistemic distinction (`Verified Fact` vs. `Project Decision`), clarified Rule 5 in Traceability Mapping so no unapproved domain identifier prefix is assumed, and clarified `OQ-001` to keep any `DR-NNN` convention unresolved pending Project Owner evaluation and approval. |
 | `2026-12-16` | `Approved` | Project Owner | Approved `docs/DOCUMENTATION_STANDARDS.md` as the governing documentation standards baseline for MIZAN. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: corrected the `ADR` home to `04-architecture/architecture-decisions.md` and the technical design home to `06-technical-design/`; marked `TD-NNN` and `TC-NNN` as not adopted; added §5.6.1 recording actual identifier usage (ranges, homes, two-digit `PD`/`CN` versus three-digit others, no gaps, no reuse) and §5.6.2 stating the two convention questions with recommendations, pending Project Owner approval. No identifier was created, renumbered, or retired, and no Open Question status changed. Project Owner re-review required. |
+| `2026-12-22` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Documentation reconciliation. Corrected remaining legacy folder-path references in §2, §5.6.1 (`07-testing/` to `08-testing/`), §5.6.2 I-2 (`07-testing/` to `08-testing/`), §5.7 (ADR home `04-architecture/architecture-decisions.md`; foundational-document list includes `09-decisions/`), and §6 `OQ-002` folder range (`01-business/` through `10-delivery/`). No identifier was created, renumbered, retired, or redefined; `TC-NNN` remains unadopted, `OQ-002` remains open, and approval metadata is unchanged. Project Owner re-review required. |

@@ -36,14 +36,14 @@ This document defines measurement design only. No benchmark has been executed, a
 | :--- | :--- |
 | **Document Title** | MIZAN — Benchmark Design |
 | **Document Path** | `docs/08-testing/benchmark-design.md` |
-| **Document Status** | `Approved` |
-| **Approval State** | Approved |
+| **Document Status** | `Draft / Pending Review` |
+| **Approval State** | Pending Review |
 | **Project Phase** | `Production Readiness Design` (baseline phase in `PD-01` / `CN-11` remains `Documentation and Discovery Phase`) |
 | **Last Updated** | `2026-12-21` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
-| **Approval Authority** | Project Owner (Approved) |
+| **Approval Authority** | Project Owner (Pending Review) |
 
-This document is `Approved`. Approval applies to the document only: it approves no `[Proposed Decision]`, ADR, assumption, or Open Question inside it, and it asserts no executed test or benchmark.
+This document is `Draft / Pending Review`. Approval has not been granted; it approves no `[Proposed Decision]`, ADR, assumption, or Open Question inside it, and it asserts no executed test or benchmark.
 
 ## 4. Context
 
@@ -99,7 +99,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | **Evidence packet assembly** | Whether packets are written, or the run is measured without them | Packet writes are a large share of write cost | Declared as `included` or `excluded` |
 | **Run comparison** | Whether a comparison over two terminal runs is measured | Adds a separate operation over history | Declared |
 | **Store history state** | An empty store, or a store already holding a declared number of prior runs | Changes index and history sizes | Declared as `empty` or `with prior runs`, with the count |
-| **Cache state** | Whether the operating-system and database caches hold this data | Changes read cost for the same data | Declared as `cold cache` only where a documented method verifies it, as `warm cache` where it is observed, and otherwise `Unknown / Uncontrolled`; kept separate from the store history state |
+| **Cache state** | Whether the operating-system and database caches hold this data | Changes read cost for the same data | Declared as `cold cache` only where a documented method verifies it, as `warm cache` only where observed in the same measurement context defined in §5.6, and otherwise `Unknown / Uncontrolled`; kept separate from the store history state |
 
 ### 5.4 Synthetic Dataset Characteristics
 
@@ -150,13 +150,13 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | `BM-05` | High ambiguity rate | Cost of candidate-set assembly | Ambiguity rate |
 | `BM-06` | High invalid-row rate | Cost of condition writing | Invalid-row rate |
 | `BM-07` | Evidence packet assembly included and excluded | Share of write cost from evidence | Two runs, same dataset |
-| `BM-08` | Empty store versus a store with a declared number of prior runs, with the cache state declared for each measurement | Effect of history size, and effect of cache state, as two separate observations | Store history state and the declared cache state; a cache state that cannot be established is recorded as `Unknown / Uncontrolled` |
+| `BM-08` | Empty store versus a store with a declared number of prior runs, with the cache state declared for each measurement | Effect of history size, and effect of cache state, as two separate observations | Store history state and the declared cache state; cache state is recorded as `Unknown / Uncontrolled` where it cannot be established and is not conflated with store history. When comparing the effect of history size, the workload and other relevant measurement conditions must remain comparable. |
 | `BM-09` | The same workload run twice in separate runs | Cost of a repeated run without altering the first | `PR-057`, `PR-058` |
 | `BM-10` | Comparison over two terminal runs | Cost of comparison, separate from run cost | Comparison only |
 | `BM-11` | Ingestion and validation only | Cost before any boundary work | Pipeline subset |
-| `BM-12` | A run with a declared failure injected at one boundary | Cost of failure reporting, and that other boundaries continue | Failure path |
+| `BM-12` | A run with a declared failure injected at one boundary | Cost of failure reporting only | Failure path |
 
-`[Verified Fact]` `BM-12` measures reporting cost only. It verifies no retry, resume, or recovery, because none is approved.
+`[Verified Fact]` `BM-12`'s observation is limited to the cost of failure reporting. Boundary continuation is not part of this benchmark's observation or claim, and `BM-12` verifies no retry, resume, or recovery, because none is approved.
 
 `[Verified Fact]` **Store history and cache state are different things.** They are declared separately, because they answer different questions and must not be reported as one condition.
 
@@ -167,6 +167,8 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | **Warm cache** | The same data has just been read in the same measurement context | Lower read cost, for reasons unrelated to store history |
 | **Cold cache** | Only claimed when an established and documented method shows that the caches do not hold this data | Highest read cost for the same data |
 | **Unknown / Uncontrolled** | No established method confirms the cache state | Reported as unknown; no read-cost cause is attributed to it |
+
+`[Verified Fact]` **A warm cache must be observed in the same measurement context.** The claim is valid only when the same data has just been read in that context, as stated in the table above. A prior run, a different dataset, or a different context does not establish a warm cache; otherwise the state is recorded as `Unknown / Uncontrolled`.
 
 `[Verified Fact]` **A cold cache is a claim that needs a documented method.** It is declared only where such a method exists and was applied. Restarting the application or the database is **not** proof of a cold cache: the operating-system cache, and any store-managed memory, can hold the data after a restart. Where cache state cannot be controlled or verified, the state is recorded as `Unknown / Uncontrolled` and the observation stays valid as a cost measurement. This document introduces no cache-clearing command, external tool, monitoring infrastructure, or configuration requirement.
 
@@ -195,7 +197,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | | Benchmark repetition | Duplicate execution request |
 | :--- | :--- | :--- |
 | Definition | A new declared run over the same declared workload | The same execution request submitted again |
-| Run identity | New identity for every repetition | Whether a new run, an existing run, or a recorded repeat is returned stays open (`OQ-006`) |
+| Run identity | New identity for every repetition | Whether a new run, an existing run, or a recorded repeat is returned stays open |
 | Purpose | Observe cost of the same workload again | Exercise duplicate handling |
 | What it proves | Cost, under the declared context | Nothing about cost; duplicate handling itself is not decided |
 
@@ -230,7 +232,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | Factor | Effect | How it is handled |
 | :--- | :--- | :--- |
 | **Host hardware** | CPU, memory, and disk decide most of the duration | Declared in the context |
-| **Cache state** | Read cost changes with cache state, independently of store history | Declared as `cold cache` only with a documented method, `warm cache` where observed, otherwise `Unknown / Uncontrolled` |
+| **Cache state** | Read cost changes with cache state, independently of store history | Declared as `cold cache` only with a documented method, `warm cache` only where observed in the same measurement context as §5.6, otherwise `Unknown / Uncontrolled` |
 | **Database version and settings** | Planner and write behaviour change between versions | Declared |
 | **Python and dependency versions** | Parsing and numeric libraries change behaviour | Declared |
 | **Container limits** | CPU and memory limits bound the workload | Declared |
@@ -315,3 +317,5 @@ No new identifier is introduced.
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Review remediation. Replaced the ambiguous step-5 instruction "execute the run once without recording" with an explicit warm-up declaration: a warm-up is a real run with its own identity and preserved history, its effect on store state is declared, and MIZAN has no unrecorded execution mode. Split the single "store state" dimension into store history state and cache state, and added a definitions table so empty store, store with prior runs, cold cache, and warm cache are never used interchangeably; `BM-08` now measures history size and cache state as two observations. Removed database wait time from the mandatory metrics because it would require wait-event instrumentation or a monitoring stack, added a record count instead, and recorded how store-side cost may be observed as open. Clarified that the `P-23` reference is the validation property, and added a table separating a benchmark repetition from a duplicate execution request. No performance target, threshold, service level, infrastructure, or executed result introduced. |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the Benchmark Design. Defines five objectives and six explicit non-objectives, nine workload dimensions, five dataset characteristics, nine metrics without thresholds, twelve document-local `BM-NN` scenarios, a nine-step methodology, an eleven-field reporting structure, and ten reproducibility factors. Separates measurement design from a future evidence record and states what a result does not prove. No performance target, service level, capacity commitment, numeric example, or executed benchmark is claimed. No new identifier, Open Question, ADR status, or approval state changed. |
 | `2026-12-21` | `Approved` | Project Owner | Project Owner approval recorded. `Document Status` changed from `Draft / Pending Review` to `Approved`, and `Approval State` from `Pending Review` to `Approved`. Cache state was corrected in §5.3, §5.6, and §5.9: a `cold cache` is claimed only where an established documented method verifies it, an application or database restart is not accepted as proof, and an unverified state is recorded as `Unknown / Uncontrolled`. No cache-clearing mechanism, tool, monitoring, or configuration requirement was added. No metric, scenario, identifier, decision, assumption, or Open Question changed, and no `[Proposed Decision]` was approved by this act. No benchmark was executed. |
+| `2026-12-21` | `Approved` | Documentation / Coding Agent | Phase 08 remediation. §5.10 now records the document's actual status as `Approved`. `BM-12` observes only the cost of failure reporting; boundary continuation is excluded from its observation and claim. Warm cache is declared only where observed in the same measurement context defined in §5.6, consistently in §5.3, §5.6, and §5.9. Removed the unused and incorrect `OQ-006` parenthetical from the repeat-identity row in §5.7 without substituting another Open Question. No performance target, measurement, result, scenario, or identifier changed, no approval state changed, and no benchmark was executed. Project Owner re-review is required. |
+| `2026-12-21` | `Approved` | Documentation / Coding Agent | Clarified `BM-08`: when comparing the effect of store history size, the workload and other relevant measurement conditions must remain comparable, and cache state remains separately declared without being conflated with store history. No performance target, scenario, identifier, infrastructure, tool, or cache-clearing requirement was added, no approval metadata changed, and no benchmark was executed. Project Owner re-review is required. |

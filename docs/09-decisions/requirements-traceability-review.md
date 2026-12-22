@@ -43,7 +43,7 @@ This review does not rebuild the traceability matrices. It tests the ones that e
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`) |
 | **Review Workstream** | Architecture approval review. This is this folder's activity inside the current phase, not a new project phase. |
-| **Last Updated** | `2026-12-21` |
+| **Last Updated** | `2026-12-22` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 
@@ -167,7 +167,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | `TA-06` | Decide the `TC-NNN` convention (item I-2) and the domain identifier convention (`OQ-001`) before delivery tracking depends on local labels. | `TR-05` | Project Owner. |
 | `TA-07` | Decide the `BG`/`KPI` convention (`OQ-026`) if KPI evidence must be cited formally. | `TR-06` | Project Owner. |
 
-`[Verified Fact]` `TA-01` to `TA-05` change documents. This review does not make those changes: the product requirement document records `Draft / Pending Review`, the `08-testing/` documents record `Approved` in their own metadata while their folder approval is not established, and any correction to those files needs its own review entry. Folder or file approval is not used here as evidence of coverage. The finding stands as recorded: 11 product requirements have no recorded verification link, and a missing link does not prove that the coverage is missing in substance.
+`[Verified Fact]` `TA-01` to `TA-05` change documents. This review does not make those changes: the product requirement document records `Draft / Pending Review`; the Project Owner approved the complete `08-testing/` folder, while its own metadata records three `Approved` entries and two `Draft / Pending Review` entries (`benchmark-design.md`, `test-evidence/README.md`) with conflicting approval-history records. Any correction to those files needs its own review entry. Folder or file approval is not used here as evidence of coverage. The finding stands as recorded: 11 product requirements have no recorded verification link, and a missing link does not prove that the coverage is missing in substance.
 
 ---
 
@@ -217,3 +217,4 @@ Governance and peers:
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Final review correction. §5.2 now reports the 11 missing verification links as 7 structural and 4 policy-dependent. `TR-02` classifies each requirement: structural are `PR-008`, `PR-010` through `PR-014`, and `PR-036`; policy-dependent are `PR-017` through `PR-019` and `PR-037`. `TR-02` impact and `TA-02` and `TA-03` wording follow that split. The measured count stays 11, and the review still does not claim that a missing recorded link proves there is no substantive verification. Replaces the phase label `Architecture Approval` with `Documentation and Discovery Phase` plus a review workstream row. No requirement, identifier, Open Question, or other document changed. |
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency correction. §5.5 now says the `08-testing/` documents record `Approved` in their own files, instead of naming them approved without a source. The 7 structural and 4 policy-dependent classification of the 11 missing verification links is unchanged, and no requirement, identifier, or other document changed. **Superseded by the entry below:** folder approval for `08-testing/` is not established, so this row no longer states it as approved. |
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Correction of the `08-testing/` approval claim. §5.5 now says the `08-testing/` documents record `Approved` in their own metadata while folder approval is not established, and uses no approval as evidence of coverage. The findings are unchanged: 11 missing recorded links, 7 structural and 4 policy-dependent, and a missing link does not prove a missing coverage. |
+| `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation. §5.5 now records the Project Owner's approval of the complete `08-testing/` folder while preserving its mixed metadata (`benchmark-design.md` and `test-evidence/README.md` read `Draft / Pending Review` and carry conflicting approval-history records). No requirement, identifier, Open Question, finding, or coverage count changed; all `TR-NN` and `TA-NN` findings remain as recorded. |

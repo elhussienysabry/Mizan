@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-This document describes the end-to-end current-state financial workflow for **Northstar Commerce**, from initial customer order creation through online card payment processing, gateway settlement batching, bank statement posting, and downstream **MIZAN** reconciliation review. It gives Finance Operations and technical teams a clear, shared operational picture of what happens at each stage, which financial records are produced, and how information moves between independent stakeholders and systems before domain matching rules (`02-domain/`) or technical designs (`04-architecture/`, `05-technical-design/`) are specified.
+This document describes the end-to-end current-state financial workflow for **Northstar Commerce**, from initial customer order creation through online card payment processing, gateway settlement batching, bank statement posting, and downstream **MIZAN** reconciliation review. It gives Finance Operations and technical teams a clear, shared operational picture of what happens at each stage, which financial records are produced, and how information moves between independent stakeholders and systems before domain matching rules (`02-domain/`) or technical designs (`04-architecture/`, `06-technical-design/`) are specified.
 
 ## 2. Scope
 
@@ -25,7 +25,7 @@ This document describes the end-to-end current-state financial workflow for **No
 | :--- | :--- |
 | **Document Status** | `Draft` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-16` |
+| **Last Updated** | `2026-12-22` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Pending Review) |
 
@@ -332,3 +332,4 @@ Every end-to-end transaction spans five distinct timestamps that must be tracked
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Initial creation of `docs/01-business/current-state-financial-workflow.md` (`Pending Review`), documenting Northstar Commerce's fictional baseline workflow (`Orders → Payments → Gateway Settlements → Bank Transactions`), stage-by-stage details, exceptions/alternative paths, record handoffs, Finance Operations & Data Team/MIZAN workflows, timing windows, and separated decisions, assumptions (`ASM-013`–`ASM-014`), and open questions (`OQ-022`–`OQ-024`). |
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Clarified unresolved Order Confirmation vs. Payment Capture sequence (`OQ-024`) across prose, table, and Mermaid diagram; clarified Card Network and Card Issuer as external card-flow participants rather than additional Northstar stakeholders; qualified adjustment examples as subject to `OQ-012`; removed premature technical hash references from Section `5.6`; refined `ASM-013` (identifying OMS, Payment Gateway, and Bank as independent source systems while Settlement Reports come from the Payment Gateway) and `ASM-014` (removing strict chronological comparison sequence requirement); made `OQ-014` vs. `OQ-022` and `OQ-010` vs. `OQ-024` explicitly distinct; and updated reference status wording for `business-context-and-operating-model.md` and `stakeholders-and-responsibilities.md` to reflect Project Owner approval. |
+| `2026-12-22` | `Draft` | Documentation / Coding Agent | Documentation reconciliation: corrected the stale technical design folder reference in the introduction from `05-technical-design/` to `06-technical-design/`. No workflow content, decision, assumption, identifier, Open Question, or status changed. |

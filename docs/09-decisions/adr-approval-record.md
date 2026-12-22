@@ -37,7 +37,7 @@ The ADR content stays where it is written: [architecture-decisions.md](../04-arc
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`) |
 | **Review Workstream** | Architecture approval review. This is this folder's activity inside the current phase, not a new project phase. |
-| **Last Updated** | `2026-12-21` |
+| **Last Updated** | `2026-12-22` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 
@@ -47,7 +47,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 
 ## 4. Context
 
-`[Verified Fact]` Ten ADRs exist, `ADR-001` to `ADR-010`. They are held in `04-architecture/architecture-decisions.md`, not in `09-decisions/`. [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) §5.3 and §5.7 still name an `08-decisions/` folder that does not exist.
+`[Verified Fact]` Ten ADRs exist, `ADR-001` to `ADR-010`. They are held in `04-architecture/architecture-decisions.md`, not in `09-decisions/`. [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) previously named an `08-decisions/` folder that does not exist; that legacy path reference has been corrected to the approved folder structure (`09-decisions/` for review records, with ADR content still in `04-architecture/architecture-decisions.md`). Moving the ADR records remains a Project Owner decision.
 
 `[Verified Fact]` **Two separate facts about the holding document.** They must not be confused:
 
@@ -123,13 +123,13 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 
 | Location | What is proposed there | Recorded position |
 | :--- | :--- | :--- |
-| [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.9 | Entries labelled `Q-1`, `Q-2`, and `Q-3`, including automatic comparison initiation | Proposed; `Q-3` pending |
+| [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.5, §3.9 | Entries labelled `Q-1`, `Q-2`, and `Q-3`, including automatic comparison initiation | Proposed; `Q-3` pending. All 14 technical design documents are approved, while this file's metadata remains `Draft / Pending Review`; the proposed entries remain pending |
 | [reliability-and-recovery-design.md](../07-reliability-security/reliability-and-recovery-design.md) | Idempotency, retry, resume, interrupted-run detection, and recovery boundaries | `[Proposed Decision]` entries remain proposed |
 | [audit-and-operational-traceability-design.md](../07-reliability-security/audit-and-operational-traceability-design.md) | Audit record treatment and audit-write failure behaviour | `[Proposed Decision]` entries remain proposed |
 | [security-design.md](../07-reliability-security/security-design.md) | Threat boundary, protection scope, access control absence | `[Proposed Decision]` entries remain proposed |
-| `08-testing/` documents | Test-side treatment of limits and non-claims | Five entries read `Approved` in the file metadata, but folder approval is **not** established: the project review state has the four main testing documents awaiting final corrections and folder-level review. The `[Proposed Decision]` entries inside them remain proposed |
+| `08-testing/` documents | Test-side treatment of limits and non-claims. The Project Owner approved the complete folder; its file metadata records three `Approved` entries and two `Draft / Pending Review` entries (`benchmark-design.md`, `test-evidence/README.md`). Approval-history records conflict for the two: `benchmark-design.md` carries `Approved` / Project Owner rows while `test-evidence/README.md` states those approval rows were withdrawn because approval had not been granted. | Complete folder approved; metadata and approval-history conflicts preserved. The `[Proposed Decision]` entries inside remain proposed |
 
-`[Verified Fact]` The approval entries recorded on `2026-12-21` in the `07-` documents each state that they approve no `[Proposed Decision]` inside them. The `08-testing/` entries carry the same wording, but that folder's approval is not established, so no reading is drawn from those entries; see [architecture-review-record.md](./architecture-review-record.md) §5.2. This table confirms one rule from the other direction: whatever a folder's state, a `[Proposed Decision]` inside a document stays proposed.
+`[Verified Fact]` The approval entries recorded on `2026-12-20` in the `07-` documents each state that they approve no `[Proposed Decision]` inside them. The `08-testing/` folder was approved as a complete folder; its files carry conflicting approval records (see §5.4 and [architecture-review-record.md](./architecture-review-record.md) §5.2), and no entry approves a `[Proposed Decision]`. This table confirms one rule: whatever a folder's state, a `[Proposed Decision]` inside a document stays proposed.
 
 ### 5.5 What Document Approval Does and Does Not Approve
 
@@ -137,7 +137,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 
 `[Verified Fact]` Applied here: the Project Owner approved `04-architecture/` in the project review workflow, and that folder includes [architecture-decisions.md](../04-architecture/architecture-decisions.md). The approval made no ADR `Accepted`, changed no ADR status, and is not recorded in the file metadata. It does not by itself approve `ADR-006` to `ADR-010`. Each of those needs its own explicit Project Owner decision.
 
-`[Verified Fact]` **The rule runs both ways.** Folder approval does not approve a proposed ADR inside the folder, and an `Approved` marking inside a file does not establish folder approval. `08-testing/` shows the second direction: its files mark `Approved`, and the folder is not approved (§5.4, [architecture-review-record.md](./architecture-review-record.md) §5.2).
+`[Verified Fact]` **The rule runs both ways.** Folder approval does not approve a proposed ADR inside the folder, and an `Approved` marking inside a file does not by itself establish folder approval. The `08-testing/` records illustrate the second direction: the folder was approved as a complete folder, while `benchmark-design.md` and `test-evidence/README.md` still read `Draft / Pending Review` and carry conflicting approval-history records (§5.4, [architecture-review-record.md](./architecture-review-record.md) §5.2). Neither the folder approval nor the file rows settle a proposed decision.
 
 `[Verified Fact]` A proposed decision stays `Proposed` until the Project Owner explicitly approves it. No document in this folder records such an approval, and none is recorded in any other folder.
 
@@ -197,3 +197,4 @@ Governance and peers:
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Final review correction. §4 now separates the Project Owner approval of `04-architecture/` given in the project review workflow from the approval recorded in the file metadata, which still reads `Draft / Pending Review` and has no approval date. No metadata was changed, and the folder is not described as unapproved. Status-by-status summary, §5.3, and §5.5 follow that split. The `ADR-001` row keeps the module boundary and dependency-direction gap visible, requires Project Owner review, and invents no Open Question identifier. Replaces the phase label `Architecture Approval` with `Documentation and Discovery Phase` plus a review workstream row. No ADR status, identifier, Open Question, or other document changed. |
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency correction. §5.4 now records the actual state of `08-testing/`: five entries marked `Approved` with a Project Owner approval entry dated `2026-12-21`, while the proposed decisions inside them stay proposed and the source of the evidence is named. Adds §5.6, which separates the established Project Decisions `PD-08` to `PD-12`, their `ADR-001` to `ADR-005` records, the document approval of the ADR file, and the five `Proposed` ADRs that still need a decision. States that the five established decisions are not decided again. No ADR status, identifier, Open Question, or other document changed. **Superseded by the entry below:** folder approval for `08-testing/` is not established, so this row no longer states it as approved. |
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Correction of the `08-testing/` approval claim and of the ADR-level approval wording. §5.1 note still reads status from the files. §5.3 replaces "all ten ADR records need a Project Owner act" with two groups: `ADR-001` to `ADR-005` restate binding Project Decisions `PD-08` to `PD-12` that are not decided again, and `ADR-006` to `ADR-010` each need an explicit decision. §5.4 records `08-testing/` as `Approved` in metadata only, with folder approval not established. §5.5 adds that the rule runs both ways. §5.6 is unchanged. No ADR status, approval metadata, identifier, or Open Question changed. |
+| `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation. Updated §4 and §5.4–§5.5 to record the Project Owner's approval of all ten folders, all 14 `06-technical-design/` documents, and the complete `08-testing/` folder, while preserving the conflicting file metadata and approval-history records for `run-comparison-design.md`, `benchmark-design.md`, and `test-evidence/README.md`. Corrected the `07-reliability-security/` approval date to `2026-12-20`. Noted correction of the legacy `08-decisions/` path reference in `DOCUMENTATION_STANDARDS.md`. All ADR statuses, `Proposed` entries (`ADR-006`–`ADR-010`, `Q-1`–`Q-3`), identifiers, and Open Questions remain unchanged. |

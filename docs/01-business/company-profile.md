@@ -17,7 +17,7 @@ This document introduces **Northstar Commerce**, the fictional Egyptian B2C e-co
 - Detailed business operating model procedures (planned in `docs/01-business/business-context-and-operating-model.md`).
 - Detailed stakeholder job descriptions, workflows, or RACI matrices (planned in `docs/01-business/stakeholders-and-responsibilities.md`).
 - Step-by-step current-state workflows, pain points (`BP-NNN`), business goals/KPIs, or business requirements (`BR-NNN`).
-- Product feature specifications (`03-product/`), software architecture (`04-architecture/`), technical schemas (`05-technical-design/`), vendor selection, or application code.
+- Product feature specifications (`03-product/`), software architecture (`04-architecture/`), technical schemas (`06-technical-design/`), vendor selection, or application code.
 
 ## 3. Status
 
@@ -25,7 +25,7 @@ This document introduces **Northstar Commerce**, the fictional Egyptian B2C e-co
 | :--- | :--- |
 | **Document Status** | `Approved` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-16` |
+| **Last Updated** | `2026-12-22` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Approved) |
 
@@ -245,3 +245,4 @@ The following items are derived from the established baseline project decisions 
 | `2026-12-16` | `Draft` | Documentation / Coding Agent | Refined payment channel scope to establish Online Card Payments via Payment Gateway as the sole active baseline channel while marking COD and Direct Bank Transfers as deferred/future scope; classified `EGP`-only initial currency as a `Project Decision` and deferred multi-currency to `OQ-009`; removed `[Verified Fact]` labels from fictional scenario characteristics and general domain principles; removed non-baseline edges from the Systems Context diagram; and updated `OQ-008` and `OQ-009`. |
 | `2026-12-16` | `Approved` | Project Owner | Approved `docs/01-business/company-profile.md` as the baseline Company Profile for Northstar Commerce. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: replaced the stale `Planned` reference list in §7 with links to the documents that now exist, and replaced the non-existent path `assumptions-constraints-and-open-questions.md` with the existing `assumptions-and-constraints.md`, keeping `OQ-027` unresolved. No scenario content, decision, assumption, or Open Question status changed. Project Owner re-review required. |
+| `2026-12-22` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Documentation reconciliation: corrected the stale technical design folder reference in §2 from `05-technical-design/` to `06-technical-design/`. No scenario content, decision, assumption, Open Question, or approval status changed. Project Owner re-review required. |

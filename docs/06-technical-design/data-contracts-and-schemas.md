@@ -16,7 +16,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-22` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [physical-database-design.md](./physical-database-design.md) (`Approved`) |
 | **Primary Upstream Sources** | Data Architecture, Domain, Architecture, Product, and Business documents listed in §7 |
@@ -64,7 +64,7 @@ This document is `Approved`. All contract names, field groups, type choices, and
 
 `[Verified Fact]` **Terminology note.** This document says **Raw Source Record Contract**. The Canonical Data Model says **Source Record**. They name the same concept: one record actually extracted from a supplied file, preserved with its original values before validation. The physical design calls the relation `raw_source_record`. All three refer to one concept; no second entity is implied ([canonical-data-model.md](../05-data-architecture/canonical-data-model.md) §5.1).
 
-#### 3.1 Proposed Contract-to-Relation Mapping
+### 3.1 Proposed Contract-to-Relation Mapping
 
 `[Assumption]` The mapping below links each contract to the proposed physical relation that would store it. It is a design aid, not an approved schema. Relation names are proposals ([physical-database-design.md](./physical-database-design.md) §3).
 
@@ -180,3 +180,4 @@ Architecture, domain, product, and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed data contracts and schema guidance. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Added the Comparison Result contract and the `identity_definition_ref` on the run context contract, referencing `run-comparison-design.md`; narrowed the `OQ-004` effect to the identity component list. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-22` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Heading-level correction: raised §3.1 from `####` to `###` so it sits directly under `## 3`, without changing its content or any contract. No decision, ADR status, Open Question, identifier, or approval status changed; Project Owner re-review required. |

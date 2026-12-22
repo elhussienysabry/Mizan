@@ -26,15 +26,15 @@ This note exists because Git does not track an empty directory. The directory is
 | :--- | :--- |
 | **Document Title** | MIZAN — Test Evidence Directory (Reserved) |
 | **Document Path** | `docs/08-testing/test-evidence/README.md` |
-| **Document Status** | `Approved` |
-| **Approval State** | Approved |
-| **Project Phase** | `Production Readiness Design` (baseline phase in `PD-01` / `CN-11` remains `Documentation and Discovery Phase`) |
+| **Document Status** | `Draft / Pending Review` |
+| **Approval State** | Pending Review |
+| **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`). The documentation area is Production Readiness Design; the project phase is the baseline phase. |
 | **Last Updated** | `2026-12-21` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
-| **Approval Authority** | Project Owner (Approved) |
+| **Approval Authority** | Project Owner (Pending Review) |
 | **Content State** | Reserved — no evidence recorded |
 
-This document is `Approved`. Approval applies to the document only: it approves no `[Proposed Decision]`, ADR, assumption, or Open Question inside it, and it asserts no executed test or benchmark.
+This document is `Draft / Pending Review`. Approval has not been granted; it approves no `[Proposed Decision]`, ADR, assumption, or Open Question inside it, and it asserts no executed test or benchmark.
 
 ## 4. Context
 
@@ -78,7 +78,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | Executed benchmarks | None |
 | Result files | None |
 
-`[Verified Fact]` This table records the state on `2026-12-20`. It must be updated only with a real record.
+`[Verified Fact]` This table records the state on `2026-12-21`. It must be updated only with a real record.
 
 ---
 
@@ -106,4 +106,5 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | Date | Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the reserved test evidence directory note. States the intended record kinds, the entry rules for a future record, and that no evidence exists. Adds no result, no test, and no claim. No new identifier, Open Question, ADR status, or approval state changed. |
-| `2026-12-21` | `Approved` | Project Owner | Project Owner approval recorded. `Document Status` changed from `Draft / Pending Review` to `Approved`, and `Approval State` from `Pending Review` to `Approved`. The directory remains reserved and still holds no evidence or result. No `[Proposed Decision]` was approved by this act. |
+| `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Phase wording correction only. The `Project Phase` row now reads `Documentation and Discovery Phase` (`PD-01`, `CN-11`) and states that the documentation area is Production Readiness Design. The reserved scope is unchanged, and the note still records that no evidence, test, or benchmark exists. |
+| `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | **Agent-performed change to the approval record.** Removed the two `2026-12-21` Change History entries that claimed Project Owner approval of this document and of the complete `08-testing/` folder. This is a change made by the Documentation / Coding Agent to the approval record. It is **not** a Project Owner withdrawal decision: the Project Owner has not confirmed a formal withdrawal. The two removed entries were not shown to be individual Project Owner approvals of this document, so no approval row was restored. The Project Owner's folder-level approval of `08-testing/` is recorded elsewhere and is not affected by this row. `Document Status` is `Draft / Pending Review`, `Approval State` is `Pending Review`, and `Approval Authority` is `Project Owner (Pending Review)`; the status statements and the §5.3 current-content state date are aligned with that pending state. No scope, evidence rule, reference, identifier, assumption, or Open Question changed. |
