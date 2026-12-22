@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 PYTHON        ?= python3
 
-.PHONY: help install lint format test up down logs psql clean
+.PHONY: help install lint format test up down logs psql migrate revision clean
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -31,6 +31,12 @@ logs:  ## Show PostgreSQL logs
 
 psql:  ## Open a psql shell in the PostgreSQL container
 	docker compose exec postgres psql -U mizan -d mizan
+
+migrate:  ## Apply the Alembic migrations
+	python -m alembic upgrade head
+
+revision:  ## Create a new Alembic revision: make revision m="message"
+	python -m alembic revision --autogenerate -m "$(m)"
 
 clean:  ## Remove local caches
 	rm -rf .pytest_cache .ruff_cache .hypothesis htmlcov .coverage

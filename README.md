@@ -70,6 +70,37 @@ Useful commands: `make help`, `make down`, `make logs`, and `make psql`.
 The application container is optional and does not start by default. Use
 `docker compose --profile app up` only when you need it.
 
+## Database foundation
+
+PostgreSQL runs in Docker, SQLAlchemy 2.x talks to it through the Psycopg 3 driver, and
+Alembic manages the schema version. Only the Alembic version table exists. No MIZAN business
+table is created, because the physical table design is still a proposal and `ADR-006` is
+**Proposed**.
+
+| Layer | File |
+| :--- | :--- |
+| Settings | `src/mizan/infrastructure/database/settings.py` |
+| Engine and session factory | `src/mizan/infrastructure/database/engine.py` |
+| Declarative base | `src/mizan/infrastructure/database/base.py` |
+| Health check | `src/mizan/infrastructure/database/health.py` |
+| Migrations | `src/mizan/infrastructure/database/migrations/` and `alembic.ini` |
+
+Database commands:
+
+```bash
+docker compose up -d postgres      # start PostgreSQL
+python -m alembic current          # show the applied revision
+python -m alembic upgrade head     # apply pending migrations
+pytest -m integration              # run database integration tests
+```
+
+Settings come from environment variables. The code reads `.env` at the repository root when it
+exists, and the real environment wins. The local development password is a placeholder for this
+machine only. Never commit a real credential and never use the local values in production.
+
+Integration tests use a separate database named `<POSTGRES_DB>_test` on the same server. They
+create it when it is missing. They never point at the developer database.
+
 ## Documentation
 
 The approved documentation is the source of truth and stays unchanged:
