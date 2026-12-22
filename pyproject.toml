@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mizan"
+version = "0.1.0"
+description = "MIZAN — Financial Reconciliation & Investigation Engine for the Northstar Commerce scenario"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "Elhussieny Sabry", email = "elhussienysabry@gmail.com" }]
+keywords = ["reconciliation", "finance", "data-engineering"]
+
+# Runtime dependencies follow the intended stack recorded in `PD-13`.
+# Persistence libraries are not listed: the detailed persistence design is still
+# a Proposed ADR (`ADR-006`), and no database code exists yet.
+dependencies = [
+    "polars>=1.0",
+    "fastapi>=0.110",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "hypothesis>=6.100",
+    "ruff>=0.7",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["mizan*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+pythonpath = ["src"]
+markers = [
+    "unit: fast tests with no external dependency",
+    "integration: tests that need PostgreSQL or another external dependency",
+    "functional: tests that exercise a full use case end to end",
+    "property: property-based tests generated with Hypothesis",
+]
