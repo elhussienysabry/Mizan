@@ -1,5 +1,11 @@
 # MIZAN — Financial Reconciliation & Investigation Engine
 
+> **Design study — architecture and documentation only.** No reconciliation engine, business
+> database table, API endpoint, CLI command, synthetic dataset, or executed verification evidence
+> is implemented yet. The Northstar Commerce scenario below is fictional and illustrative.
+>
+> **Portfolio overview:** [elhussieny.site/projects/mizan](https://elhussieny.site/projects/mizan)
+
 MIZAN is a financial reconciliation and investigation engine. It reads synthetic source
 exports for a fictional Egyptian e-commerce company, **Northstar Commerce**, and traces one
 workflow:
