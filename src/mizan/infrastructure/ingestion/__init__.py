@@ -1,0 +1,106 @@
+"""Read-only ingestion and technical validation for MIZAN source CSVs.
+
+The package discovers supplied files, preserves original file bytes in memory,
+extracts CSV rows without rewriting them, validates structural and field-level
+rules, and reports technical outcomes. It is independent of the synthetic
+generator and performs no persistence or reconciliation.
+"""
+
+from mizan.infrastructure.ingestion import codes
+from mizan.infrastructure.ingestion.csv_reader import read_source_csv
+from mizan.infrastructure.ingestion.discovery import discover_source_files
+from mizan.infrastructure.ingestion.models import (
+    UNAVAILABLE_VALUE,
+    CsvReadResult,
+    CsvRow,
+    DiscoveredFile,
+    DiscoveryResult,
+    FileResult,
+    FileStatus,
+    IngestionIssue,
+    IngestionObservation,
+    IngestionReport,
+    IngestionSummary,
+    ProcessingStage,
+    RawRecord,
+    RecordResult,
+    RecordStatus,
+    UnavailableValue,
+)
+from mizan.infrastructure.ingestion.schemas import (
+    BANK_TRANSACTIONS,
+    BANK_TRANSACTIONS_FILE,
+    CURRENCY,
+    GATEWAY_SETTLEMENT_LINES,
+    GATEWAY_SETTLEMENT_LINES_FILE,
+    GATEWAY_SETTLEMENTS,
+    GATEWAY_SETTLEMENTS_FILE,
+    INGESTION_SCHEMA_VERSION,
+    ORDERS,
+    ORDERS_FILE,
+    PAYMENTS,
+    PAYMENTS_FILE,
+    REQUIRED_SOURCE_FILES,
+    SCHEMA_BY_FILE,
+    SOURCE_SCHEMAS,
+    UNAVAILABLE_MARKER,
+    FieldKind,
+    FieldSpec,
+    FileSchema,
+    SourceCategory,
+)
+from mizan.infrastructure.ingestion.service import REPORT_LIMITATIONS, ingest_directory
+from mizan.infrastructure.ingestion.validation import (
+    RecordValidation,
+    parse_field_value,
+    validate_header,
+    validate_record,
+)
+
+__all__ = [
+    "BANK_TRANSACTIONS",
+    "BANK_TRANSACTIONS_FILE",
+    "CURRENCY",
+    "GATEWAY_SETTLEMENTS",
+    "GATEWAY_SETTLEMENTS_FILE",
+    "GATEWAY_SETTLEMENT_LINES",
+    "GATEWAY_SETTLEMENT_LINES_FILE",
+    "INGESTION_SCHEMA_VERSION",
+    "ORDERS",
+    "ORDERS_FILE",
+    "PAYMENTS",
+    "PAYMENTS_FILE",
+    "REPORT_LIMITATIONS",
+    "REQUIRED_SOURCE_FILES",
+    "SCHEMA_BY_FILE",
+    "SOURCE_SCHEMAS",
+    "UNAVAILABLE_MARKER",
+    "UNAVAILABLE_VALUE",
+    "CsvReadResult",
+    "CsvRow",
+    "DiscoveredFile",
+    "DiscoveryResult",
+    "FieldKind",
+    "FieldSpec",
+    "FileResult",
+    "FileSchema",
+    "FileStatus",
+    "IngestionIssue",
+    "IngestionObservation",
+    "IngestionReport",
+    "IngestionSummary",
+    "ProcessingStage",
+    "RawRecord",
+    "RecordResult",
+    "RecordStatus",
+    "RecordValidation",
+    "SourceCategory",
+    "UnavailableValue",
+    "codes",
+    "discover_source_files",
+    "ingest_directory",
+    "parse_field_value",
+    "read_source_csv",
+    "validate_header",
+    "validate_record",
+]
