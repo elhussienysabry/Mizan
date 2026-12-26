@@ -1,8 +1,6 @@
-"""Database foundation: settings, engine, session factory, base, and health check.
+"""Database foundation, approved ingestion persistence models, and repositories."""
 
-No business table or repository is defined yet.
-"""
-
+from mizan.infrastructure.database import models
 from mizan.infrastructure.database.base import Base
 from mizan.infrastructure.database.engine import (
     build_session_factory,
@@ -24,5 +22,6 @@ __all__ = [
     "create_engine_from_settings",
     "get_engine",
     "get_session_factory",
+    "models",
     "session_scope",
 ]

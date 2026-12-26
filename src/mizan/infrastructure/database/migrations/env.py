@@ -12,6 +12,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+from mizan.infrastructure.database import models as _models  # noqa: F401
 from mizan.infrastructure.database.base import Base
 from mizan.infrastructure.database.settings import DatabaseSettings
 

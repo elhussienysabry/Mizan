@@ -1,8 +1,7 @@
 """Declarative base for MIZAN database models.
 
-Only the base exists at this stage. No table is declared, because the physical
-table design in `docs/06-technical-design/physical-database-design.md` is still
-proposed and no business entity is approved for implementation.
+The approved ingestion persistence models share this metadata and naming
+convention so Alembic revisions remain stable and readable.
 """
 
 from __future__ import annotations

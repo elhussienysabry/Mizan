@@ -25,6 +25,16 @@ pytestmark = pytest.mark.integration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 BASELINE_REVISION = "20261222_0001"
+HEAD_REVISION = "20261226_0002"
+EXPECTED_TABLES = {
+    "input_snapshot",
+    "source_file",
+    "raw_source_record",
+    "rule_configuration_version",
+    "processing_run",
+    "validation_result",
+    "technical_condition",
+}
 
 
 def test_postgres_is_reachable(prepared_database: DatabaseSettings) -> None:
@@ -92,18 +102,19 @@ def test_health_check_reports_unhealthy_for_unreachable_database(
 
 
 def test_alembic_loads_expected_metadata(engine, prepared_database: DatabaseSettings) -> None:
-    """Alembic reads the project metadata and applies the empty baseline."""
+    """Alembic reads the approved metadata and applies the ordered revisions."""
     config = Config(str(ALEMBIC_INI))
     config.attributes["database_url"] = prepared_database.sqlalchemy_url()
 
     script = ScriptDirectory.from_config(config)
     assert Path(script.env_py_location).is_file()
-    assert script.get_current_head() == BASELINE_REVISION
+    assert script.get_current_head() == HEAD_REVISION
+    assert script.get_revision(HEAD_REVISION).down_revision == BASELINE_REVISION
 
     command.upgrade(config, "head")
 
     with engine.connect() as connection:
         applied = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
 
-    assert applied == BASELINE_REVISION
-    assert Base.metadata.tables == {}
+    assert applied == HEAD_REVISION
+    assert set(Base.metadata.tables) == EXPECTED_TABLES
