@@ -300,6 +300,19 @@ def _to_run_record(row: ProcessingRun) -> ProcessingRunRecord:
     )
 
 
+def _to_rule_configuration_version_record(
+    row: RuleConfigurationVersion,
+) -> RuleConfigurationVersionRecord:
+    return RuleConfigurationVersionRecord(
+        rule_version_id=row.rule_version_id,
+        version_label=row.version_label,
+        configuration_format_version=row.configuration_format_version,
+        definition_payload=copy.deepcopy(row.definition_payload),
+        provisional_label=row.provisional_label,
+        declared_at=row.declared_at,
+    )
+
+
 def _build_condition(
     *,
     condition_id: uuid.UUID,
@@ -702,16 +715,20 @@ class IngestionRepository:
         """Read one immutable configuration version."""
         with self._session_factory() as session:
             row = session.get(RuleConfigurationVersion, rule_version_id)
-            if row is None:
-                return None
-            return RuleConfigurationVersionRecord(
-                rule_version_id=row.rule_version_id,
-                version_label=row.version_label,
-                configuration_format_version=row.configuration_format_version,
-                definition_payload=copy.deepcopy(row.definition_payload),
-                provisional_label=row.provisional_label,
-                declared_at=row.declared_at,
+            return _to_rule_configuration_version_record(row) if row is not None else None
+
+    def get_rule_configuration_version_by_label(
+        self,
+        version_label: str,
+    ) -> RuleConfigurationVersionRecord | None:
+        """Read one immutable configuration version by its unique label."""
+        with self._session_factory() as session:
+            row = session.scalar(
+                select(RuleConfigurationVersion).where(
+                    RuleConfigurationVersion.version_label == version_label
+                )
             )
+            return _to_rule_configuration_version_record(row) if row is not None else None
 
     def get_run(self, run_id: uuid.UUID) -> ProcessingRunRecord | None:
         """Read one processing run and its lifecycle state."""

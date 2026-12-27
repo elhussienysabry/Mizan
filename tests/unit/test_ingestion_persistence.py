@@ -191,6 +191,7 @@ def test_repository_public_surface_has_no_evidence_update_or_delete_operations()
     assert public_methods == {
         "finalize_run",
         "get_rule_configuration_version",
+        "get_rule_configuration_version_by_label",
         "get_run",
         "get_snapshot",
         "get_source_file",
