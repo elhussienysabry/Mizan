@@ -25,6 +25,9 @@ dependencies = [
     "alembic>=1.13",
 ]
 
+[project.scripts]
+mizan = "mizan.interfaces.cli.main:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
