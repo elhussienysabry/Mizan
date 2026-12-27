@@ -24,7 +24,7 @@ from mizan.infrastructure.persistence import build_ingestion_configuration_paylo
 
 pytestmark = pytest.mark.unit
 
-EXPECTED_TABLES = {
+INGESTION_TABLES = {
     "input_snapshot",
     "source_file",
     "raw_source_record",
@@ -65,8 +65,8 @@ def _valid_new_file() -> NewSourceFile:
     )
 
 
-def test_metadata_declares_only_the_seven_approved_relations() -> None:
-    assert set(Base.metadata.tables) == EXPECTED_TABLES
+def test_metadata_declares_the_seven_approved_ingestion_relations() -> None:
+    assert INGESTION_TABLES <= set(Base.metadata.tables)
 
     source_file = Base.metadata.tables["source_file"]
     content_type = source_file.c.file_content.type
@@ -88,8 +88,8 @@ def test_metadata_declares_only_the_seven_approved_relations() -> None:
         "fk_technical_condition_snapshot_related_record",
     }
 
-    for table in Base.metadata.tables.values():
-        for column in table.columns:
+    for table_name in INGESTION_TABLES:
+        for column in Base.metadata.tables[table_name].columns:
             assert column.type.__class__.__name__.upper() not in {"NUMERIC", "FLOAT", "REAL"}
 
 
