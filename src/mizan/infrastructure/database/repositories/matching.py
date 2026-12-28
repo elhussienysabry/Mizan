@@ -1,0 +1,644 @@
+"""Insert-only persistence for declared matching structure.
+
+This module stores declared structural facts: one matching run, comparison units
+and their members, boundary outcomes, match groups, candidate sets, and evidence
+packets with their shared reference targets. It applies no matching rule, no
+candidate generation, no ranking, no tolerance, and no eligibility rule, and it
+never writes to a source or canonical record.
+
+Database constraints enforce the same-run, one-only, and target-integrity rules
+that plain columns can express. The rules that need more than one table are
+enforced here, inside one transaction, before any row is written:
+
+* a unit has at least one member and every member sits on a boundary-compatible
+  side of the unit;
+* the declared composition agrees with the real member counts;
+* an outcome exists only for an eligible unit, with one boundary per unit;
+* a match group exists only for `Confirmed Match`, a candidate set only for
+  `Ambiguous Candidate`, they never share an outcome, and their members belong to
+  the evaluated unit;
+* an evidence packet belongs to exactly one outcome, and each reference resolves
+  to exactly one existing target inside the run context.
+
+No update or delete operation is exposed for any structure here.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from mizan.domain.matching.contracts import (
+    BoundaryDisposition,
+    BoundaryEvaluation,
+    ComparisonUnit,
+    EvidencePacket,
+    EvidenceReference,
+    EvidenceTargetKind,
+    MemberSide,
+    ReconciliationBoundary,
+    RelationshipComposition,
+    UnitEligibility,
+)
+from mizan.infrastructure.database.engine import session_scope
+from mizan.infrastructure.database.models.canonical import (
+    CanonicalizationRun,
+    CanonicalRecord,
+)
+from mizan.infrastructure.database.models.ingestion import (
+    ProcessingRun,
+    RawSourceRecord,
+    SourceFile,
+    ValidationResult,
+)
+from mizan.infrastructure.database.models.matching import (
+    BoundaryOutcome,
+    CandidateSet,
+    CandidateSetMember,
+    ComparisonUnitMember,
+    EvidenceMarker,
+    MatchGroup,
+    MatchGroupMember,
+    MatchingRun,
+    ReferenceTarget,
+)
+from mizan.infrastructure.database.models.matching import ComparisonUnit as ComparisonUnitModel
+from mizan.infrastructure.database.models.matching import EvidencePacket as EvidencePacketModel
+from mizan.infrastructure.database.models.matching import (
+    EvidenceReference as EvidenceReferenceModel,
+)
+
+
+class MatchingPersistenceError(RuntimeError):
+    """Base error for matching persistence operations."""
+
+
+class MatchingIntegrityError(MatchingPersistenceError):
+    """Raised when declared matching structure violates a persistence invariant."""
+
+
+class MatchingRunStateError(MatchingPersistenceError):
+    """Raised when a matching run is missing or is no longer writable."""
+
+
+@dataclass(frozen=True)
+class NewMatchingRun:
+    """One matching execution to register against a canonical context."""
+
+    matching_run_id: uuid.UUID
+    snapshot_id: uuid.UUID
+    ingestion_run_id: uuid.UUID
+    canonicalization_run_id: uuid.UUID
+    rule_version_id: uuid.UUID
+    boundaries: tuple[ReconciliationBoundary, ...]
+    started_at: datetime
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise MatchingIntegrityError(message)
+
+
+def _get_run(session: Session, matching_run_id: uuid.UUID) -> MatchingRun:
+    run = session.get(MatchingRun, matching_run_id)
+    if run is None:
+        raise MatchingRunStateError(f"matching run not found: {matching_run_id}")
+    return run
+
+
+def _require_writable(run: MatchingRun) -> None:
+    if run.run_status != "RUNNING" or run.finalized_at is not None:
+        raise MatchingRunStateError(
+            f"matching run {run.matching_run_id} is not RUNNING and accepts no new results"
+        )
+
+
+def _as_side(side: object) -> MemberSide:
+    """Return the declared member side, or reject a value that is not one."""
+    _require(isinstance(side, MemberSide), f"unknown comparison unit member side: {side!r}")
+    return side  # type: ignore[return-value]
+
+
+def _load_canonical_records(
+    session: Session,
+    canonical_record_ids: tuple[uuid.UUID, ...],
+) -> dict[uuid.UUID, CanonicalRecord]:
+    records = session.scalars(
+        select(CanonicalRecord).where(CanonicalRecord.canonical_record_id.in_(canonical_record_ids))
+    ).all()
+    return {record.canonical_record_id: record for record in records}
+
+
+def _check_member_sides(
+    *,
+    boundary: ReconciliationBoundary,
+    members: tuple[tuple[uuid.UUID, str, MemberSide], ...],
+    canonicalization_run_id: uuid.UUID,
+    records: dict[uuid.UUID, CanonicalRecord],
+) -> None:
+    """Reject a missing record, a foreign-run record, or a wrong-side member."""
+    for canonical_record_id, declared_type, declared_side in members:
+        side = _as_side(declared_side)
+        record = records.get(canonical_record_id)
+        _require(record is not None, f"canonical record not found: {canonical_record_id}")
+        assert record is not None  # narrowed by the check above
+        _require(
+            record.canonicalization_run_id == canonicalization_run_id,
+            f"canonical record {canonical_record_id} does not belong to the matching "
+            "run's canonicalization context",
+        )
+        _require(
+            record.canonical_record_type == declared_type,
+            f"canonical record {canonical_record_id} has type "
+            f"{record.canonical_record_type!r}, not {declared_type!r}",
+        )
+        allowed = (
+            boundary.first_stage_record_types
+            if side is MemberSide.FIRST_STAGE
+            else boundary.second_stage_record_types
+        )
+        _require(
+            record.canonical_record_type in allowed,
+            f"canonical record type {record.canonical_record_type!r} does not belong to the "
+            f"{side.value} side of {boundary.label}",
+        )
+
+
+def _check_composition_counts(
+    *,
+    boundary: ReconciliationBoundary,
+    composition: RelationshipComposition,
+    members: tuple[tuple[uuid.UUID, str, MemberSide], ...],
+) -> None:
+    """Reject a composition that disagrees with the real member counts per side."""
+    record_ids = [member[0] for member in members]
+    _require(len(record_ids) > 0, "a comparison unit requires at least one member")
+    _require(
+        len(record_ids) == len(set(record_ids)),
+        "a comparison unit must not repeat a canonical record",
+    )
+    sides = [_as_side(member[2]) for member in members]
+    first_stage = sum(1 for side in sides if side is MemberSide.FIRST_STAGE)
+    second_stage = len(sides) - first_stage
+    _require(
+        first_stage > 0 and second_stage > 0,
+        f"a comparison unit requires at least one member on each side of {boundary.label}",
+    )
+    if composition is RelationshipComposition.ONE_TO_ONE:
+        _require(
+            first_stage == 1 and second_stage == 1,
+            "a 1:1 comparison unit requires exactly one member on each side",
+        )
+    elif composition is RelationshipComposition.ONE_TO_MANY:
+        _require(
+            first_stage == 1 and second_stage >= 2,
+            "a 1:N comparison unit requires one first-stage member and at least two "
+            "second-stage members",
+        )
+    else:
+        _require(
+            second_stage == 1 and first_stage >= 2,
+            "an N:1 comparison unit requires one second-stage member and at least two "
+            "first-stage members",
+        )
+
+
+def _check_timezone(value: datetime, field_name: str) -> None:
+    _require(value.tzinfo is not None, f"{field_name} must carry a time zone")
+
+
+def _owns_outcome(session: Session, model: type[object], boundary_outcome_id: uuid.UUID) -> bool:
+    """Return True when the composition table already owns the given outcome."""
+    rows = session.scalars(
+        select(model).where(  # type: ignore[arg-type]
+            model.boundary_outcome_id == boundary_outcome_id  # type: ignore[attr-defined]
+        )
+    ).all()
+    return bool(rows)
+
+
+class MatchingRepository:
+    """Persist declared matching structure atomically. Insert and read only."""
+
+    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+        self._session_factory = session_factory
+
+    def register_run(self, run: NewMatchingRun) -> None:
+        """Register one matching run bound to a canonical context and rule version."""
+        _check_timezone(run.started_at, "started_at")
+        _require(len(run.boundaries) > 0, "a matching run requires at least one boundary")
+        _require(
+            len(run.boundaries) == len(set(run.boundaries)),
+            "a matching run must not declare the same boundary twice",
+        )
+
+        with session_scope(self._session_factory) as session:
+            canonicalization_run = session.get(CanonicalizationRun, run.canonicalization_run_id)
+            if canonicalization_run is None:
+                raise MatchingRunStateError(
+                    f"canonicalization run not found: {run.canonicalization_run_id}"
+                )
+            if canonicalization_run.ingestion_run_id != run.ingestion_run_id:
+                raise MatchingIntegrityError(
+                    "the canonicalization run does not belong to the declared ingestion run"
+                )
+            if canonicalization_run.run_status == "RUNNING":
+                raise MatchingRunStateError(
+                    f"canonicalization run {canonicalization_run.canonicalization_run_id} "
+                    "is still RUNNING and holds no settled canonical context"
+                )
+
+            ingestion_run = session.get(ProcessingRun, run.ingestion_run_id)
+            if ingestion_run is None:
+                raise MatchingRunStateError(f"ingestion run not found: {run.ingestion_run_id}")
+            if ingestion_run.snapshot_id != run.snapshot_id:
+                raise MatchingIntegrityError(
+                    "the ingestion run does not belong to the declared snapshot"
+                )
+
+            session.add(
+                MatchingRun(
+                    matching_run_id=run.matching_run_id,
+                    snapshot_id=run.snapshot_id,
+                    ingestion_run_id=run.ingestion_run_id,
+                    canonicalization_run_id=run.canonicalization_run_id,
+                    rule_version_id=run.rule_version_id,
+                    declared_boundaries=[boundary.value for boundary in run.boundaries],
+                    run_status="RUNNING",
+                    started_at=run.started_at,
+                    finalized_at=None,
+                )
+            )
+            session.flush()
+
+    def create_comparison_unit(self, unit: ComparisonUnit, *, recorded_at: datetime) -> None:
+        """Insert one comparison unit with its members in one transaction."""
+        _check_timezone(recorded_at, "recorded_at")
+        members = tuple(
+            (member.canonical_record_id, member.canonical_record_type, member.side)
+            for member in unit.members
+        )
+        _check_composition_counts(
+            boundary=unit.boundary,
+            composition=unit.composition,
+            members=members,
+        )
+
+        with session_scope(self._session_factory) as session:
+            run = _get_run(session, unit.run_id)
+            _require_writable(run)
+            _require(
+                unit.boundary.value in run.declared_boundaries,
+                f"the boundary {unit.boundary.label} is not declared for this matching run",
+            )
+
+            records = _load_canonical_records(session, tuple(member[0] for member in members))
+            _check_member_sides(
+                boundary=unit.boundary,
+                members=members,
+                canonicalization_run_id=run.canonicalization_run_id,
+                records=records,
+            )
+
+            session.add(
+                ComparisonUnitModel(
+                    comparison_unit_id=unit.comparison_unit_id,
+                    matching_run_id=run.matching_run_id,
+                    boundary=unit.boundary.value,
+                    composition=unit.composition.value,
+                    eligibility_state=unit.eligibility.value,
+                    eligibility_basis=unit.eligibility_basis,
+                    recorded_at=recorded_at,
+                )
+            )
+            session.flush()
+            session.add_all(
+                [
+                    ComparisonUnitMember(
+                        matching_run_id=run.matching_run_id,
+                        canonicalization_run_id=run.canonicalization_run_id,
+                        comparison_unit_id=unit.comparison_unit_id,
+                        canonical_record_id=canonical_record_id,
+                    )
+                    for canonical_record_id, _, _ in members
+                ]
+            )
+            session.flush()
+
+    def record_boundary_evaluation(
+        self,
+        evaluation: BoundaryEvaluation,
+        *,
+        recorded_at: datetime,
+    ) -> None:
+        """Insert one outcome and the composition its disposition allows."""
+        _check_timezone(recorded_at, "recorded_at")
+        unit = evaluation.unit
+        outcome = evaluation.outcome
+
+        _require(
+            evaluation.match_group is None or evaluation.candidate_set is None,
+            "a match group and a candidate set cannot both own the same outcome",
+        )
+
+        with session_scope(self._session_factory) as session:
+            run = _get_run(session, unit.run_id)
+            _require_writable(run)
+
+            stored_unit = session.get(ComparisonUnitModel, unit.comparison_unit_id)
+            if stored_unit is None:
+                raise MatchingIntegrityError(
+                    f"comparison unit not found: {unit.comparison_unit_id}"
+                )
+            _require(
+                stored_unit.matching_run_id == run.matching_run_id,
+                "the comparison unit belongs to another matching run",
+            )
+            _require(
+                stored_unit.boundary == outcome.boundary.value,
+                "the outcome boundary must match the stored comparison unit boundary",
+            )
+            _require(
+                stored_unit.eligibility_state == UnitEligibility.ELIGIBLE.value,
+                "a boundary outcome is recorded only for an eligible comparison unit",
+            )
+
+            existing_outcome = session.scalars(
+                select(BoundaryOutcome).where(
+                    BoundaryOutcome.matching_run_id == run.matching_run_id,
+                    BoundaryOutcome.comparison_unit_id == unit.comparison_unit_id,
+                )
+            ).all()
+            _require(
+                not existing_outcome,
+                f"comparison unit {unit.comparison_unit_id} already holds a boundary outcome",
+            )
+
+            unit_member_ids = set(
+                session.scalars(
+                    select(ComparisonUnitMember.canonical_record_id).where(
+                        ComparisonUnitMember.comparison_unit_id == unit.comparison_unit_id
+                    )
+                ).all()
+            )
+            _require(bool(unit_member_ids), "a stored comparison unit requires members")
+
+            _require(
+                not _owns_outcome(session, MatchGroup, outcome.boundary_outcome_id)
+                and not _owns_outcome(session, CandidateSet, outcome.boundary_outcome_id),
+                "a match group and a candidate set cannot both own the same outcome",
+            )
+
+            session.add(
+                BoundaryOutcome(
+                    boundary_outcome_id=outcome.boundary_outcome_id,
+                    matching_run_id=run.matching_run_id,
+                    comparison_unit_id=unit.comparison_unit_id,
+                    boundary=outcome.boundary.value,
+                    disposition=outcome.disposition.value,
+                    reason_code=outcome.reason_code,
+                    unresolved_marker=outcome.unresolved_marker,
+                    recorded_at=recorded_at,
+                )
+            )
+            session.flush()
+
+            if outcome.disposition is BoundaryDisposition.CONFIRMED_MATCH:
+                self._insert_owner(
+                    session,
+                    run=run,
+                    outcome_id=outcome.boundary_outcome_id,
+                    owner_id=evaluation.match_group.match_group_id,  # type: ignore[union-attr]
+                    member_record_ids=evaluation.match_group.member_record_ids,  # type: ignore[union-attr]
+                    unit_member_ids=unit_member_ids,
+                    is_match_group=True,
+                )
+            elif outcome.disposition is BoundaryDisposition.AMBIGUOUS_CANDIDATE:
+                self._insert_owner(
+                    session,
+                    run=run,
+                    outcome_id=outcome.boundary_outcome_id,
+                    owner_id=evaluation.candidate_set.candidate_set_id,  # type: ignore[union-attr]
+                    member_record_ids=evaluation.candidate_set.member_record_ids,  # type: ignore[union-attr]
+                    unit_member_ids=unit_member_ids,
+                    is_match_group=False,
+                )
+
+    @staticmethod
+    def _insert_owner(
+        session: Session,
+        *,
+        run: MatchingRun,
+        outcome_id: uuid.UUID,
+        owner_id: uuid.UUID,
+        member_record_ids: tuple[uuid.UUID, ...],
+        unit_member_ids: set[uuid.UUID],
+        is_match_group: bool,
+    ) -> None:
+        _require(
+            len(member_record_ids) > 0,
+            "a match group or candidate set requires at least one member",
+        )
+        _require(
+            set(member_record_ids) <= unit_member_ids,
+            "every match group or candidate set member must belong to the evaluated unit",
+        )
+
+        if is_match_group:
+            session.add(
+                MatchGroup(
+                    match_group_id=owner_id,
+                    matching_run_id=run.matching_run_id,
+                    boundary_outcome_id=outcome_id,
+                )
+            )
+            session.flush()
+            session.add_all(
+                [
+                    MatchGroupMember(
+                        matching_run_id=run.matching_run_id,
+                        canonicalization_run_id=run.canonicalization_run_id,
+                        match_group_id=owner_id,
+                        canonical_record_id=canonical_record_id,
+                    )
+                    for canonical_record_id in member_record_ids
+                ]
+            )
+        else:
+            session.add(
+                CandidateSet(
+                    candidate_set_id=owner_id,
+                    matching_run_id=run.matching_run_id,
+                    boundary_outcome_id=outcome_id,
+                )
+            )
+            session.flush()
+            session.add_all(
+                [
+                    CandidateSetMember(
+                        matching_run_id=run.matching_run_id,
+                        canonicalization_run_id=run.canonicalization_run_id,
+                        candidate_set_id=owner_id,
+                        canonical_record_id=canonical_record_id,
+                    )
+                    for canonical_record_id in member_record_ids
+                ]
+            )
+        session.flush()
+
+    def record_evidence_packet(self, packet: EvidencePacket) -> None:
+        """Insert one evidence packet with its references, targets, and markers."""
+        _check_timezone(packet.assembled_at, "assembled_at")
+
+        with session_scope(self._session_factory) as session:
+            run = _get_run(session, packet.run_id)
+            _require_writable(run)
+
+            outcome = session.get(BoundaryOutcome, packet.boundary_outcome_id)
+            if outcome is None:
+                raise MatchingIntegrityError(
+                    f"boundary outcome not found: {packet.boundary_outcome_id}"
+                )
+            _require(
+                outcome.matching_run_id == run.matching_run_id,
+                "the boundary outcome belongs to another matching run",
+            )
+
+            existing_packet = session.scalars(
+                select(EvidencePacketModel).where(
+                    EvidencePacketModel.matching_run_id == run.matching_run_id,
+                    EvidencePacketModel.boundary_outcome_id == packet.boundary_outcome_id,
+                )
+            ).all()
+            _require(
+                not existing_packet,
+                f"boundary outcome {packet.boundary_outcome_id} already holds an evidence packet",
+            )
+
+            session.add(
+                EvidencePacketModel(
+                    evidence_packet_id=packet.evidence_packet_id,
+                    matching_run_id=run.matching_run_id,
+                    boundary_outcome_id=packet.boundary_outcome_id,
+                    assembled_at=packet.assembled_at,
+                )
+            )
+            session.flush()
+
+            reference_ids = tuple(uuid.uuid4() for _ in range(len(packet.references)))
+            for reference, reference_id in zip(packet.references, reference_ids, strict=True):
+                target_id = uuid.uuid4()
+                session.add(
+                    self._build_target(session, run=run, reference=reference, target_id=target_id)
+                )
+                session.flush()
+                session.add(
+                    EvidenceReferenceModel(
+                        evidence_reference_id=reference_id,
+                        matching_run_id=run.matching_run_id,
+                        evidence_packet_id=packet.evidence_packet_id,
+                        target_id=target_id,
+                        cited_location=reference.cited_location,
+                        cited_value_context=reference.cited_value_context,
+                    )
+                )
+                session.flush()
+
+            for marker in packet.markers:
+                related_reference_id = (
+                    None
+                    if marker.related_reference_index is None
+                    else reference_ids[marker.related_reference_index]
+                )
+                session.add(
+                    EvidenceMarker(
+                        evidence_marker_id=uuid.uuid4(),
+                        matching_run_id=run.matching_run_id,
+                        evidence_packet_id=packet.evidence_packet_id,
+                        marker_kind=marker.marker_kind.value,
+                        marker_context=marker.marker_context,
+                        related_reference_id=related_reference_id,
+                    )
+                )
+            session.flush()
+
+    @staticmethod
+    def _build_target(
+        session: Session,
+        *,
+        run: MatchingRun,
+        reference: EvidenceReference,
+        target_id: uuid.UUID,
+    ) -> ReferenceTarget:
+        """Resolve one reference to one existing target inside the run context."""
+        kind = reference.target_kind
+        target_value = reference.target_id
+        target = ReferenceTarget(target_id=target_id, target_kind=kind.value)
+
+        if kind is EvidenceTargetKind.SOURCE_FILE:
+            source_file = session.get(SourceFile, target_value)
+            _require(source_file is not None, f"source file not found: {target_value}")
+            assert source_file is not None
+            _require(
+                source_file.snapshot_id == run.snapshot_id,
+                "an evidence source file must belong to the matching run snapshot",
+            )
+            target.source_file_id = target_value
+        elif kind is EvidenceTargetKind.RAW_SOURCE_RECORD:
+            raw_record = session.get(RawSourceRecord, target_value)
+            _require(raw_record is not None, f"raw source record not found: {target_value}")
+            assert raw_record is not None
+            _require(
+                raw_record.snapshot_id == run.snapshot_id,
+                "an evidence raw record must belong to the matching run snapshot",
+            )
+            target.raw_source_record_id = target_value
+        elif kind is EvidenceTargetKind.VALIDATION_RESULT:
+            validation = session.get(ValidationResult, target_value)
+            _require(validation is not None, f"validation result not found: {target_value}")
+            assert validation is not None
+            _require(
+                validation.run_id == run.ingestion_run_id,
+                "an evidence validation result must belong to the matching run's ingestion run",
+            )
+            target.validation_result_id = target_value
+        elif kind is EvidenceTargetKind.CANONICAL_RECORD:
+            record = session.get(CanonicalRecord, target_value)
+            _require(record is not None, f"canonical record not found: {target_value}")
+            assert record is not None
+            _require(
+                record.canonicalization_run_id == run.canonicalization_run_id,
+                "an evidence canonical record must belong to the matching run's "
+                "canonicalization context",
+            )
+            target.canonical_record_id = target_value
+        elif kind is EvidenceTargetKind.COMPARISON_UNIT:
+            unit = session.get(ComparisonUnitModel, target_value)
+            _require(unit is not None, f"comparison unit not found: {target_value}")
+            assert unit is not None
+            _require(
+                unit.matching_run_id == run.matching_run_id,
+                "an evidence comparison unit must belong to the matching run",
+            )
+            target.comparison_unit_id = target_value
+        else:
+            _require(
+                target_value == run.matching_run_id,
+                "an evidence run target must be the matching run itself",
+            )
+            target.matching_run_id = target_value
+
+        return target
+
+
+__all__ = [
+    "MatchingIntegrityError",
+    "MatchingPersistenceError",
+    "MatchingRepository",
+    "MatchingRunStateError",
+    "NewMatchingRun",
+]

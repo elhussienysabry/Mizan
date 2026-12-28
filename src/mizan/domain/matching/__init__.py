@@ -1,0 +1,55 @@
+"""Pure domain contracts for conservative matching.
+
+This package holds structure only. It contains no matching rules, tolerances,
+ranking, or scoring, and it never writes to canonical or source records.
+"""
+
+from mizan.domain.matching.contracts import (
+    CANONICAL_RECORD_TYPE_NAMES,
+    UNRESOLVED_MATCHING_PARAMETERS,
+    BoundaryDisposition,
+    BoundaryEvaluation,
+    BoundaryOutcome,
+    CandidateSet,
+    ComparisonUnit,
+    ComparisonUnitMember,
+    EvidenceMarker,
+    EvidenceMarkerKind,
+    EvidencePacket,
+    EvidenceReference,
+    EvidenceTargetKind,
+    MatchGroup,
+    MatchingContractError,
+    MatchingError,
+    MatchingRunContext,
+    MemberSide,
+    ReconciliationBoundary,
+    RelationshipComposition,
+    UnitEligibility,
+    UnresolvedMatchingParameter,
+)
+
+__all__ = [
+    "CANONICAL_RECORD_TYPE_NAMES",
+    "UNRESOLVED_MATCHING_PARAMETERS",
+    "BoundaryDisposition",
+    "BoundaryEvaluation",
+    "BoundaryOutcome",
+    "CandidateSet",
+    "ComparisonUnit",
+    "ComparisonUnitMember",
+    "EvidenceMarker",
+    "EvidenceMarkerKind",
+    "EvidencePacket",
+    "EvidenceReference",
+    "EvidenceTargetKind",
+    "MatchGroup",
+    "MatchingContractError",
+    "MatchingError",
+    "MatchingRunContext",
+    "MemberSide",
+    "ReconciliationBoundary",
+    "RelationshipComposition",
+    "UnitEligibility",
+    "UnresolvedMatchingParameter",
+]
