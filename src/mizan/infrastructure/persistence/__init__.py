@@ -1,5 +1,10 @@
 """Persistence adapters connecting domain/infrastructure models to repositories."""
 
+from mizan.infrastructure.persistence.canonicalization import (
+    build_failed_outcome,
+    build_success_bundle,
+    record_result_from_eligible,
+)
 from mizan.infrastructure.persistence.ingestion import (
     IngestionPersistenceAdapter,
     PersistedIngestionRun,
@@ -15,5 +20,8 @@ __all__ = [
     "IngestionPersistenceAdapter",
     "PersistedIngestionRun",
     "SnapshotMismatchError",
+    "build_failed_outcome",
     "build_ingestion_configuration_payload",
+    "build_success_bundle",
+    "record_result_from_eligible",
 ]
