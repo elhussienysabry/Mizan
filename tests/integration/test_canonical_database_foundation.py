@@ -55,7 +55,7 @@ pytestmark = pytest.mark.integration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 INGESTION_REVISION = "20261226_0002"
-HEAD_REVISION = "20261227_0003"
+HEAD_REVISION = "20261228_0004"
 
 INGESTION_TABLES = {
     "input_snapshot",
@@ -79,7 +79,24 @@ CANONICAL_TABLES = {
     "canonical_bank_transaction",
 }
 
-ALL_TABLES = INGESTION_TABLES | CANONICAL_TABLES
+# The matching persistence revision adds these relations on top of the canonical
+# tables. This module still verifies only its own tables' columns and constraints.
+MATCHING_TABLES = {
+    "matching_run",
+    "comparison_unit",
+    "comparison_unit_member",
+    "boundary_outcome",
+    "match_group",
+    "match_group_member",
+    "candidate_set",
+    "candidate_set_member",
+    "evidence_packet",
+    "evidence_reference",
+    "evidence_marker",
+    "reference_target",
+}
+
+ALL_TABLES = INGESTION_TABLES | CANONICAL_TABLES | MATCHING_TABLES
 
 EXPECTED_CANONICAL_CONSTRAINTS = {
     "mapping_configuration_version": {
@@ -503,7 +520,7 @@ def test_all_tables_columns_and_existing_ingestion_tables_are_present(
     database_tables = set(inspector.get_table_names()) - {"alembic_version"}
 
     assert database_tables == ALL_TABLES
-    for table_name in ALL_TABLES:
+    for table_name in INGESTION_TABLES | CANONICAL_TABLES:
         database_columns = {column["name"] for column in inspector.get_columns(table_name)}
         metadata_columns = set(Base.metadata.tables[table_name].columns.keys())
         assert database_columns == metadata_columns

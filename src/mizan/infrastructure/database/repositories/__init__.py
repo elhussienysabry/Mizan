@@ -39,6 +39,13 @@ from mizan.infrastructure.database.repositories.mapping_configuration import (
     MappingConfigurationRepository,
     MappingConfigurationVersionRecord,
 )
+from mizan.infrastructure.database.repositories.matching import (
+    MatchingIntegrityError,
+    MatchingPersistenceError,
+    MatchingRepository,
+    MatchingRunStateError,
+    NewMatchingRun,
+)
 
 __all__ = [
     "CanonicalPersistenceError",
@@ -59,6 +66,11 @@ __all__ = [
     "IngestionRepository",
     "MappingConfigurationRepository",
     "MappingConfigurationVersionRecord",
+    "MatchingIntegrityError",
+    "MatchingPersistenceError",
+    "MatchingRepository",
+    "MatchingRunStateError",
+    "NewMatchingRun",
     "TransformationOutcomeIntegrityError",
     "NewCondition",
     "NewRawRecord",
