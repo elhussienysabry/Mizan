@@ -43,7 +43,7 @@ This document does not restate the testing strategy in [testing-strategy-and-tec
 | **Document Status** | `Approved` |
 | **Approval State** | Approved |
 | **Project Phase** | `Production Readiness Design` (baseline phase in `PD-01` / `CN-11` remains `Documentation and Discovery Phase`) |
-| **Last Updated** | `2026-12-21` |
+| **Last Updated** | `2026-12-28` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Approved) |
 
@@ -123,6 +123,9 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | `VC-24` | Run status does not stand in for a disposition. | A run that completes with a limitation. | The run records its status and its limitation; no disposition is added, removed, or reinterpreted because of run status. | Structural | `PR-062` |
 | `VC-25` | An unevaluated unit receives no fabricated outcome. | An eligible unit left unevaluated by an early stop or failure. | The unit has no disposition; it is not counted as `Unmatched / Exception`; coverage states it was not evaluated. | Structural | `PR-021`, `PR-064`, invariant 11 |
 | `VC-26` | Partial coverage is counted and named. | A run with excluded and skipped scope. | The run result states evaluated scope, excluded scope, and counts; no partial result is presented as full coverage. | Structural | `PR-064`, `PR-067`, invariant 10 |
+| `VC-50` | Every recorded outcome states its provenance, and the value is never inferred. | An engine-evaluated outcome and a declared outcome for two different units. | Each row records `disposition_provenance`: `engine_evaluated` for the evaluated unit and `caller_declared` for the declared unit. The value is not derived from the disposition, the reason code, the unresolved marker, child rows, or the insertion method. A missing value fails validation. | Structural | `ADR-011`; invariant 13; `PR-021` |
+| `VC-51` | Declared outcomes do not count as evaluated coverage or confirmed matches. | A run with one evaluated outcome and one declared `Confirmed Match` outcome. | Evaluated coverage counts only `engine_evaluated` outcomes; declared outcomes are reported in their own group; the confirmed-match count excludes `caller_declared` outcomes; a declared outcome does not satisfy the run's evaluated-coverage requirement. | Structural | `ADR-011`; invariant 13; `PR-021`, `PR-064` |
+| `VC-52` | A declared outcome is never converted into an evaluated outcome for the same unit. | A unit holding a `caller_declared` outcome, then an evaluation attempt for that same unit. | No update, replacement, or provenance change is possible. The one-outcome-per-unit rule rejects a second outcome. A new evaluation requires a new run and its own comparison unit. | Structural | `ADR-011`; [physical-database-design.md](../06-technical-design/physical-database-design.md) §4.2 |
 | `VC-48` | Each eligible source record has exactly one stage-level processing outcome, separate from any boundary disposition. | A run with eligible in-scope source records, including processed, rejected, and not-applicable records under a declared processing rule. | Each eligible source record has exactly one stage-level processing outcome: processed successfully, rejected with a reason, marked `not applicable` under a declared processing rule, or marked limited/not executed with a reason or unresolved marker. An eligible source record to which a declared processing rule does not apply still receives the single outcome `not applicable`; it is not omitted, the declared rule is stated, and no boundary disposition is inferred from that outcome. Stage-level outcomes are reported separately from boundary dispositions and from technical or financial conditions. No stage-level outcome is counted as a boundary disposition, and no boundary disposition substitutes for a stage-level outcome. | Structural | invariant 11, `PR-021`, `PR-045`, `PR-064`; [reconciliation-execution-design.md](../06-technical-design/reconciliation-execution-design.md) §5; [canonical-data-model.md](../05-data-architecture/canonical-data-model.md) §5.10 |
 
 `[Verified Fact]` **Four populations stay distinct.** A disposition count is a statement about one population only.
@@ -167,6 +170,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | `VC-39` | A comparison changes neither run. | Any completed or failed comparison. | Both runs, their outcomes, compositions, and evidence packets are unchanged; only comparison records were written. | Structural | `PR-058`, `PR-068`; run-comparison §4.4 scenario 35 |
 | `VC-40` | A comparison result is not a financial finding. | A comparison with a non-empty difference set. | The result appears in no discrepancy category or count; it carries no correctness verdict for either run. | Structural | `PR-070`, `BR-022`, invariant 9 |
 | `VC-41` | A comparison result and a run record agree on identifiers. | A comparison over one pair of runs. | Baseline and target run references, snapshot references, and rule-version references match the run records; an item references only outcomes of its stated runs. | Structural | `PR-048`, `PR-068`; run-comparison §3.4.1, §3.5 |
+| `VC-53` | Different provenance values never produce a changed outcome. | A baseline `engine_evaluated` outcome and a target `caller_declared` outcome on the same identity. | No `Changed`, `Regrouped`, `Unchanged`, `Added`, or `Dropped` classification is produced. A `Provenance Mismatch` uncompared group names both values and both outcome references, and the comparison records an explicit declared limitation. No financial change is implied. | Structural | `ADR-011`; run-comparison §3.3, §3.8 guardrail 11 |
 
 ### 5.9 Interface Behavior
 
@@ -196,13 +200,15 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | CSV ingestion and validation | `VC-01`–`VC-09` |
 | Canonical conversion and exact decimal handling | `VC-10`–`VC-14` |
 | Comparison-unit and matching behavior | `VC-15`–`VC-21` |
-| Boundary outcomes and evidence traceability | `VC-22`–`VC-26`, `VC-45`–`VC-49` |
+| Boundary outcomes and evidence traceability | `VC-22`–`VC-26`, `VC-45`–`VC-52` |
 | Exception and investigation handling | `VC-27`–`VC-31` |
 | Persistence, run history, and idempotency | `VC-32`–`VC-37`, `VC-44` |
-| Run comparison | `VC-38`–`VC-41`, plus the 44 scenarios in run-comparison §4 |
+| Run comparison | `VC-38`–`VC-41`, `VC-53`, plus the 44 scenarios in run-comparison §4 |
 | Partial failures and recovery behavior | `VC-42`, `VC-43`; [failure-scenario-suite.md](./failure-scenario-suite.md) `FS-01`–`FS-32` |
 
 `[Verified Fact]` `VC-42`–`VC-44` are placed in existing verification areas rather than a new area. `VC-48` and `VC-49` use the next unused identifiers so that no existing case identifier is renumbered.
+
+`[Verified Fact]` `VC-50`–`VC-53` were added on `2026-12-28` for `ADR-011`. They use the next unused identifiers. No existing case identifier was renumbered, and no case was executed.
 
 ### 5.12 What These Cases Do Not Establish
 
@@ -286,3 +292,4 @@ Technical design:
 | `2026-12-21` | `Approved` | Documentation / Coding Agent | Phase 08 remediation. Completed the §5.11 coverage map for `VC-42`–`VC-44` using existing verification areas; clarified `VC-22` evaluated-population wording and cited testing-strategy §4 with `PR-021`; added `VC-48` for one stage-level processing outcome per eligible source record (invariant 11, `PR-021`, `PR-045`, `PR-064`); added `VC-49` for `PR-070` reporting guardrails; and explained the intentional `VC`/`FS` cross-checks in §2. No existing case or identifier changed, no ADR, assumption, or Open Question changed, no approval state changed, and no test was executed. Project Owner re-review is required. |
 | `2026-12-21` | `Approved` | Documentation / Coding Agent | Phase 08 final review remediation. Removed the incorrect `OQ-006` attribution from `VC-35` while keeping repeated-request handling open without a substitute Open Question. Clarified `VC-48`: an eligible source record to which a declared processing rule does not apply still receives the single stage-level outcome `not applicable`, with the rule stated and without omission or inferred boundary disposition; stage-level outcomes remain separate from boundary dispositions and technical or financial conditions. No identifier, rule, or approval metadata changed, and no test was executed. Project Owner re-review is required. |
 | `2026-12-21` | `Approved` | Documentation / Coding Agent | Records the Project Owner's folder-level approval of the complete `08-testing/` folder, given on `2026-12-21`, as the reason the earlier remediation rows no longer carry a pending-re-review qualifier. Author corrected: this row was written by the Documentation / Coding Agent and was previously signed `Project Owner`. It records a folder-level approval. It is not an individual Project Owner approval of this document's current revision, and no revision of this document is approved by it. No case, identifier, decision, assumption, or Open Question changed, and no test or benchmark was executed. |
+| `2026-12-28` | `Approved` | Documentation / Coding Agent | Added `VC-50`–`VC-52` for outcome provenance and evaluated coverage, and `VC-53` for provenance mismatch in Run Comparison, per `ADR-011`. Updated the §5.11 coverage map. No existing case, identifier, decision, Open Question, or approval state changed, and no case was executed. Project Owner re-review is required. |

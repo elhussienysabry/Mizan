@@ -34,7 +34,7 @@ This document records matching **policy and decision semantics**. It does **not*
 | **Document Status** | `Draft` |
 | **Approval State** | `Pending Review` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-16` |
+| **Last Updated** | `2026-12-28` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (`Pending Review`) |
 
@@ -174,6 +174,8 @@ A financially plausible amount does not by itself prove the underlying business 
 - **Ambiguous Candidate**
 
 Stage-level processing outcomes per eligible source record (processed successfully, rejected with reason, or marked not applicable by a declared processing rule) are a separate dimension and must not be conflated with boundary-level dispositions (`BR-001`).
+
+`[Project Decision]` The three dispositions below describe results that MIZAN produced by evaluating a Comparison Unit under declared rules. Such a result carries the provenance value `engine_evaluated`. A disposition supplied by an external caller carries `caller_declared`, and it is **not** a Conservative Matching result, even when it uses the same value (`ADR-011`).
 
 ### 8.1 Confirmed Match
 
@@ -337,6 +339,7 @@ This document does not invent a user interface, investigation workflow, approval
 10. **Never count Ambiguous Candidates as Confirmed Matches.**
 11. **Never modify source financial records or perform financial adjustments.** (MIZAN is read-only; `PD-11`, `CN-05`, `CN-06`, `BR-020`.)
 12. **Never treat repeatability as proof of correctness.** (Reprocessing consistency is repeatability only; `BR-018`, `BR-022`.)
+13. **Never present a declared disposition as a matching result.** A `caller_declared` outcome is not an evaluated result, and it never counts as evaluated coverage or a Confirmed Match. Never infer provenance from the disposition value (`ADR-011`).
 
 ---
 
@@ -402,3 +405,4 @@ Additionally, governance and interaction questions that constrain but do not res
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Initial creation of `docs/02-domain/conservative-matching-rules.md` defining Conservative Matching evidence and decision semantics: central principle preferring unresolved/ambiguous results over unsupported confirmed matches; evidence-before-confirmation, no arbitrary candidate selection, no universal identifier assumption, financial/temporal context, and preservation of financial meaning; conceptual evidence dimensions and evidence roles; Confirmed Match, Ambiguous Candidate, and Unmatched / Exception outcome definitions consistent with `BR-001`; relationship/cardinality handling for Orders ↔ Payments, Payments ↔ Gateway Settlements, and Gateway Settlements ↔ Bank Transactions including `1:1`, `1:N`, and `N:1` mappings; 15 difficult matching scenarios; evidence and explainability requirements distinguishing availability from sufficiency; twelve safety guardrails; preserved Open Questions, references, and the Settlement-to-Bank cardinality wording conflict. Status remains `Draft` / `Pending Review`; no other files were modified. |
+| `2026-12-28` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model: the §8 opening now states that these dispositions are evaluated results, and guardrail 13 states that a declared disposition is never a matching result. No matching rule, criterion, tolerance, outcome definition, or Open Question changed. |

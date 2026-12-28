@@ -22,6 +22,16 @@ from mizan.application.use_cases.ingest_directory import (
     IngestionExecutionResult,
     run_ingestion,
 )
+from mizan.application.use_cases.record_comparison_units import (
+    ComparisonUnitRecordingError,
+    ComparisonUnitRecordingResult,
+    DeclaredComparisonUnit,
+    DeclaredComparisonUnitMember,
+    RecordComparisonUnitsRequest,
+    RecordComparisonUnitsUseCase,
+    RecordedComparisonUnit,
+    record_declared_comparison_units,
+)
 
 __all__ = [
     "INGESTION_CONFIGURATION_VERSION_LABEL",
@@ -30,14 +40,22 @@ __all__ = [
     "CanonicalizeIngestionRunRequest",
     "CanonicalizeIngestionRunUseCase",
     "CreateMatchingRunRequest",
+    "ComparisonUnitRecordingError",
+    "ComparisonUnitRecordingResult",
     "CreateMatchingRunUseCase",
+    "DeclaredComparisonUnit",
+    "DeclaredComparisonUnitMember",
     "IngestDirectoryRequest",
     "IngestDirectoryUseCase",
     "IngestionExecutionError",
     "IngestionExecutionResult",
     "MatchingRunCreationError",
     "MatchingRunCreationResult",
+    "RecordComparisonUnitsRequest",
+    "RecordComparisonUnitsUseCase",
+    "RecordedComparisonUnit",
     "create_matching_run",
+    "record_declared_comparison_units",
     "run_canonicalization",
     "run_ingestion",
 ]

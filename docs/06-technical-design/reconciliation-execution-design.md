@@ -16,7 +16,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-28` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [ingestion-and-validation-design.md](./ingestion-and-validation-design.md), [canonical-processing-design.md](./canonical-processing-design.md), [matching-engine-design.md](./matching-engine-design.md) (`Approved`) |
 | **Primary Upstream Sources** | Architecture, Domain, Data Architecture, Product, and Business documents listed in §8 |
@@ -28,6 +28,8 @@ This document is `Approved`. It defines proposed execution coordination and run-
 `[Verified Fact]` This document explains how MIZAN coordinates reconciliation across its three adjacent financial boundaries and manages the execution flow of a reconciliation run. It relies on the dedicated designs for ingestion and validation, canonical processing, and matching rather than repeating their internal behavior.
 
 `[Project Decision]` MIZAN runs as a local developer tool with synthetic CSV inputs, `EGP` only, and Online Card Payments only. Execution is read-only toward source systems, performs no financial actions, and applies Conservative Matching at every boundary. Financial and technical outcomes remain separate.
+
+`[Project Decision]` Each recorded boundary outcome states its `disposition_provenance` (`ADR-011`). This document coordinates execution, and execution produces `engine_evaluated` outcomes at §2 step 7. A `caller_declared` outcome is recorded outside this flow and is not an execution result.
 
 `[Out of Scope]` Python implementation, final orchestration framework, API or CLI commands, scheduling infrastructure, matching algorithms, database DDL, performance targets, run-state enumerations, and synthetic datasets. Interface interaction remains provisional under `OQ-006`.
 
@@ -46,7 +48,7 @@ flowchart TB
     D --> E["5. Prepare eligible comparison units<br/>per boundary"]
     E --> F["6. Execute matching at each boundary"]
     F --> G["7. Record boundary outcomes<br/>and evidence packets"]
-    G --> H["8. Complete run with execution status<br/>and explicit limitations"]
+    G --> H["8. Complete run with execution status,<br/>evaluated coverage, and explicit limitations"]
     D -.-> X
     F -.-> X
 ```
@@ -59,7 +61,7 @@ flowchart TB
 | **4. Process canonical records** | Transform each valid preserved record under its declared source-to-canonical mapping and contract version. Unmappable records receive a technical condition and are not forced forward. | [canonical-processing-design.md](./canonical-processing-design.md) §2–§3 |
 | **5. Prepare eligible comparison units** | Form the eligible comparison units for each boundary, including composition where supported and eligibility basis where available. Units with undetermined eligibility are marked explicitly. | `OQ-004`, `OQ-010`, `OQ-024`; [matching-engine-design.md](./matching-engine-design.md) §2 |
 | **6. Execute matching at each boundary** | Evaluate each eligible unit at its own boundary under the bound rule version, using Conservative Matching with declared rule support and available evidence. | [matching-engine-design.md](./matching-engine-design.md) §2–§5 |
-| **7. Record outcomes and evidence** | Record one boundary disposition per eligible unit and its evidence packet, linked to the run, boundary, unit, and member canonical records. | [matching-engine-design.md](./matching-engine-design.md) §4, §6 |
+| **7. Record outcomes and evidence** | Record one boundary disposition per evaluated eligible unit with `disposition_provenance = engine_evaluated`, its evidence packet, and its links to the run, boundary, unit, and member canonical records. Declared outcomes are not recorded here. | [matching-engine-design.md](./matching-engine-design.md) §4, §4.1, §6; `ADR-011` |
 | **8. Complete the run** | Record the execution status achieved, incomplete stages, processing coverage, and every limitation, technical condition, and partial result. Run completion never hides or changes recorded outcomes and must not present partial execution as full success. | `PR-062`; [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md) §3.K |
 
 `[Verified Fact]` A run's completion status is a statement about execution, not a statement about financial correctness. Reprocessing the same snapshot and rule version creates a distinct run and preserves prior run history. This document ends at recorded outcomes. Comparing two runs is a separate declared operation defined in [run-comparison-design.md](./run-comparison-design.md); execution neither triggers it automatically nor depends on it.
@@ -106,7 +108,7 @@ The five result dimensions below are distinct and must never be treated as inter
 | :--- | :--- | :--- | :--- |
 | **Run status** | The execution state and completion level of the run as a whole, including partial completion and declared limitations. | One reconciliation run. | A match result, a correctness claim, or a replacement for boundary outcomes. |
 | **Stage processing outcomes** | Per relevant processing subject for each stage—depending on the stage, a source file, raw record, canonical record, comparison unit, or run-level operation: processed successfully, rejected, not applicable, or limited/not executed with reason or unresolved marker. | Each stage's relevant subject, not only source records. | A boundary disposition, technical processing condition, or financial discrepancy condition. |
-| **Boundary dispositions** | Per eligible comparison unit at one boundary: `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`. | Each eligible comparison unit at one boundary. | Proof of financial correctness, bank receipt, loss, or fraud. |
+| **Boundary dispositions** | Per eligible comparison unit at one boundary: `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`, with `disposition_provenance` stating whether the engine evaluated the unit or an external caller declared the disposition. | Each eligible comparison unit at one boundary. | Proof of financial correctness, bank receipt, loss, or fraud. A declared disposition must not be read as an evaluated result. |
 | **Financial discrepancy conditions** | Observable financial differences or inconsistencies surfaced for review under proposed taxonomy categories where applicable. | Boundary outcomes and financial analysis only. | Technical input defects, root causes, confirmed loss, or automatic closure. |
 | **Technical processing conditions** | Validation, extraction, canonicalization, unit-preparation, or execution failures with reason and source context. | Files, records, stages, and run operations. | Financial discrepancies, loss, or boundary dispositions. |
 
@@ -125,7 +127,7 @@ Every execution result is stored as a MIZAN-derived record linked to its executi
 | **Rule/configuration version** | Each run binds to one immutable rule/configuration version. Run-scoped execution records inherit their rule-version context through their `run_id` relationship to `reconciliation_run`; no duplicated `rule_version_id` column is required on every derived table. Applied rules carry provisional labeling where applicable. |
 | **Source evidence** | Canonical records trace to preserved raw records, source files, and source locations where available; boundary evidence packets trace through participating canonical records to the same preserved evidence. |
 | **Comparison units** | Every boundary disposition links to the exact unit evaluated, including its member canonical records and composition (`1:1`, `1:N`, `N:1`). |
-| **Boundary outcomes** | Outcomes, evidence packets, and any derived discrepancy conditions link back to their unit, boundary, and run. Conditions never replace the outcome record. |
+| **Boundary outcomes** | Outcomes, evidence packets, and any derived discrepancy conditions link back to their unit, boundary, and run, and every outcome records its producing path as `disposition_provenance`. Conditions never replace the outcome record. |
 
 `[Verified Fact]` Missing or unavailable evidence is represented explicitly rather than by fabricated links. Historical runs and their outcomes are retained unchanged, and reprocessing creates a distinct run. Comparison reads the retained outcomes and never writes them back ([run-comparison-design.md](./run-comparison-design.md)).
 
@@ -144,7 +146,7 @@ Every execution result is stored as a MIZAN-derived record linked to its executi
 
 ## 7. Dependencies and Open Questions
 
-`[Open Question]` No existing Open Question is resolved by this document.
+`[Open Question]` No existing Open Question is resolved by this document. `ADR-011` adds a provenance value to each recorded outcome. It changes no execution rule and resolves no Open Question, including `OQ-004` and `OQ-006`.
 
 | Open Question | Effect on Execution Design | What Can Proceed Now |
 | :--- | :--- | :--- |
@@ -192,3 +194,4 @@ Product and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified partial execution and processing-coverage reporting, including traceability of failed/skipped items and no fabricated outcomes; clarified refund participation at Payments ↔ Gateway Settlements remains subject to `OQ-012`; distinguished run history retention and comparison structures from outcome comparison semantics under `OQ-004`; clarified rule-version inheritance through `run_id`; broadened Stage Processing Outcomes to the relevant subject per stage in alignment with `run_stage_outcome`. No Open Question or status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Stated that execution ends at recorded outcomes and that comparison is the separate operation in `run-comparison-design.md`; narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-28` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the `ADR-011` provenance model: §1.2 scope note, §2 step 7 and completion-diagram wording, the §5 boundary-disposition row, and the §6 outcome traceability row. Evaluated coverage is separated from declared outcomes. No execution rule, matching rule, or Open Question changed. Project Owner re-review required. |
