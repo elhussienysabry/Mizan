@@ -43,6 +43,7 @@ from mizan.infrastructure.database.repositories.matching import (
     MatchingIntegrityError,
     MatchingPersistenceError,
     MatchingRepository,
+    MatchingRunRecord,
     MatchingRunStateError,
     NewMatchingRun,
 )
@@ -69,6 +70,7 @@ __all__ = [
     "MatchingIntegrityError",
     "MatchingPersistenceError",
     "MatchingRepository",
+    "MatchingRunRecord",
     "MatchingRunStateError",
     "NewMatchingRun",
     "TransformationOutcomeIntegrityError",

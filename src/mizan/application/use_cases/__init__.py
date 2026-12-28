@@ -7,6 +7,13 @@ from mizan.application.use_cases.canonicalize_ingestion_run import (
     CanonicalizeIngestionRunUseCase,
     run_canonicalization,
 )
+from mizan.application.use_cases.create_matching_run import (
+    CreateMatchingRunRequest,
+    CreateMatchingRunUseCase,
+    MatchingRunCreationError,
+    MatchingRunCreationResult,
+    create_matching_run,
+)
 from mizan.application.use_cases.ingest_directory import (
     INGESTION_CONFIGURATION_VERSION_LABEL,
     IngestDirectoryRequest,
@@ -22,10 +29,15 @@ __all__ = [
     "CanonicalizationExecutionResult",
     "CanonicalizeIngestionRunRequest",
     "CanonicalizeIngestionRunUseCase",
+    "CreateMatchingRunRequest",
+    "CreateMatchingRunUseCase",
     "IngestDirectoryRequest",
     "IngestDirectoryUseCase",
     "IngestionExecutionError",
     "IngestionExecutionResult",
+    "MatchingRunCreationError",
+    "MatchingRunCreationResult",
+    "create_matching_run",
     "run_canonicalization",
     "run_ingestion",
 ]

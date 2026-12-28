@@ -169,6 +169,7 @@ def test_repository_exposes_no_update_or_delete_operation() -> None:
     public = {name for name in dir(MatchingRepository) if not name.startswith("_")}
     assert public == {
         "create_comparison_unit",
+        "create_run",
         "record_boundary_evaluation",
         "record_evidence_packet",
         "register_run",
