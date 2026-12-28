@@ -17,12 +17,18 @@ from sqlalchemy.orm import Session, sessionmaker
 from mizan.infrastructure.database.engine import session_scope
 from mizan.infrastructure.database.models.canonical import (
     CanonicalBankTransaction,
+    CanonicalizationRun,
     CanonicalOrder,
     CanonicalPaymentEvent,
     CanonicalRecord,
     CanonicalSettlementBatch,
     CanonicalSettlementLine,
     TransformationOutcome,
+)
+from mizan.infrastructure.database.models.ingestion import (
+    ProcessingRun,
+    RawSourceRecord,
+    ValidationResult,
 )
 
 CanonicalRecordDetail = (
@@ -132,6 +138,55 @@ def _validate_success_bundle(
     return detail, outcome
 
 
+def _validate_success_lineage(
+    session: Session,
+    *,
+    canonical_record: CanonicalRecord,
+) -> None:
+    run = session.get(CanonicalizationRun, canonical_record.canonicalization_run_id)
+    if run is None:
+        raise CanonicalRecordIntegrityError(
+            f"canonicalization run not found: {canonical_record.canonicalization_run_id}"
+        )
+    if run.run_status != "RUNNING" or run.finalized_at is not None:
+        raise CanonicalRecordIntegrityError(
+            f"canonicalization run {run.canonicalization_run_id} is not RUNNING"
+        )
+
+    ingestion_run = session.get(ProcessingRun, run.ingestion_run_id)
+    if ingestion_run is None:
+        raise CanonicalRecordIntegrityError(
+            f"ingestion run not found for canonicalization run {run.canonicalization_run_id}"
+        )
+    if ingestion_run.run_status != "finalized" or ingestion_run.finalized_at is None:
+        raise CanonicalRecordIntegrityError(
+            f"ingestion run {ingestion_run.run_id} is not finalized"
+        )
+
+    validation = session.get(ValidationResult, canonical_record.ingestion_validation_result_id)
+    if validation is None:
+        raise CanonicalRecordIntegrityError(
+            "ingestion validation result not found for successful canonical record"
+        )
+    if (
+        validation.run_id != ingestion_run.run_id
+        or validation.snapshot_id != ingestion_run.snapshot_id
+        or validation.subject_kind != "record"
+        or validation.outcome != "valid"
+        or validation.raw_record_id != canonical_record.source_record_id
+    ):
+        raise CanonicalRecordIntegrityError(
+            "successful canonical record does not reference a valid record-level ingestion "
+            "validation result for the bound ingestion run"
+        )
+
+    raw_record = session.get(RawSourceRecord, canonical_record.source_record_id)
+    if raw_record is None or raw_record.snapshot_id != ingestion_run.snapshot_id:
+        raise CanonicalRecordIntegrityError(
+            "successful canonical record source does not belong to the bound snapshot"
+        )
+
+
 class CanonicalRecordRepository:
     """Persist complete successful canonical records atomically."""
 
@@ -152,6 +207,7 @@ class CanonicalRecordRepository:
             outcome=outcome,
         )
         with session_scope(self._session_factory) as session:
+            _validate_success_lineage(session, canonical_record=canonical_record)
             session.add(canonical_record)
             session.flush()
             session.add(detail)

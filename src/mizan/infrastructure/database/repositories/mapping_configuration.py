@@ -46,7 +46,14 @@ class MappingConfigurationVersionRecord:
     declared_at: datetime
 
 
-def _verified_record(row: MappingConfigurationVersion) -> MappingConfigurationVersionRecord:
+def verify_mapping_configuration_row(
+    row: MappingConfigurationVersion,
+) -> MappingConfigurationVersionRecord:
+    """Verify one loaded mapping row and return its immutable read view.
+
+    This module-level helper is shared by repositories that must verify mapping
+    integrity inside their own transaction without opening a second session.
+    """
     payload = copy.deepcopy(row.definition_payload)
     try:
         actual_digest = canonical_json_sha256(payload)
@@ -134,7 +141,7 @@ class MappingConfigurationRepository:
         """Read one mapping version by exact identity and verify integrity."""
         with self._session_factory() as session:
             row = session.get(MappingConfigurationVersion, mapping_version_id)
-            return _verified_record(row) if row is not None else None
+            return verify_mapping_configuration_row(row) if row is not None else None
 
     def get_mapping_configuration_version_by_label(
         self,
@@ -147,10 +154,11 @@ class MappingConfigurationRepository:
                     MappingConfigurationVersion.version_label == version_label
                 )
             )
-            return _verified_record(row) if row is not None else None
+            return verify_mapping_configuration_row(row) if row is not None else None
 
 
 __all__ = [
     "MappingConfigurationRepository",
     "MappingConfigurationVersionRecord",
+    "verify_mapping_configuration_row",
 ]
