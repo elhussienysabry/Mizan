@@ -6,8 +6,12 @@ from mizan.infrastructure.persistence.ingestion import (
     SnapshotMismatchError,
     build_ingestion_configuration_payload,
 )
+from mizan.infrastructure.persistence.mapping_configuration import (
+    BaselineMappingResolver,
+)
 
 __all__ = [
+    "BaselineMappingResolver",
     "IngestionPersistenceAdapter",
     "PersistedIngestionRun",
     "SnapshotMismatchError",

@@ -44,6 +44,10 @@ from mizan.infrastructure.database.models.ingestion import (
     SourceFile,
     ValidationResult,
 )
+from mizan.infrastructure.database.repositories.canonical_records import (
+    CanonicalRecordIntegrityError,
+    CanonicalRecordRepository,
+)
 from mizan.infrastructure.database.settings import DatabaseSettings
 
 pytestmark = pytest.mark.integration
@@ -1096,6 +1100,118 @@ def test_detail_tables_require_matching_record_type_and_valid_availability(
             narrative_available=True,
         ),
     )
+
+
+def test_success_outcome_without_existing_canonical_record_is_rejected(
+    session_factory: sessionmaker[Session],
+    parents: ParentIds,
+) -> None:
+    missing_canonical_record_id = uuid.uuid4()
+    _expect_integrity_error(
+        session_factory,
+        _success_outcome(parents, 0, missing_canonical_record_id),
+    )
+
+    with session_factory() as session:
+        assert session.scalars(select(TransformationOutcome)).all() == []
+        assert session.scalars(select(CanonicalRecord)).all() == []
+
+
+def test_canonical_record_cannot_have_multiple_detail_types_or_duplicate_detail(
+    session_factory: sessionmaker[Session],
+    parents: ParentIds,
+) -> None:
+    root = _root(parents, 0, "CanonicalOrder")
+    _commit(session_factory, root)
+    _commit(session_factory, _order_detail(root.canonical_record_id))
+
+    _expect_integrity_error(
+        session_factory,
+        _payment_detail(root.canonical_record_id),
+    )
+    _expect_integrity_error(
+        session_factory,
+        _order_detail(root.canonical_record_id),
+    )
+
+    with session_factory() as session:
+        assert len(session.scalars(select(CanonicalOrder)).all()) == 1
+        assert session.scalars(select(CanonicalPaymentEvent)).all() == []
+
+
+def test_canonical_record_has_at_most_one_successful_outcome(
+    session_factory: sessionmaker[Session],
+    parents: ParentIds,
+) -> None:
+    root = _root(parents, 0, "CanonicalOrder")
+    _commit(session_factory, root)
+    _commit(session_factory, _success_outcome(parents, 0, root.canonical_record_id))
+
+    _expect_integrity_error(
+        session_factory,
+        _success_outcome(parents, 0, root.canonical_record_id),
+    )
+
+
+def test_canonical_record_bundle_repository_enforces_completeness(
+    session_factory: sessionmaker[Session],
+    parents: ParentIds,
+) -> None:
+    repository = CanonicalRecordRepository(session_factory)
+    valid_root = _root(parents, 5, "CanonicalOrder")
+    valid_detail = _order_detail(valid_root.canonical_record_id)
+    valid_outcome = _success_outcome(parents, 5, valid_root.canonical_record_id)
+
+    repository.insert_successful_record(
+        canonical_record=valid_root,
+        details=[valid_detail],
+        outcome=valid_outcome,
+    )
+
+    with session_factory() as session:
+        assert len(session.scalars(select(CanonicalRecord)).all()) == 1
+        assert len(session.scalars(select(CanonicalOrder)).all()) == 1
+        assert len(session.scalars(select(TransformationOutcome)).all()) == 1
+
+    incomplete_root = _root(parents, 6, "CanonicalOrder")
+    incomplete_detail = _order_detail(incomplete_root.canonical_record_id)
+    incomplete_outcome = _success_outcome(parents, 6, incomplete_root.canonical_record_id)
+
+    with pytest.raises(CanonicalRecordIntegrityError):
+        repository.insert_successful_record(
+            canonical_record=incomplete_root,
+            details=[incomplete_detail],
+            outcome=None,
+        )
+    with pytest.raises(CanonicalRecordIntegrityError):
+        repository.insert_successful_record(
+            canonical_record=incomplete_root,
+            details=[],
+            outcome=incomplete_outcome,
+        )
+    with pytest.raises(CanonicalRecordIntegrityError):
+        repository.insert_successful_record(
+            canonical_record=incomplete_root,
+            details=[incomplete_detail, _payment_detail(incomplete_root.canonical_record_id)],
+            outcome=incomplete_outcome,
+        )
+    with pytest.raises(CanonicalRecordIntegrityError):
+        repository.insert_successful_record(
+            canonical_record=incomplete_root,
+            details=[_payment_detail(incomplete_root.canonical_record_id)],
+            outcome=incomplete_outcome,
+        )
+    with pytest.raises(CanonicalRecordIntegrityError):
+        repository.insert_successful_record(
+            canonical_record=incomplete_root,
+            details=[incomplete_detail],
+            outcome=_failure_outcome(parents, 6),
+        )
+
+    with session_factory() as session:
+        assert len(session.scalars(select(CanonicalRecord)).all()) == 1
+        assert len(session.scalars(select(CanonicalOrder)).all()) == 1
+        assert len(session.scalars(select(TransformationOutcome)).all()) == 1
 
 
 def test_canonical_migration_downgrade_and_upgrade_are_additive(
