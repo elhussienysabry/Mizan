@@ -6,9 +6,10 @@ import copy
 import csv
 import hashlib
 import io
+import re
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from alembic.config import Config
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
+from typer.testing import CliRunner
 
 from mizan.application.use_cases import (
     CanonicalizationExecutionError,
@@ -87,6 +89,12 @@ from mizan.infrastructure.processing.transformation import (
 from mizan.infrastructure.processing.transformation.stages import (
     FAILURE_CODE_INVALID_SOURCE_SHAPE,
 )
+from mizan.infrastructure.synthetic import (
+    GenerationConfig,
+    build_dataset,
+    write_dataset,
+)
+from mizan.interfaces.cli.main import build_app
 
 pytestmark = pytest.mark.integration
 
@@ -1338,3 +1346,417 @@ def test_mapping_repository_verified_read_rejects_tampered_row(
     assert tampered_row is not None
     with pytest.raises(MappingIntegrityError):
         verify_mapping_configuration_row(tampered_row)
+
+
+def _extract_uuid(output: str, label: str) -> uuid.UUID:
+    match = re.search(rf"{re.escape(label)}: ([0-9a-f-]+)", output)
+    assert match is not None, output
+    return uuid.UUID(match.group(1))
+
+
+def _raw_file_snapshot(root: Path) -> dict[str, tuple[int, str]]:
+    return {
+        path.name: (
+            path.stat().st_mtime_ns,
+            hashlib.sha256(path.read_bytes()).hexdigest(),
+        )
+        for path in sorted(root.iterdir())
+        if path.is_file()
+    }
+
+
+def _cli_app(session_factory: sessionmaker[Session]):
+    return build_app(session_factory_provider=lambda: session_factory)
+
+
+def _generate_synthetic_dataset(tmp_path: Path, scenario: str):
+    dataset = build_dataset(
+        GenerationConfig(
+            scenario=scenario,
+            seed=7,
+            order_count=4,
+            start_date=date(2026, 1, 5),
+        )
+    )
+    written = write_dataset(dataset, tmp_path / scenario)
+    return dataset, written.raw_files[0].parent
+
+
+def test_canonicalize_cli_runs_end_to_end_on_normal_synthetic_dataset(
+    tmp_path: Path,
+    session_factory: sessionmaker[Session],
+) -> None:
+    _, raw_dir = _generate_synthetic_dataset(tmp_path, "normal")
+    before = _raw_file_snapshot(raw_dir)
+    app = _cli_app(session_factory)
+    runner = CliRunner()
+
+    ingestion_result = runner.invoke(
+        app,
+        [
+            "ingest",
+            str(raw_dir),
+            "--snapshot-reference",
+            "e2e-normal",
+        ],
+    )
+    assert ingestion_result.exit_code == 0, ingestion_result.output
+    ingestion_run_id = _extract_uuid(ingestion_result.output, "Run ID")
+
+    canonicalization_result = runner.invoke(
+        app,
+        ["canonicalize", "--ingestion-run-id", str(ingestion_run_id)],
+    )
+
+    assert canonicalization_result.exit_code == 0, canonicalization_result.output
+    output = canonicalization_result.output
+    canonicalization_run_id = _extract_uuid(output, "Canonicalization run ID")
+    assert _extract_uuid(output, "Ingestion run ID") == ingestion_run_id
+    mapping_version_id = _extract_uuid(output, "Mapping version ID")
+    assert "Canonicalization run finalized" in output
+    assert "Final status: COMPLETED" in output
+    assert "Eligible records: 20" in output
+    assert "Successfully canonicalized: 20" in output
+    assert "Transformation failures: 0" in output
+    assert "Canonical records persisted: 20" in output
+    assert _raw_file_snapshot(raw_dir) == before
+
+    mapping_repository = MappingConfigurationRepository(session_factory)
+    baseline = BaselineMappingResolver(mapping_repository).resolve()
+    assert mapping_version_id == baseline.mapping_version_id
+
+    ingestion_repository = IngestionRepository(session_factory)
+    valid_validation_ids = _valid_validation_ids_by_raw(
+        ingestion_repository,
+        ingestion_run_id,
+    )
+    assert len(valid_validation_ids) == 20
+
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, canonicalization_run_id)
+        assert run is not None
+        assert run.ingestion_run_id == ingestion_run_id
+        assert run.mapping_version_id == mapping_version_id
+        assert run.run_status == "COMPLETED"
+        assert run.finalized_at is not None
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == canonicalization_run_id
+            )
+        ).all()
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == canonicalization_run_id
+            )
+        ).all()
+        detail_counts = {
+            model.__name__: session.scalar(select(func.count()).select_from(model))
+            for model in (
+                CanonicalOrder,
+                CanonicalPaymentEvent,
+                CanonicalSettlementBatch,
+                CanonicalSettlementLine,
+                CanonicalBankTransaction,
+            )
+        }
+
+    assert len(outcomes) == 20
+    assert len(roots) == 20
+    assert detail_counts == {
+        "CanonicalOrder": 4,
+        "CanonicalPaymentEvent": 4,
+        "CanonicalSettlementBatch": 4,
+        "CanonicalSettlementLine": 4,
+        "CanonicalBankTransaction": 4,
+    }
+    assert {root.canonical_record_type for root in roots} == {
+        "CanonicalOrder",
+        "CanonicalPaymentEvent",
+        "CanonicalSettlementBatch",
+        "CanonicalSettlementLine",
+        "CanonicalBankTransaction",
+    }
+    roots_by_id = {root.canonical_record_id: root for root in roots}
+    assert {outcome.source_record_id for outcome in outcomes} == set(valid_validation_ids)
+    for outcome in outcomes:
+        assert outcome.outcome == "CANONICALIZED"
+        assert outcome.canonical_record_id is not None
+        assert outcome.failure_stage is None
+        assert outcome.failure_code is None
+        assert outcome.failure_message is None
+        assert (
+            outcome.ingestion_validation_result_id == valid_validation_ids[outcome.source_record_id]
+        )
+        root = roots_by_id[outcome.canonical_record_id]
+        assert root.canonicalization_run_id == canonicalization_run_id
+        assert root.source_record_id == outcome.source_record_id
+        assert root.ingestion_validation_result_id == outcome.ingestion_validation_result_id
+
+
+def test_canonicalize_cli_excludes_invalid_records_from_invalid_input_synthetic_dataset(
+    tmp_path: Path,
+    session_factory: sessionmaker[Session],
+) -> None:
+    _, raw_dir = _generate_synthetic_dataset(tmp_path, "invalid_input")
+    before = _raw_file_snapshot(raw_dir)
+    app = _cli_app(session_factory)
+    runner = CliRunner()
+
+    ingestion_result = runner.invoke(
+        app,
+        [
+            "ingest",
+            str(raw_dir),
+            "--snapshot-reference",
+            "e2e-invalid-input",
+        ],
+    )
+    assert ingestion_result.exit_code == 0, ingestion_result.output
+    ingestion_run_id = _extract_uuid(ingestion_result.output, "Run ID")
+    assert "Records: 25 preserved" in ingestion_result.output
+    assert "valid: 20, invalid: 5, rejected: 0" in ingestion_result.output
+
+    canonicalization_result = runner.invoke(
+        app,
+        ["canonicalize", "--ingestion-run-id", str(ingestion_run_id)],
+    )
+
+    assert canonicalization_result.exit_code == 0, canonicalization_result.output
+    output = canonicalization_result.output
+    canonicalization_run_id = _extract_uuid(output, "Canonicalization run ID")
+    assert "Final status: COMPLETED" in output
+    assert "Eligible records: 20" in output
+    assert "Successfully canonicalized: 20" in output
+    assert "Transformation failures: 0" in output
+    assert "Canonical records persisted: 20" in output
+    assert _raw_file_snapshot(raw_dir) == before
+
+    ingestion_repository = IngestionRepository(session_factory)
+    results = ingestion_repository.list_validation_results(ingestion_run_id)
+    record_results = [result for result in results if result.subject_kind == "record"]
+    valid_ids = {
+        result.raw_record_id: result.result_id
+        for result in record_results
+        if result.outcome == "valid" and result.raw_record_id is not None
+    }
+    invalid_ids = {
+        result.raw_record_id
+        for result in record_results
+        if result.outcome == "invalid" and result.raw_record_id is not None
+    }
+    assert len(record_results) == 25
+    assert len(valid_ids) == 20
+    assert len(invalid_ids) == 5
+    assert set(valid_ids).isdisjoint(invalid_ids)
+
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, canonicalization_run_id)
+        assert run is not None
+        assert run.ingestion_run_id == ingestion_run_id
+        assert run.run_status == "COMPLETED"
+        assert run.finalized_at is not None
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == canonicalization_run_id
+            )
+        ).all()
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == canonicalization_run_id
+            )
+        ).all()
+
+    assert {outcome.source_record_id for outcome in outcomes} == set(valid_ids)
+    assert {root.source_record_id for root in roots} == set(valid_ids)
+    assert {outcome.source_record_id for outcome in outcomes}.isdisjoint(invalid_ids)
+    assert all(outcome.outcome == "CANONICALIZED" for outcome in outcomes)
+    assert all(outcome.canonical_record_id is not None for outcome in outcomes)
+    assert all(
+        outcome.ingestion_validation_result_id == valid_ids[outcome.source_record_id]
+        for outcome in outcomes
+    )
+
+
+def test_canonicalize_cli_selects_explicit_historical_mapping_version(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (_FileSpec(ORDERS, (_RecordSpec(cells=_order_cells()),)),),
+    )
+    mapping_repository = MappingConfigurationRepository(session_factory)
+    baseline = BaselineMappingResolver(mapping_repository).resolve()
+    reassigned_payload = build_baseline_mapping_payload()
+    _swap_mapping_fields(
+        reassigned_payload,
+        file_name=ORDERS.file_name,
+        first_source="order_id",
+        second_source="order_reference",
+    )
+    explicit_mapping_id = mapping_repository.insert_mapping_configuration_version(
+        version_label=f"cli-reassigned-order-mapping-{uuid.uuid4()}",
+        configuration_format_version="1",
+        definition_payload=reassigned_payload,
+        declared_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    runner = CliRunner()
+
+    result = runner.invoke(
+        _cli_app(session_factory),
+        [
+            "canonicalize",
+            "--ingestion-run-id",
+            str(seeded.run_id),
+            "--mapping-version-id",
+            str(explicit_mapping_id),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert _extract_uuid(result.output, "Mapping version ID") == explicit_mapping_id
+    assert "Final status: COMPLETED" in result.output
+    canonicalization_run_id = _extract_uuid(
+        result.output,
+        "Canonicalization run ID",
+    )
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, canonicalization_run_id)
+        assert run is not None
+        assert run.mapping_version_id == explicit_mapping_id
+        assert run.mapping_version_id != baseline.mapping_version_id
+        root = session.scalar(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == canonicalization_run_id
+            )
+        )
+        assert root is not None
+        order = session.get(CanonicalOrder, root.canonical_record_id)
+
+    assert order is not None
+    assert order.order_id == "NS-REF-1"
+    assert order.order_reference == "ORD-1"
+    historical = mapping_repository.get_mapping_configuration_version(baseline.mapping_version_id)
+    assert historical is not None
+    assert historical.definition_payload == build_baseline_mapping_payload()
+
+
+def test_canonicalize_cli_partial_success_exits_zero_and_reports_counts(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(cells=_order_cells(order_id="ORD-OK")),
+                    _RecordSpec(cells=_order_cells()[:-1]),
+                ),
+            ),
+        ),
+    )
+
+    result = CliRunner().invoke(
+        _cli_app(session_factory),
+        ["canonicalize", "--ingestion-run-id", str(seeded.run_id)],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Canonicalization run finalized" in result.output
+    assert "Final status: PARTIALLY_COMPLETED" in result.output
+    assert "Eligible records: 2" in result.output
+    assert "Successfully canonicalized: 1" in result.output
+    assert "Transformation failures: 1" in result.output
+    assert "Canonical records persisted: 1" in result.output
+    canonicalization_run_id = _extract_uuid(
+        result.output,
+        "Canonicalization run ID",
+    )
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, canonicalization_run_id)
+        assert run is not None
+        assert run.run_status == "PARTIALLY_COMPLETED"
+        assert run.finalized_at is not None
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == canonicalization_run_id
+            )
+        ).all()
+        assert sorted(outcome.outcome for outcome in outcomes) == [
+            "CANONICALIZED",
+            "TRANSFORMATION_FAILED",
+        ]
+        assert session.scalar(select(func.count()).select_from(CanonicalOrder)) == 1
+
+
+def test_canonicalize_cli_rejects_missing_and_nonfinalized_ingestion_runs(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    open_seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (_FileSpec(ORDERS, (_RecordSpec(cells=_order_cells()),)),),
+        finalized=False,
+    )
+    app = _cli_app(session_factory)
+    runner = CliRunner()
+
+    open_result = runner.invoke(
+        app,
+        ["canonicalize", "--ingestion-run-id", str(open_seeded.run_id)],
+    )
+    missing_result = runner.invoke(
+        app,
+        ["canonicalize", "--ingestion-run-id", str(uuid.uuid4())],
+    )
+
+    assert open_result.exit_code == 2
+    assert "Canonicalization failed [run_creation]" in open_result.output
+    assert "not finalized" in open_result.output
+    assert "Canonicalization run ID: not created" in open_result.output
+    assert missing_result.exit_code == 2
+    assert "Canonicalization failed [run_creation]" in missing_result.output
+    assert "ingestion run not found" in missing_result.output
+    with session_factory() as session:
+        assert session.scalar(select(func.count()).select_from(CanonicalizationRun)) == 0
+
+
+def test_canonicalize_cli_reports_run_level_preflight_failure_with_exit_one(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    reversed_header = tuple(reversed(ORDERS.column_names))
+    reversed_cells = tuple(reversed(_order_cells()))
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (_RecordSpec(cells=reversed_cells),),
+                header=reversed_header,
+            ),
+        ),
+    )
+
+    result = CliRunner().invoke(
+        _cli_app(session_factory),
+        ["canonicalize", "--ingestion-run-id", str(seeded.run_id)],
+    )
+
+    assert result.exit_code == 1
+    assert "Canonicalization failed [preflight]" in result.output
+    assert "Execution state: RUNNING (not finalized)" in result.output
+    assert "Traceback" not in result.output
+    canonicalization_run_id = _extract_uuid(
+        result.output,
+        "Canonicalization run ID",
+    )
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, canonicalization_run_id)
+        assert run is not None
+        assert run.run_status == "RUNNING"
+        assert run.finalized_at is None
+        assert session.scalar(select(func.count()).select_from(TransformationOutcome)) == 0
+        assert session.scalar(select(func.count()).select_from(CanonicalRecord)) == 0
