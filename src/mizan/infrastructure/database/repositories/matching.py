@@ -52,6 +52,7 @@ from mizan.infrastructure.database.models.canonical import (
 from mizan.infrastructure.database.models.ingestion import (
     ProcessingRun,
     RawSourceRecord,
+    RuleConfigurationVersion,
     SourceFile,
     ValidationResult,
 )
@@ -98,9 +99,114 @@ class NewMatchingRun:
     started_at: datetime
 
 
+@dataclass(frozen=True)
+class MatchingRunRecord:
+    """Read view of one stored matching run and its resolved context."""
+
+    matching_run_id: uuid.UUID
+    snapshot_id: uuid.UUID
+    ingestion_run_id: uuid.UUID
+    canonicalization_run_id: uuid.UUID
+    rule_version_id: uuid.UUID
+    rule_version_label: str
+    rule_version_provisional_label: str | None
+    declared_boundaries: tuple[str, ...]
+    run_status: str
+    started_at: datetime
+    finalized_at: datetime | None
+
+
+@dataclass(frozen=True)
+class ResolvedMatchingContext:
+    """Validated immutable context that one matching run executes against."""
+
+    ingestion_run: ProcessingRun
+    canonicalization_run: CanonicalizationRun
+
+
+def _to_run_record(row: MatchingRun, rule_version: RuleConfigurationVersion) -> MatchingRunRecord:
+    return MatchingRunRecord(
+        matching_run_id=row.matching_run_id,
+        snapshot_id=row.snapshot_id,
+        ingestion_run_id=row.ingestion_run_id,
+        canonicalization_run_id=row.canonicalization_run_id,
+        rule_version_id=row.rule_version_id,
+        rule_version_label=rule_version.version_label,
+        rule_version_provisional_label=rule_version.provisional_label,
+        declared_boundaries=tuple(row.declared_boundaries),
+        run_status=row.run_status,
+        started_at=row.started_at,
+        finalized_at=row.finalized_at,
+    )
+
+
 def _require(condition: bool, message: str) -> None:
     if not condition:
         raise MatchingIntegrityError(message)
+
+
+def _require_settled_canonicalization_run(canonicalization_run: CanonicalizationRun) -> None:
+    """Reject a canonicalization context that is still being written."""
+    if canonicalization_run.run_status == "RUNNING":
+        raise MatchingRunStateError(
+            f"canonicalization run {canonicalization_run.canonicalization_run_id} "
+            "is still RUNNING and holds no settled canonical context"
+        )
+
+
+def _resolve_context(
+    session: Session,
+    *,
+    snapshot_id: uuid.UUID,
+    ingestion_run_id: uuid.UUID,
+    canonicalization_run_id: uuid.UUID,
+) -> ResolvedMatchingContext:
+    """Verify the declared ingestion run, snapshot, and canonicalization context."""
+    canonicalization_run = session.get(CanonicalizationRun, canonicalization_run_id)
+    if canonicalization_run is None:
+        raise MatchingRunStateError(f"canonicalization run not found: {canonicalization_run_id}")
+    if canonicalization_run.ingestion_run_id != ingestion_run_id:
+        raise MatchingIntegrityError(
+            "the canonicalization run does not belong to the declared ingestion run"
+        )
+    _require_settled_canonicalization_run(canonicalization_run)
+
+    ingestion_run = session.get(ProcessingRun, ingestion_run_id)
+    if ingestion_run is None:
+        raise MatchingRunStateError(f"ingestion run not found: {ingestion_run_id}")
+    if ingestion_run.snapshot_id != snapshot_id:
+        raise MatchingIntegrityError("the ingestion run does not belong to the declared snapshot")
+
+    return ResolvedMatchingContext(
+        ingestion_run=ingestion_run,
+        canonicalization_run=canonicalization_run,
+    )
+
+
+def _insert_run(
+    session: Session,
+    *,
+    matching_run_id: uuid.UUID,
+    snapshot_id: uuid.UUID,
+    context: ResolvedMatchingContext,
+    rule_version_id: uuid.UUID,
+    boundaries: tuple[ReconciliationBoundary, ...],
+    started_at: datetime,
+) -> MatchingRun:
+    row = MatchingRun(
+        matching_run_id=matching_run_id,
+        snapshot_id=snapshot_id,
+        ingestion_run_id=context.ingestion_run.run_id,
+        canonicalization_run_id=context.canonicalization_run.canonicalization_run_id,
+        rule_version_id=rule_version_id,
+        declared_boundaries=[boundary.value for boundary in boundaries],
+        run_status="RUNNING",
+        started_at=started_at,
+        finalized_at=None,
+    )
+    session.add(row)
+    session.flush()
+    return row
 
 
 def _get_run(session: Session, matching_run_id: uuid.UUID) -> MatchingRun:
@@ -237,43 +343,62 @@ class MatchingRepository:
         )
 
         with session_scope(self._session_factory) as session:
-            canonicalization_run = session.get(CanonicalizationRun, run.canonicalization_run_id)
-            if canonicalization_run is None:
-                raise MatchingRunStateError(
-                    f"canonicalization run not found: {run.canonicalization_run_id}"
-                )
-            if canonicalization_run.ingestion_run_id != run.ingestion_run_id:
-                raise MatchingIntegrityError(
-                    "the canonicalization run does not belong to the declared ingestion run"
-                )
-            if canonicalization_run.run_status == "RUNNING":
-                raise MatchingRunStateError(
-                    f"canonicalization run {canonicalization_run.canonicalization_run_id} "
-                    "is still RUNNING and holds no settled canonical context"
-                )
-
-            ingestion_run = session.get(ProcessingRun, run.ingestion_run_id)
-            if ingestion_run is None:
-                raise MatchingRunStateError(f"ingestion run not found: {run.ingestion_run_id}")
-            if ingestion_run.snapshot_id != run.snapshot_id:
-                raise MatchingIntegrityError(
-                    "the ingestion run does not belong to the declared snapshot"
-                )
-
-            session.add(
-                MatchingRun(
-                    matching_run_id=run.matching_run_id,
-                    snapshot_id=run.snapshot_id,
-                    ingestion_run_id=run.ingestion_run_id,
-                    canonicalization_run_id=run.canonicalization_run_id,
-                    rule_version_id=run.rule_version_id,
-                    declared_boundaries=[boundary.value for boundary in run.boundaries],
-                    run_status="RUNNING",
-                    started_at=run.started_at,
-                    finalized_at=None,
-                )
+            context = _resolve_context(
+                session,
+                snapshot_id=run.snapshot_id,
+                ingestion_run_id=run.ingestion_run_id,
+                canonicalization_run_id=run.canonicalization_run_id,
             )
-            session.flush()
+            _insert_run(
+                session,
+                matching_run_id=run.matching_run_id,
+                snapshot_id=run.snapshot_id,
+                context=context,
+                rule_version_id=run.rule_version_id,
+                boundaries=run.boundaries,
+                started_at=run.started_at,
+            )
+
+    def create_run(
+        self,
+        *,
+        snapshot_id: uuid.UUID,
+        ingestion_run_id: uuid.UUID,
+        canonicalization_run_id: uuid.UUID,
+        rule_version_id: uuid.UUID,
+        boundaries: tuple[ReconciliationBoundary, ...],
+        started_at: datetime,
+    ) -> MatchingRunRecord:
+        """Resolve the context and insert one new RUNNING matching run atomically."""
+        _check_timezone(started_at, "started_at")
+        _require(len(boundaries) > 0, "a matching run requires at least one boundary")
+        _require(
+            len(boundaries) == len(set(boundaries)),
+            "a matching run must not declare the same boundary twice",
+        )
+
+        with session_scope(self._session_factory) as session:
+            context = _resolve_context(
+                session,
+                snapshot_id=snapshot_id,
+                ingestion_run_id=ingestion_run_id,
+                canonicalization_run_id=canonicalization_run_id,
+            )
+            rule_version = session.get(RuleConfigurationVersion, rule_version_id)
+            if rule_version is None:
+                raise MatchingRunStateError(
+                    f"rule configuration version not found: {rule_version_id}"
+                )
+            row = _insert_run(
+                session,
+                matching_run_id=uuid.uuid4(),
+                snapshot_id=snapshot_id,
+                context=context,
+                rule_version_id=rule_version_id,
+                boundaries=boundaries,
+                started_at=started_at,
+            )
+            return _to_run_record(row, rule_version)
 
     def create_comparison_unit(self, unit: ComparisonUnit, *, recorded_at: datetime) -> None:
         """Insert one comparison unit with its members in one transaction."""
