@@ -12,7 +12,7 @@
 | **Current Project Phase** | **`Product Definition`** |
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
@@ -243,7 +243,7 @@ These are **product-level quality expectations** supported by existing sources. 
 | **Repeatability** | The same snapshot and rule version can be processed again, with comparable outcomes. | `BR-018`, `PD-09` | Run identity is defined by `BR-018`; period-edge handling remains open (`OQ-023`). |
 | **Explainability** | Outcomes state the evidence, boundary, unit, disposition, and limitations without asserting unsupported causes. | `BR-017`, `BR-022`, `BG-005` | Interaction model open (`OQ-006`). |
 | **Source data integrity** | Source values are read-only, preserved, and never silently repaired. | `PD-11`, `CN-05`, `BR-020` | No gap in behavior; change authority stays open (`OQ-018`). |
-| **Conservative behavior** | Safety is preferred over coverage; unsupported confirmation is a failure. | `PD-10`, `CN-07`, `BR-013` | Exact criteria open (`OQ-004`). |
+| **Conservative behavior** | Safety is preferred over coverage; unsupported confirmation is a failure. | `PD-10`, `CN-07`, `BR-013` | Six `OQ-004` policy groups and `OQ-003` boundary keys approved. Source-contract limitations remain. |
 | **Explicit uncertainty** | Missing evidence and unresolved conditions are visible and never presented as resolved. | `BR-014`, `BR-022` | Retention of unresolved status open (`OQ-025`). |
 | **Evidence preservation** | Evidence packets and source references survive across runs where supported. | `BR-017`, `BR-018` | Investigation status and evidence retention scope open (`OQ-025`); `OQ-013` concerns scenario parameters, not retention. |
 | **Controlled reprocessing** | Reprocessing differences are visible and never hidden. | `BR-018`, `BR-022`, `PR-060`, `PR-061`, `PR-068` | None blocking; the comparison mechanism and identity structure are defined in `run-comparison-design.md`; `OQ-004` limits only the identity component list. |
@@ -281,24 +281,24 @@ An item here is not a future commitment. Deferred scope items (`CAP-033`, `CAP-0
 
 ## 8. Open Question Dependency Register
 
-The descriptions below use the exact meaning in `assumptions-and-constraints.md` §Open Questions. No question is resolved.
+The descriptions below use the exact meaning in `assumptions-and-constraints.md` §Open Questions. No question is resolved without an approved Project Decision. The approved Phase 8.7 decisions are noted in the relevant rows.
 
 | OQ | Preserved Meaning (short form) | Affected PRs | Effect |
 | :--- | :--- | :--- | :--- |
 | `OQ-001` | Domain-rule traceability prefix (for example `DR-NNN`) versus document-section reference | None | Rule references remain section-based until decided; no requirement behavior is blocked. |
 | `OQ-002` | Whether empty domain subdirectories remain untracked in Git | None | Repository governance only; no PR effect. |
-| `OQ-003` | Fictional operational details defining the initial workflow (order capture, payment methods, gateway settlement cycles, bank statement structures) | `PR-003`, `PR-008`, `PR-009`, `PR-012`, `PR-014`, `PR-036` | Source field, status, and structure meaning remains scenario-dependent. |
-| `OQ-004` | Exact Conservative Matching rules, tolerance boundaries, and ambiguity criteria | `PR-016`, `PR-022`, `PR-023`, `PR-028`, `PR-029`, `PR-030`, `PR-031`, `PR-034`, `PR-035`, `PR-066` | Final matching and ambiguity rules cannot be fixed; only declared provisional rules can be applied. |
+| `OQ-003` | Source attributes and exact cross-boundary link keys, alongside fictional workflow details | `PR-003`, `PR-008`, `PR-009`, `PR-012`, `PR-014`, `PR-036` | Boundary keys are approved for policy. Source shapes remain provisional, and external source-contract changes remain. |
+| `OQ-004` | Exact Conservative Matching rules, tolerance boundaries, and ambiguity criteria | `PR-016`, `PR-022`, `PR-023`, `PR-028`, `PR-029`, `PR-030`, `PR-031`, `PR-034`, `PR-035`, `PR-066` | Partially resolved. The six Phase 8.7 policy groups are approved. `OQ-003` boundary keys are approved for policy. Source-contract limitations remain. |
 | `OQ-005` | Synthetic dataset volume, schema shapes, and discrepancy patterns | `PR-001`, `PR-002`, `PR-003`, `PR-004`, `PR-039`, `PR-044`, `PR-069` | Fixture shape and validation depth remain provisional; no capability behavior is blocked beyond that depth. |
 | `OQ-006` | Finance Operations interaction model | `PR-035`, `PR-047`, `PR-063` | Presentation mechanism is not defined; no interface requirement is written. |
 | `OQ-007` | Scenario problem frequency, severity, financial impact, and operational consequences | None | No severity, frequency, or impact is asserted; no requirement behavior is blocked. |
 | `OQ-008` | Future-scope payment channels (COD, Direct Bank Transfers) | None | Out of current scope (`CN-01`). |
 | `OQ-009` | Future-scope multi-currency support | None | Out of current scope (`CN-02`). |
-| `OQ-010` | Order recognition milestone | `PR-008`, `PR-017`, `PR-020` | Eligible order population is provisional. |
-| `OQ-011` | Number of payment gateways and bank accounts | `PR-012`, `PR-014`, `PR-018`, `PR-019`, `PR-023`, `PR-025` | Multi-gateway or multi-account behavior is not defined. |
-| `OQ-012` | Refunds and adjustment events in the initial scenario | `PR-009`, `PR-010`, `PR-011`, `PR-013`, `PR-024`, `PR-027`, `PR-040`, `PR-041`, `PR-042`, `PR-043`, `PR-065` | Reversal and adjustment event scope is provisional. |
+| `OQ-010` | Order recognition milestone | `PR-008`, `PR-017`, `PR-020` | Resolved on `2026-12-29`. `confirmed` and `fulfilled` are eligible; `cancelled` is Ineligible. |
+| `OQ-011` | Number of payment gateways and bank accounts | `PR-012`, `PR-014`, `PR-018`, `PR-019`, `PR-023`, `PR-025` | Resolved for policy. Independent scopes; no cross-scope matching. Source scope identity remains limited. |
+| `OQ-012` | Refunds and adjustment events in the initial scenario | `PR-009`, `PR-010`, `PR-011`, `PR-013`, `PR-024`, `PR-027`, `PR-040`, `PR-041`, `PR-042`, `PR-043`, `PR-065` | Resolved for initial scope. Capture-only events; refunds, partial captures, chargebacks, and adjustments excluded. |
 | `OQ-013` | Explicit fictional scenario parameters for discrepancy frequency, severity, and KPI targets | None | No scenario targets or severity thresholds are set; no requirement behavior is blocked. |
-| `OQ-014` | Gateway settlement timing and fee parameters | `PR-012`, `PR-013`, `PR-018`, `PR-025`, `PR-041`, `PR-042`, `PR-043`, `PR-065` | Fee and settlement explanation is limited to documented source components. |
+| `OQ-014` | Gateway settlement timing and fee parameters | `PR-012`, `PR-013`, `PR-018`, `PR-025`, `PR-041`, `PR-042`, `PR-043`, `PR-065` | Resolved for net-payout comparison. Gross-to-net explanation remains deferred; no fee, VAT, or adjustment rule is invented. |
 | `OQ-015` | Order source-of-truth system (OMS only or also an accounting/ERP ledger) | `PR-008`, `PR-020` | No extra comparison source is assumed. |
 | `OQ-016` | Discrepancy resolution approval and closure authority | `PR-028`, `PR-046`, `PR-052`, `PR-053` | No closure or approval interaction is defined. |
 | `OQ-017` | Cross-team disagreement ownership | `PR-004`, `PR-054` | Routing stays a report, not a decision. |
@@ -307,8 +307,8 @@ The descriptions below use the exact meaning in `assumptions-and-constraints.md`
 | `OQ-020` | Refund and chargeback review ownership | None | Refund evidence can be represented and surfaced; review ownership is unassigned and blocks no requirement. |
 | `OQ-021` | Data completeness sign-off | `PR-007`, `PR-054`, `PR-067` | Completeness evidence is recorded; sign-off is not claimed. |
 | `OQ-022` | Business-approved timing tolerances and delay thresholds | `PR-037` | Only delay-breach classification is constrained and remains `SHOULD`/blocked. Recording timing observations (`PR-036`), evaluating reconciliation boundaries (`PR-019`), and surfacing missing settlement evidence (`PR-025`) do not depend on it. |
-| `OQ-023` | Period cutoff and in-flight transaction handling | `PR-007`, `PR-037`, `PR-038` | Period-edge behavior is provisional; recording a timing observation (`PR-036`), run identity, and run comparison do not depend on it. |
-| `OQ-024` | Order confirmation versus payment capture sequence | `PR-008`, `PR-017`, `PR-020` | Expected relationship sequence is provisional. |
+| `OQ-023` | Period cutoff and in-flight transaction handling | `PR-007`, `PR-037`, `PR-038` | Resolved for initial scope. Cross-period matching and in-flight items are deferred; no cutoff rule is approved. |
+| `OQ-024` | Order confirmation versus payment capture sequence | `PR-008`, `PR-017`, `PR-020` | Resolved on `2026-12-29`. Capture is the money event; temporal order alone never proves disqualification. |
 | `OQ-025` | Unresolved exception tracking and evidence retention scope | `PR-055` | Retained investigation status and notes are staged as `SHOULD` and blocked; evidence packets, unresolved marking, ordinary run history, and reprocessing comparison do not depend on it. |
 | `OQ-026` | Official identifier convention for Business Goals and KPIs | `PR-069` | `BG`/`KPI` references remain provisional labels. |
 | `OQ-027` | Register file path alignment (`DOCUMENTATION_INDEX.md` vs existing file) | None | Documentation navigation only; no PR effect. |
@@ -464,7 +464,7 @@ The inverse view lists the PRs that produce data for each existing KPI definitio
 
 See §8 for the authoritative PR-to-OQ mapping per Open Question. Summary of PRs by dependency count:
 
-- `OQ-004` (matching criteria) and `OQ-012` (refund/adjustment events) affect the largest PR sets.
+- `OQ-004` (remaining matching-policy detail and `OQ-003` link keys) and `OQ-012` (refund/adjustment events) affect the largest PR sets.
 - `OQ-022`, `OQ-023`, `OQ-025` block or limit the `SHOULD` requirements and period/retention behavior.
 - `OQ-016`–`OQ-021` constrain authority, closure, routing, sign-off, and retention behavior.
 - `OQ-002`, `OQ-008`, `OQ-009`, `OQ-027` have no PR dependency.
@@ -536,6 +536,8 @@ See §8 for the authoritative PR-to-OQ mapping per Open Question. Summary of PRs
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-19` | `Draft` / `Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: raised `PR-060` and `PR-068` maturity from `Provisional evaluation` to `Defined now` because the comparison mechanism and identity structure now exist in `run-comparison-design.md`; clarified the dependency cells of `PR-060`, `PR-061`, and `PR-068` and the `Controlled reprocessing` quality expectation so that only the identity component list, not the capability, remains limited by `OQ-004`. No requirement text, priority, identifier, or Open Question status changed. |
+| `2026-12-29` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded that the six Phase 8.7 matching policy groups under `OQ-004` are approved. Updated the quality-expectation and Open Question summary rows so `OQ-004` reads as partially resolved and exact source attributes and link keys remain under `OQ-003`. No requirement statement, priority, or identifier changed. |
+| `2026-12-29` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded the Project Owner-approved `OQ-003` boundary keys and the approved `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024` decisions. External source-contract limitations remain. No requirement statement, priority, or identifier changed. |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Final dependency precision fix: removed `OQ-022` from `PR-019` and `PR-025` while keeping it on `PR-037`; updated the `OQ-022` register row to separate timing observations, boundary evaluation, and missing-evidence reporting from delay-breach classification; preserved `PR-036` as independent of timing-threshold approval. All 70 PRs, IDs, statements, and traceability preserved otherwise. |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Final Product refinement: removed threshold dependencies from `PR-036`, retention from `PR-047` and `PR-053`, severity/impact parameters from `PR-046` and `PR-070`, and `OQ-001` from `PR-051`; removed `OQ-019` and `OQ-020` from representation/surfacing requirements (`PR-011`, `PR-024`, `PR-025`, `PR-040`); aligned `PR-069` capability mapping to the full 12-KPI capability union. All 70 PRs, IDs, statements, and traceability preserved otherwise. |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Cross-document refinement: corrected `OQ-003`, `OQ-013`, `OQ-015`, `OQ-023`, and `OQ-025` dependencies and meanings; `PR-006` acceptance aligned to source-integrity wording; `PR-012` represents supplied fields and marks absent fields unavailable; `PR-055` depends on `OQ-025` only; `OQ-025` removed from ordinary run history and run comparison (`PR-058`, `PR-060`, `PR-061`, `PR-068`); `OQ-015` removed from `PR-036`; `PR-069` capability mapping broadened to the capabilities that produce KPI data; §6 retention gaps and §10.2 source notes corrected. All 70 PRs and their identifiers preserved. |

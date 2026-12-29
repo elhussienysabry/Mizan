@@ -40,7 +40,7 @@ This is a risk register, not a risk response plan. It records exposure and recom
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`) |
 | **Review Workstream** | Architecture approval review. This is this folder's activity inside the current phase, not a new project phase. |
-| **Last Updated** | `2026-12-22` |
+| **Last Updated** | `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 
@@ -80,7 +80,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | :--- | :--- | :--- | :--- |
 | **Structural implementation** | Can proceed. | Approved project decisions `PD-06`–`PD-13`, the approved technical design documents, and the data architecture. | Input preservation, exact decimal handling, canonical records, boundary evaluation, run identity, insert-once records, evidence packets, failure reporting. |
 | **Policy-dependent behaviour** | Stays provisional or deferred. | A labelled provisional rule (`PR-020`), and nothing more. | Which candidates form a match, the eligibility milestone, event scope, delay-breach classification, period cutoff. |
-| **Work that needs a Project Owner decision first** | Cannot start. | A recorded Project Owner decision. | The interaction surface (`OQ-006`), the persistence and processing technology (`ADR-006`, `ADR-007`), repeated-request behaviour, retry and resume semantics, audit-write ordering. |
+| **Work that needs a Project Owner decision first** | Cannot start. | A recorded Project Owner decision. | The interaction surface (`OQ-006`), repeated-request behaviour, retry and resume semantics, audit-write ordering. `ADR-006` and `ADR-007` are accepted. |
 
 `[Verified Fact]` **All 14 technical design documents are approved; file metadata differs for one.** The Project Owner approved all 14 documents in `06-technical-design/`. Thirteen record `Document Status` `Approved`; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) still records `Draft / Pending Review` and states in its own text that approval has not been granted. That approval-record conflict is preserved, and its proposed entries `Q-1`–`Q-3` remain pending. Structural work may rely on the approved design documents, but the metadata conflict does not authorise treating those proposed entries as settled or comparison initiation as decided.
 
@@ -98,8 +98,8 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | **Likelihood** | `Not Assessed`. No failure rate is measured or claimed. |
 | **Impact** | High. |
 | **Existing controls** | Conservative Matching (`PD-10`, `CN-07`, `ADR-005`); no confirmation from amount or date alone (`PR-029`); ambiguous candidates preserved (`PR-031`, `PR-032`); invariant 8; property checks; cases `VC-15`–`VC-19`. |
-| **Remaining exposure** | The exact rules and ambiguity criteria are open (`OQ-004`). Controls are stated, not verified. No test has run. |
-| **Next action** | Decide `OQ-004`, then verify the no-false-confirmation properties. |
+| **Remaining exposure** | The matching rules and ambiguity criteria are approved. Source coverage limits remain (`OQ-003`). Controls are stated, not verified. No test has run. |
+| **Next action** | Implement and verify the approved no-false-confirmation properties within the supported boundaries. |
 | **Related** | `OQ-004`, `ADR-005`, `PR-029` |
 
 #### `RISK-02` Too few records are confirmed, so investigation effort rises
@@ -121,13 +121,13 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | Field | Content |
 | :--- | :--- |
 | **Kind** | Existing limitation, partly controlled. |
-| **Cause or condition** | A file can be truncated, empty, or structurally inconsistent. Period cutoff and in-flight transactions are unresolved (`OQ-023`). |
+| **Cause or condition** | A file can be truncated, empty, or structurally inconsistent. Cross-period matching and in-flight treatment are deferred (`OQ-023`). |
 | **Potential impact** | Coverage claims become wrong. Missing records look like unmatched financial items, which is a financial conclusion from a data defect. |
 | **Likelihood** | `Not Assessed`. |
 | **Impact** | High. It can produce a misleading financial picture and false exceptions. |
 | **Existing controls** | File-level failure with zero records instead of silent tolerance (`PR-044`, [security-design.md](../07-reliability-security/security-design.md) §5.3 rule 4); preservation before validation; technical conditions kept apart from financial dispositions ([reconciliation-execution-design.md](../06-technical-design/reconciliation-execution-design.md)); completeness check (`PR-007`). |
-| **Remaining exposure** | No sign-off role exists (`OQ-021`). No cutoff rule exists (`OQ-023`). A subtle structural defect inside a well-formed file is not covered. |
-| **Next action** | Decide `OQ-023` and `OQ-021`. Verify the file-level failure case `VC-02` and the input-file failure scenarios `FS-01`–`FS-05`. |
+| **Remaining exposure** | No sign-off role exists (`OQ-021`). No cutoff rule exists; cross-period matching is deferred (`OQ-023`). A subtle structural defect inside a well-formed file is not covered. |
+| **Next action** | Decide `OQ-021`. Keep the approved `OQ-023` deferral. Verify the file-level failure case `VC-02` and the input-file failure scenarios `FS-01`–`FS-05`. |
 | **Related** | `OQ-021`, `OQ-023`, `PR-007` |
 
 #### `RISK-04` The available evidence cannot decide a case
@@ -149,7 +149,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | Field | Content |
 | :--- | :--- |
 | **Kind** | Delivery risk, present today. |
-| **Cause or condition** | `OQ-004`, `OQ-010`, `OQ-012`, `OQ-022`, `OQ-023`, and `OQ-024` are open. They set matching rules, eligibility, event scope, timing, cutoff, and sequence. |
+| **Cause or condition** | The matching policy decisions `OQ-003`, `OQ-004`, `OQ-010`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024` are approved for policy. `OQ-022` remains open. Source-contract limitations remain. |
 | **Potential impact** | Rules get written into code by default. A later decision then requires rework, or the code becomes the real policy without approval. |
 | **Likelihood** | High for the condition, because the questions are open in every source document today. |
 | **Impact** | High. It affects correctness and governance. |
@@ -261,13 +261,13 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | Field | Content |
 | :--- | :--- |
 | **Kind** | Existing limitation. |
-| **Cause or condition** | `ADR-006` (PostgreSQL) and `ADR-007` (Polars) are `Proposed`. No benchmark has run. Dependency review is planned only at phase boundaries. Ingestion, storage, and precision detail still need decisions. |
+| **Cause or condition** | `ADR-006` (PostgreSQL) and `ADR-007` (Python + Polars) are `Accepted`. No benchmark has run. Dependency review is planned only at phase boundaries. Ingestion, storage, and precision detail still need design decisions. |
 | **Potential impact** | A technology choice may not fit the workload. Rework follows, or an unmeasured performance expectation enters discussions. |
 | **Likelihood** | `Not Assessed`. |
 | **Impact** | Medium. |
 | **Existing controls** | Polars is not mandatory for every operation; no performance result is claimed; the benchmark design defines how to measure; dependency versions are to be pinned; the design keeps processing roles separate from the tool choice. |
 | **Remaining exposure** | No measurement exists, so the fit is unknown. An approved physical design rests on two proposed decisions. |
-| **Next action** | Decide `ADR-006` and `ADR-007`, then run the benchmark design. |
+| **Next action** | Run the benchmark design after implementation is authorized. |
 | **Related** | `ADR-006`, `ADR-007`, `OQ-005` |
 
 #### `RISK-14` A proposed or stale statement is relied on as approved
@@ -281,7 +281,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | **Impact** | Medium. |
 | **Existing controls** | Every document states its own status; proposed items are labelled `[Proposed Decision]`; the index separates approved documents from proposed decisions; this folder records the gaps and separates approval given from approval recorded. |
 | **Remaining exposure** | No rule prevents a reader from skipping the status block. No approval stamp distinguishes a proposed ADR from an approved one at a glance, and conflicting metadata/approval-history entries are not automatically reconciled. |
-| **Next action** | Record the approvals already given consistently in the approved documents' metadata, reconcile the conflicting approval-history entries for `run-comparison-design.md`, `benchmark-design.md`, and `test-evidence/README.md`, review the remaining findings in [architecture-review-record.md](./architecture-review-record.md) §5.6, decide the preserved `ASM-001`/`OQ-027` path items, and decide `ADR-006`–`ADR-010`. This document changes no metadata itself. |
+| **Next action** | Record the approvals already given consistently in the approved documents' metadata, reconcile the conflicting approval-history entries for `run-comparison-design.md`, `benchmark-design.md`, and `test-evidence/README.md`, review the remaining findings in [architecture-review-record.md](./architecture-review-record.md) §5.6, decide the preserved `ASM-001`/`OQ-027` path items, and decide `ADR-008`–`ADR-010`. `ADR-006` and `ADR-007` are accepted. This document changes no metadata itself. |
 | **Related** | `ADR-006`–`ADR-010`; `AR-02`, `AR-03`, `AR-04`, `AR-09` |
 
 ### 5.4 Risk Summary
@@ -306,10 +306,10 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 
 - `[Assumption]` The controls listed in the register are design statements. This assessment treats them as intended behaviour, not as verified behaviour.
 - `[Assumption]` A defect in how a document records a decision is a real delivery risk, because delivery reads the documents. This assumption justifies `RISK-14`.
-- `[Open Question][OQ-004]` Matching rules remain open. `RISK-01` and `RISK-02` stay open with them.
+- `[Open Question][OQ-004]` The matching policy is approved; `OQ-004` is partially resolved. Source-contract limits and unverified controls keep `RISK-01` and `RISK-02` open.
 - `[Open Question][OQ-005]` Synthetic dataset shape and volume remain open. `RISK-12` and `RISK-13` depend on it.
 - `[Open Question][OQ-006]` The interaction surface remains open. `RISK-06`, `RISK-07`, and `RISK-11` depend on it.
-- `[Open Question][OQ-021]`, `[Open Question][OQ-023]` Data completeness sign-off and period cutoff remain open. `RISK-03` depends on both.
+- `[Open Question][OQ-021]` Data completeness sign-off remains open. `OQ-023` is deferred for the initial scope: no cutoff rule is approved. `RISK-03` depends on both.
 - `[Open Question][OQ-025]` Investigation retention remains open. `RISK-04`, `RISK-08`, and `RISK-10` depend on it.
 - `[Verified Fact]` No Open Question was resolved, downgraded, or closed by this assessment.
 
@@ -354,3 +354,5 @@ Governance and peers:
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency correction. §5.2 now says structural work relies on the approved technical design documents rather than on the whole folder, and states that 13 of 14 documents record `Approved` while `run-comparison-design.md` stays `Draft / Pending Review`. One pending design document does not block structural work elsewhere and does not settle comparison behaviour. No risk, likelihood, impact, Open Question, or other document changed. |
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Wording correction only. §5.2 states that `run-comparison-design.md` stays `Draft / Pending Review` until its separate re-review and approval, and that its pending state does not block unrelated structural work and does not settle comparison behaviour. The three kinds of work are unchanged, and so are all 14 risks. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation. §5.2 now records that all 14 `06-technical-design/` documents are approved, while `run-comparison-design.md` metadata still reads `Draft / Pending Review` and its proposed entries `Q-1`–`Q-3` remain pending. Updated `RISK-14` cause, remaining exposure, next action, and related references to reflect approval of all ten folders, corrected component-count and legacy-path items, preserved `ASM-001`/`OQ-027`, and approval-history conflicts in `08-testing/`. No risk count, likelihood, impact, ADR status, Open Question, or approval metadata changed. |
+| `2026-12-29` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded the approved Phase 8.7 matching decisions. Affected risk rows now separate approved policy from remaining source-contract limits and unverified controls. `OQ-022` remains open. No risk count, likelihood, impact, ADR status, or approval metadata changed. |
+| `2026-12-29` | `Draft` / `Pending Review` | Project Owner | Accepted `ADR-006` and `ADR-007`. Updated risk rows that treated the persistence and processing technology as proposed. `ADR-008` to `ADR-010` remain `Proposed`. Phase 8.8 start remains unauthorized. |

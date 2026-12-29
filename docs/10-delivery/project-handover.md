@@ -39,7 +39,8 @@ This document is the starting point for a developer or team that joins MIZAN. It
 | **Approval State** | Approved |
 | **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`) |
 | **Review Workstream** | Delivery planning, the final documentation layer. This is an activity inside the current phase, not a new project phase. |
-| **Last Updated** | `2026-12-22` |
+| **Last Updated** | `2026-12-29` |
+| **Revision Review** | Approved by Project Owner on `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Approved) |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
@@ -132,8 +133,8 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 | :--- | :--- | :--- |
 | Shape | Modular Monolith: one local application with internally separated areas | Established (`PD-12`, `ADR-001`) |
 | Deployment | Local Developer Tool | Established (`PD-09`) |
-| Persistence technology | PostgreSQL as the intended local store | **Proposed** (`ADR-006`) |
-| Processing runtime | Python with Polars for tabular processing | **Proposed** (`ADR-007`) |
+| Persistence technology | PostgreSQL as the local store | **Accepted** (`ADR-006`, `2026-12-29`) |
+| Processing runtime | Python with Polars for tabular processing | **Accepted** (`ADR-007`, `2026-12-29`); Polars is optional |
 | Stack direction | `PD-13` names the intended stack; it does not approve the two ADRs | Established as direction only |
 | Separation of outcomes | Technical processing outcomes reported separately from financial outcomes | **Proposed** (`ADR-008`), applied in the design as proposed direction |
 | Evidence as a first-class concern | Evidence and provenance stored with every outcome | **Proposed** (`ADR-009`) |
@@ -224,8 +225,8 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 | `ADR-003` CSV synthetic input boundary | Recorded — established (`PD-08`) | Read CSV files. Add no production connectors. |
 | `ADR-004` Read-only source integrity | Recorded — established (`PD-11`) | Never write to source records or post financial entries. |
 | `ADR-005` Conservative Matching philosophy | Recorded — established (`PD-10`) | Prefer an unresolved case over an unsupported confirmation. |
-| `ADR-006` PostgreSQL | **Proposed** | A decision is needed before the store is fixed in code. |
-| `ADR-007` Python and Polars | **Proposed** | A decision is needed before the runtime is fixed in code. |
+| `ADR-006` PostgreSQL | **Accepted** (`2026-12-29`) | Schema and migrations still need separate design and authorization. |
+| `ADR-007` Python and Polars | **Accepted** (`2026-12-29`) | Polars is optional; no performance claim is approved. |
 | `ADR-008` Separate technical and financial outcomes | **Proposed** | The design already applies it, as proposed direction. |
 | `ADR-009` Evidence and provenance first-class | **Proposed** | Same: designed, not decided. |
 | `ADR-010` Explicit run identity and controlled reprocessing | **Proposed** | Same: designed, not decided. |
@@ -234,17 +235,19 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 
 ### 5.12 Open Questions that matter most
 
-`[Verified Fact]` All Open Questions `OQ-001` to `OQ-027` are unresolved. These affect implementation directly.
+`[Verified Fact]` Open Questions `OQ-001` to `OQ-027` remain open, except for the approved Phase 8.7 decisions: `OQ-003` (policy), `OQ-004` (partially), `OQ-010`, `OQ-011` (policy), `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024`. External source-contract limitations remain.
 
 | Question | Subject | What it blocks |
 | :--- | :--- | :--- |
-| `OQ-004` | Exact matching rules, tolerances, ambiguity criteria | Final matching behaviour |
+| `OQ-003` | Boundary keys approved for policy; external source-contract changes remain | Complete coverage and the deferred settlements↔bank boundary |
+| `OQ-004` | Six matching policy groups approved | No policy block; source availability limits remain |
 | `OQ-006` | How Finance Operations interacts with MIZAN | Every user-facing surface |
-| `OQ-010`, `OQ-024` | Order eligibility milestone; confirmation and capture sequence | Eligibility and sequencing behaviour |
-| `OQ-012` | Refund, partial-capture, chargeback, and adjustment scope | Reverse and partial event handling |
-| `OQ-014` | Settlement timing, cutoff cadence, fee structure | Fee and payout behaviour |
+| `OQ-010`, `OQ-024` | Approved eligibility and sequence rules | No policy block |
+| `OQ-011` | Independent scopes approved; source scope identity absent | Complete gateway and account coverage |
+| `OQ-012` | Capture-only initial scope approved | Refund, partial-capture, chargeback, and adjustment handling |
+| `OQ-014` | Net-payout comparison approved; gross-to-net deferred | Fee and gross-to-net explanation |
 | `OQ-022` | Timing tolerances and delay thresholds | Delay-breach classification |
-| `OQ-023` | Period cutoff and in-flight transactions | Period-edge behaviour |
+| `OQ-023` | Cross-period matching deferred | Period-edge behaviour |
 | `OQ-025` | Retention of investigation status and evidence | Retention behaviour |
 | `OQ-016` to `OQ-021` | Closure authority, ownership, escalation, sign-off | What the tool may present as final |
 | `OQ-003`, `OQ-005` | Scenario detail; synthetic dataset volume and shape | Fixture detail and validation depth |
@@ -283,7 +286,7 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 | :--- | :--- | :--- |
 | **Technically Ready** | The approved design covers a defined structural task, and no unresolved policy decision controls it. | True for the slice below |
 | **Authorized to Start** | The Project Owner has explicitly authorized implementation. | **Not recorded** |
-| **Technology Ready** | The technology the code depends on is decided: `ADR-007` for the runtime, `ADR-006` for the store. | **Not decided.** Both ADRs are `Proposed` |
+| **Technology Ready** | The technology the code depends on is decided: `ADR-007` for the runtime, `ADR-006` for the store. | **Decided.** Both ADRs are `Accepted` on `2026-12-29`. |
 
 **Reading order, as a suggestion:**
 
@@ -298,14 +301,15 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 
 **Work that waits for a technology decision, even when it is technically ready:**
 
-- Any code that runs waits for `ADR-007`, because the processing runtime is not decided.
-- Any code that reads from or writes to the store waits for `ADR-006`. Keeping records in memory does not need it.
+- Any code that runs still needs explicit start authorization. `ADR-007` is accepted.
+- Any code that reads from or writes to the store still needs schema design and explicit start authorization. `ADR-006` is accepted.
 
 **Work that waits for a policy decision:**
 
-- Matching rules, tolerances, and ambiguity criteria wait for `OQ-004`.
+- Matching policy and boundary keys are approved. Orders↔payments and line-detail payments↔settlements can proceed within source limits.
+- Settlements↔bank waits for a structured key. External source-contract changes are not implemented.
 - Any user-facing surface waits for `OQ-006`.
-- Eligibility and sequence wait for `OQ-010` and `OQ-024`. Event scope waits for `OQ-012`. Timing, cutoff, and fee behaviour wait for `OQ-014`, `OQ-022`, and `OQ-023`. Retention waits for `OQ-025`.
+- Delay classification waits for `OQ-022`. Retention waits for `OQ-025`. Gross-to-net explanation remains deferred.
 
 `[Verified Fact]` Record every result you claim. A claim without a recorded check does not count.
 
@@ -348,7 +352,7 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 
 - `[Assumption]` Approval states in the review workflow are taken from the Project Owner's report. The repository does not contain the review record.
 - `[Assumption]` A newcomer reads this document after [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md), which owns the folder map and the status rules.
-- `[Open Question]` All Open Questions `OQ-001` to `OQ-027` remain open. §5.12 lists those that affect implementation directly.
+- `[Open Question]` Open Questions `OQ-001` to `OQ-027` remain open, except for the approved Phase 8.7 decisions. §5.12 lists those that affect implementation directly.
 - `[Proposed Decision]` The suggested starting point in §5.14 is advice, not an approved work item.
 
 ## 7. References
@@ -401,3 +405,6 @@ Decision evidence and verification:
 | `2026-12-21` | `Approved` | Project Owner | Project Owner approval of `10-delivery/` and of this document recorded. `Document Status` changed from `Draft / Pending Review` to `Approved`, and `Approval State` from `Pending Review` to `Approved`. No `ADR`, Open Question, or implementation authorization is approved by this act. |
 | `2026-12-21` | `Approved` | Documentation / Coding Agent | Documentation state reconciliation after the folder-level reviews. §5.15 now records the Project Owner folder approval in every row, `08-testing/` as not yet approved as a folder, and `10-delivery/` as approved. §5.16 no longer calls the index stale for `09-decisions/` and `10-delivery/`, because the index now lists both. No approval, approval date, or metadata was invented, and no Open Question changed. |
 | `2026-12-22` | `Approved` | Documentation / Coding Agent | Documentation reconciliation. §5.7, §5.9, §5.10, §5.15, and §5.16 now record all ten folders approved, all 14 `06-technical-design/` documents approved, the complete `08-testing/` folder approved with mixed metadata/approval-history records, and approval of `07-reliability-security/` on `2026-12-20`. Updated the component-count statement to the corrected 16, recorded the corrected "twelve" wording and legacy-path corrections, and preserved `ASM-001`, `OQ-027`, the metadata/approval-history conflicts, and pending `Q-1`–`Q-3`. No risk, Open Question, ADR status, approval metadata, or implementation authorization changed; Project Owner re-review of this revised approved document is required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded that the six `OQ-004` matching policy groups are approved and that exact source attributes and link keys remain under `OQ-003`. Updated the Open Questions summary and the work-that-waits list. No risk, `ADR` status, approval metadata, or implementation authorization changed; Project Owner re-review is required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the Project Owner-approved Phase 8.7 final package: `OQ-003` boundary keys and the `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024` decisions. Updated the Open Questions table and work-that-waits list. External source-contract limitations remain. No risk, `ADR` status, approval metadata, or implementation authorization changed. |
+| `2026-12-29` | `Approved` | Project Owner | Approved the revised Phase 8.7 handover and accepted `ADR-006` and `ADR-007`. Phase 8.8 start remains unauthorized. |

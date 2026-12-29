@@ -12,7 +12,7 @@
 | **Project Phase** | **`Architecture & System Design`** |
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
@@ -45,7 +45,7 @@ Architecture decisions are recorded to make the reasoning, alternatives, consequ
 - `[Out of Scope]` Detailed module boundaries, component interfaces, package structure, and dependency rules (planned for `component-architecture.md`).
 - `[Out of Scope]` Database schemas, migrations, tables, columns, and indexes.
 - `[Out of Scope]` API contracts, CLI commands, UI design, and interaction formats (`OQ-006`).
-- `[Out of Scope]` Detailed processing algorithms, matching rules, tolerances, thresholds, scoring, or timing rules (`OQ-004`, `OQ-022`).
+- `[Out of Scope]` Detailed processing algorithms, scoring, or business timing thresholds (`OQ-022`). Matching rules and tolerances are approved in [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md) §14.
 - `[Out of Scope]` Deployment topology, container configuration, and infrastructure design.
 - `[Out of Scope]` Performance benchmarks, measured benefits, production requirements, or security guarantees.
 - `[Out of Scope]` Resolving, renumbering, or reinterpreting any Open Question or existing identifier.
@@ -107,7 +107,7 @@ Every decision record in §5 contains:
 | Input data | `PD-08` | Synthetic Financial Data; source exports are CSV files. | `DOCUMENTATION_INDEX.md` §5.E |
 | Currency scope | `PD-06` | `EGP` only. | `company-profile.md`; `assumptions-and-constraints.md` §6 |
 | Payment channel | `PD-07` | Online Card Payments through a Payment Gateway only. | `company-profile.md`; `assumptions-and-constraints.md` §6 |
-| Matching philosophy | `PD-10` | Conservative Matching; exact rules and ambiguity criteria remain open (`OQ-004`). | `DOCUMENTATION_INDEX.md` §5.E |
+| Matching philosophy | `PD-10` | Conservative Matching; rules and ambiguity criteria are approved (`OQ-004`). Source limits remain under `OQ-003`. | `DOCUMENTATION_INDEX.md` §5.E; [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md) §14 |
 | Source integrity | `PD-11` | Read-only; no source modification, refunds, journal entries, or financial adjustments. | `business-goals-and-kpis.md` §4 |
 | Intended technology stack | `PD-13` | Python, PostgreSQL, Polars, FastAPI, Typer, Docker, Pytest, Hypothesis. A direction, not an implementation specification. | `DOCUMENTATION_INDEX.md` §5.E |
 
@@ -200,14 +200,14 @@ Every decision record in §5 contains:
 | **ADR ID** | `ADR-005` (document-local) |
 | **Title** | Conservative Matching Philosophy |
 | **Status** | **Recorded — Established Project Decision (`PD-10`)**; record drafted for Project Owner review |
-| **Context** | Financial records use different identifiers, timestamps, and granularities (`ASM-013`). Confirming an unsupported relationship can hide a real discrepancy (`BR-013`). Ambiguous candidates must remain unconfirmed (`CN-07`). Exact matching rules, candidate criteria, ambiguity criteria, and matching tolerance boundaries (if any) are unresolved (`OQ-004`). Business-approved timing tolerances and delay thresholds (`OQ-022`) concern timing-exception classification separately and do not define matching criteria. |
+| **Context** | Financial records use different identifiers, timestamps, and granularities (`ASM-013`). Confirming an unsupported relationship can hide a real discrepancy (`BR-013`). Ambiguous candidates must remain unconfirmed (`CN-07`). The matching rules, candidate criteria, ambiguity criteria, and tolerance boundaries are approved (`OQ-004`). Source coverage limits remain under `OQ-003`. Business-approved timing tolerances and delay thresholds (`OQ-022`) concern timing-exception classification separately and do not define matching criteria. |
 | **Decision** | Apply Conservative Matching: confirm a relationship only when declared rules and available evidence support it. Preserve ambiguous candidate sets. Never select an arbitrary candidate. |
 | **Alternatives Considered** | (a) Aggressive automatic matching using amount/date similarity; (b) rule-only exact matching with no ambiguity state; (c) Conservative Matching with explicit ambiguous and unmatched outcomes. |
 | **Rationale** | A false confirmation is a safety failure. Preserving ambiguity and unmatched outcomes keeps uncertainty visible for human investigation. Evidence traceability and human review support this choice. |
 | **Consequences** | Positive: fewer unsupported confirmations; transparent uncertainty. Negative: lower confirmed-match coverage may be correct behavior; more cases go to manual investigation. |
-| **Trade-offs** | Precision and transparency take priority over automatic coverage. Manual investigation effort can rise when evidence is missing. Exact matching thresholds, algorithms, scoring, and matching tolerance rules are **not** defined here (`OQ-004`). Timing-observation and delay-breach classification depend separately on business-approved timing tolerances and thresholds (`OQ-022`); `OQ-022` does not define matching criteria. |
+| **Trade-offs** | Precision and transparency take priority over automatic coverage. Manual investigation effort can rise when evidence is missing. This ADR does not restate the approved matching rules or tolerances (`OQ-004`). Timing-observation and delay-breach classification depend separately on business-approved timing tolerances and thresholds (`OQ-022`); `OQ-022` does not define matching criteria. |
 | **Related Requirements and Constraints** | `PD-10`, `CN-07`, `BR-013`, `OQ-004`; `BR-014`, `BR-017`; `PR-021`–`PR-034`; `CAP-016`–`CAP-019`, `CAP-025` |
-| **Related Open Questions** | `OQ-004` (matching rules, candidate criteria, ambiguity criteria, and matching tolerance boundaries); `OQ-010`, `OQ-012`, `OQ-023`, `OQ-024` (eligibility, event scope, period cutoff, and sequence); `OQ-022` (separate timing-observation and delay-breach classification only; it does not define matching criteria) |
+| **Related Open Questions** | `OQ-004` (partially resolved; source limits remain under `OQ-003`); `OQ-010`, `OQ-012`, `OQ-023`, `OQ-024` (approved for initial scope); `OQ-022` (open; separate timing-observation and delay-breach classification only) |
 | **References** | [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [architecture-overview.md](./architecture-overview.md) §4 |
 
 ---
@@ -218,7 +218,7 @@ Every decision record in §5 contains:
 | :--- | :--- |
 | **ADR ID** | `ADR-006` (document-local) |
 | **Title** | PostgreSQL as the Intended Persistence Technology |
-| **Status** | **Proposed** — intended stack direction is established in `PD-13`; the detailed persistence role and rationale are proposed for Project Owner review |
+| **Status** | **Accepted** — Project Owner decision recorded on `2026-12-29`. `PD-13` sets the stack direction; this record selects PostgreSQL. No schema or migration is authorized. |
 | **Context** | MIZAN must retain source-faithful records, validation results, outcomes, evidence context, and run history locally (`BR-002`, `BR-017`, `BR-018`). `PD-13` names PostgreSQL as the intended stack database. No schema or migration design exists. |
 | **Decision** | Use PostgreSQL as the intended local persistent store, as a proposed architectural role within the `PD-13` stack direction. Detailed tables, relationships, indexing, and migrations remain undecided. |
 | **Alternatives Considered** | (a) SQLite as a lightweight local relational store; (b) file-based persistence such as JSON/CSV artifacts; (c) PostgreSQL. |
@@ -237,7 +237,7 @@ Every decision record in §5 contains:
 | :--- | :--- |
 | **ADR ID** | `ADR-007` (document-local) |
 | **Title** | Python and Polars for Data Processing |
-| **Status** | **Proposed** — intended stack direction is established in `PD-13`; detailed roles and processing use are proposed for Project Owner review |
+| **Status** | **Accepted** — Project Owner decision recorded on `2026-12-29`. `PD-13` sets the stack direction; this record selects Python + Polars. Polars is optional, not mandatory across all processing paths. |
 | **Context** | MIZAN processes tabular synthetic CSV inputs and evaluates reconciliation evidence (`PD-08`, `BR-001`, `BR-015`). `PD-13` names Python and Polars in the intended stack. No processing pipeline or benchmark exists. |
 | **Decision** | Use Python for application and domain orchestration, with Polars as the proposed tabular processing engine for intake and comparison support. Polars is not mandatory for every processing operation. |
 | **Alternatives Considered** | (a) Python with pandas; (b) SQL-first processing in PostgreSQL; (c) another language or processing engine. |
@@ -247,6 +247,17 @@ Every decision record in §5 contains:
 | **Related Requirements and Constraints** | `PD-13`, `PD-08`; `BR-001`, `BR-015`, `BR-018`; `PR-001`–`PR-019` |
 | **Related Open Questions** | `OQ-005` (synthetic data shape); detailed processing architecture remains deferred |
 | **References** | [architecture-overview.md](./architecture-overview.md) §9; [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6 |
+
+### Phase 8.7 Final Closure Audit — ADR-006 and ADR-007
+
+`[Verified Fact]` This audit was performed on `2026-12-29`. The Project Owner accepted both decisions on the same date. Both records are now **Accepted**.
+
+| ADR | Exact unresolved decision | Why it is required before Phase 8.8 | Available options and consequences | Audit recommendation |
+| :--- | :--- | :--- | :--- | :--- |
+| `ADR-006` | Choose the local persistence store for source evidence, canonical records, outcomes, run history, and provenance. The schema and migration design are separate. | Phase 8.8 code that stores or reads records cannot run on an undecided store. The approved physical database design assumes a relational store. | **PostgreSQL:** relational constraints, transactions, and fit with the approved structure. Cost: local setup, service operation, and migration tooling. **SQLite:** simpler local setup and fewer services. Cost: different concurrency and typing behavior; the physical design and migration approach need review. **File-based storage:** simplest setup. Cost: weak constraints and transactions, harder querying and run history, and poor fit with the approved relational structure. | **PostgreSQL.** It matches `PD-13`, the approved physical database design, and the provenance and run-history needs. Accepting it does not approve any schema or migration. |
+| `ADR-007` | Choose the processing runtime and tabular engine for input handling, canonical processing, and matching support. | Phase 8.8 code needs a runtime. The approved design names Python and Polars as proposed roles. | **Python + Polars:** fits `PD-13` and the approved processing design; columnar tabular support. Cost: an extra dependency and no measured performance benefit. **Python + pandas:** broader familiarity and a mature ecosystem. Cost: the processing design and dependency records need revision; no measured benefit over Polars. **SQL-first:** uses PostgreSQL directly. Cost: moves processing into SQL, weakens local testability and portability, and does not fit the proposed Python orchestration. **Another language:** high rework and no recorded benefit. | **Python + Polars.** It matches `PD-13` and the approved processing design. Keep Polars non-mandatory for every operation and claim no performance benefit without a benchmark. |
+
+`[Project Decision]` The Project Owner accepted `ADR-006` and `ADR-007` on `2026-12-29`. PostgreSQL is the selected persistence store. Python + Polars is the selected processing runtime. Polars remains optional, and no performance superiority is claimed. This decision does not authorize schema or migration changes.
 
 ---
 
@@ -319,9 +330,9 @@ Every decision record in §5 contains:
 | **Alternatives Considered** | (a) No stored marker; rely on the caller to know how a row was produced. (b) Encode the distinction inside an existing field such as `unresolved_marker`, `reason_code`, the rule version's provisional label, or an evidence-packet marker. (c) A computed constant that is not persisted. (d) A stored, checked `disposition_provenance` column with non-null values and no default. |
 | **Rationale** | Only option (d) states the distinction in storage, where every later reader can check it. Option (a) lets a declared row pass as an evaluated result. Option (b) collides with real uses of those fields: `unresolved_marker` means an unresolved disposition, `reason_code` carries a caller reason category, and the rule version labels rules, not outcomes. Option (c) cannot be checked from stored data. |
 | **Consequences** | Positive: declared and evaluated outcomes stay distinguishable; coverage, completion, and comparison checks can read one explicit value; the audit trail shows which path produced each outcome. Negative: one extra column and constraint; declared outcomes form a separate reporting population; mixed-provenance comparisons are limited. The two approved design statements in Context must now be read together with this decision. |
-| **Trade-offs** | A declared-recording path exists beside evaluation. This adds a second producer of outcome rows, and every consumer must read provenance. The alternative, hiding provenance in another field, misstates the data. `OQ-004` and `OQ-006` stay open. |
+| **Trade-offs** | A declared-recording path exists beside evaluation. This adds a second producer of outcome rows, and every consumer must read provenance. The alternative, hiding provenance in another field, misstates the data. `OQ-004` is partially resolved; `OQ-006` stays open. |
 | **Related Requirements and Constraints** | `BR-001`, `BR-002`, `BR-013`, `BR-018`, `BR-022`; `PR-021`, `PR-028`, `PR-047`–`PR-051`, `PR-062`, `PR-068`; `CAP-012`, `CAP-018`, `CAP-019`, `CAP-026`–`CAP-030`, `CAP-036`–`CAP-039`; `KPI-002` |
-| **Related Open Questions** | `OQ-004` (matching rules; provenance creates no rule), `OQ-006` (interaction surface; no user role is invented), `OQ-025` (retention of investigation context), `OQ-010`, `OQ-012`, `OQ-014`, `OQ-022`, `OQ-023`, `OQ-024` (unchanged) |
+| **Related Open Questions** | `OQ-004` (partially resolved; provenance creates no rule), `OQ-006` (interaction surface; no user role is invented), `OQ-025` (retention of investigation context). `OQ-010`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024` are approved for initial scope. `OQ-022` remains open. |
 | **References** | [matching-engine-design.md](../06-technical-design/matching-engine-design.md) §2, §4; [physical-database-design.md](../06-technical-design/physical-database-design.md) §3.2.3, §4.2; [reconciliation-execution-design.md](../06-technical-design/reconciliation-execution-design.md) §2, §5; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.3; [data-contracts-and-schemas.md](../06-technical-design/data-contracts-and-schemas.md) §3; [data-lineage-and-provenance.md](../05-data-architecture/data-lineage-and-provenance.md) §4, §6 |
 
 ---
@@ -333,11 +344,11 @@ All items below are `[Open Question]` or deferred design matters. None is resolv
 | Deferred Decision | Why It Is Deferred | Evidence or Decision Needed | Affected Documents / Requirements | Blocks Architecture Direction or Only Detailed Design? |
 | :--- | :--- | :--- | :--- | :--- |
 | **Finance Operations interaction surface** (`OQ-006`) | Interaction model is unresolved; no UI/CLI format is assumed. | Project Owner decision on the interaction model. | `system-context-and-boundaries.md`; PRs for reporting and investigation support; `ADR-002` | Detailed design; does not block Modular Monolith or boundary. |
-| **Exact matching semantics and criteria** (`OQ-004`) | Rules, tolerance boundaries, and ambiguity criteria are not approved. | Approved domain rules from Project Owner and `02-domain/`. | `conservative-matching-rules.md`; `BR-013`; PRs for matching outcomes; `ADR-005` | Detailed design of outcome logic; direction is fixed by `PD-10`. |
+| **Exact matching semantics and criteria** (`OQ-004`) | Rules, tolerance boundaries, and ambiguity criteria are approved. Source coverage limits remain under `OQ-003`. | Approved domain rules in [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md) §14. | `conservative-matching-rules.md`; `BR-013`; PRs for matching outcomes; `ADR-005` | Detailed design of supported boundaries; direction is fixed by `PD-10`. |
 | **Source export structures and synthetic data shape** (`OQ-003`, `OQ-005`) | Workflow details and synthetic dataset volume/schema shapes are not fixed. | Scenario details and synthetic dataset requirements approved by Project Owner. | Input validation and representation PRs; `ADR-003`; Technical Design | Detailed design of input/validation; boundary direction is fixed. |
-| **Period cutoff and in-flight handling** (`OQ-023`) | Cutoff rules and cross-period handling are unresolved. | Approved cutoff rules and cross-period design. | Input/completeness and period-related PRs; `ADR-010` | Detailed design; does not block architecture direction. |
+| **Period cutoff and in-flight handling** (`OQ-023`) | Cross-period matching is deferred. No cutoff or carry-forward rule is approved. | Approved initial-scope deferral. | Input/completeness and period-related PRs; `ADR-010` | Detailed design of period-edge review; does not block architecture direction. |
 | **Timing thresholds** (`OQ-022`) | Business-approved timing tolerances and delay thresholds are unresolved. | Approved timing rules from Project Owner and domain design. | Timing classification PRs (`PR-037`); `discrepancy-and-exception-taxonomy.md` timing classification | Detailed design; timing observation and boundary comparison remain possible. Timing classification does not define Conservative Matching criteria (`ADR-005`). |
-| **Refund and adjustment event representation** (`OQ-012`) | Event scope for cancellations, refunds, partial captures, chargebacks, and disputes is open. | Project Owner scope decision and domain taxonomy input. | Representation and settlement PRs; `ADR-005` | Detailed representation and scenario design; no new scope. |
+| **Refund and adjustment event representation** (`OQ-012`) | Initial scope is capture-only. Refunds, partial captures, chargebacks, and adjustments are excluded. | Approved initial-scope decision. | Representation and settlement PRs; `ADR-005` | Preserve excluded events; no new scope. |
 | **Source-of-truth questions** (`OQ-015`) | Whether an additional Orders source exists is unresolved. | Project Owner scenario decision. | Order representation and boundary PRs; `ADR-003` | Detailed boundary/source design. |
 | **Investigation status and evidence retention** (`OQ-025`) | Business-level investigation status/notes retention scope is unresolved. | Project Owner decision on investigation status and notes scope. | Investigation PRs (`PR-055`); `ADR-009`, `ADR-010` | Detailed persistence/retention design; no retention period is defined. |
 | **Database schema and detailed persistence strategy** | Only the intended stack is named (`PD-13`); no schema, table, index, or migration is defined. | Later Technical Design and persistence decisions. | `ADR-006`; Technical Design documents | Detailed design; does not block architecture direction. |
@@ -405,9 +416,9 @@ flowchart TB
 | **Modular Monolith vs Microservices** | Modular Monolith — established direction (`PD-12`) | Simpler local setup; clear internal areas; no distributed operations. | Shared runtime and store; internal boundaries must be enforced. | Multiple independent deployment needs, scaling needs, or separate teams with explicit production requirements. |
 | **Local Tool vs Hosted Service** | Local Developer Tool — established direction (`PD-09`) | Controlled local runs; source isolation; simple setup. | Limited collaboration, availability, and multi-user operation. | Approved multi-user or shared remote operation requirement. |
 | **CSV Inputs vs Direct Integrations** | Synthetic CSV inputs — established direction (`PD-08`) | Reproducible fixtures; no vendor API dependency; clear snapshots. | Manual file preparation; no live data; file-structure dependence. | Approved production integration scope with real authoritative sources and interface definitions. |
-| **PostgreSQL vs SQLite / file-based persistence** | PostgreSQL named in intended stack (`PD-13`); role proposed in ADR-006 | Relational structure, constraints, transactional consistency. | More local setup and operational weight than file-based storage. | An approved persistence design that selects a simpler local store for current scope. |
-| **Python + Polars vs Python + pandas / SQL-first** | Python and Polars named in intended stack (`PD-13`); role proposed in ADR-007 | Columnar tabular processing and Python orchestration. | Additional dependency; performance is not measured or claimed. | Later approved processing design or evaluation that shows a simpler fit. |
-| **Conservative Matching vs aggressive automatic matching** | Conservative Matching — established direction (`PD-10`) | Preserves ambiguity; avoids unsupported confirmation. | Lower automatic coverage; more manual investigation. | Never for safety-critical ambiguity; exact criteria depend on `OQ-004` and Project Owner review. |
+| **PostgreSQL vs SQLite / file-based persistence** | PostgreSQL selected in `ADR-006` (`Accepted`, `2026-12-29`). | Relational structure, constraints, transactional consistency. | More local setup and operational weight than file-based storage. | An approved persistence design that selects a simpler local store for current scope. |
+| **Python + Polars vs Python + pandas / SQL-first** | Python + Polars selected in `ADR-007` (`Accepted`, `2026-12-29`). Polars is optional. | Columnar tabular processing and Python orchestration. | Additional dependency; performance is not measured or claimed. | Later approved processing design or evaluation that shows a simpler fit. |
+| **Conservative Matching vs aggressive automatic matching** | Conservative Matching — established direction (`PD-10`) | Preserves ambiguity; avoids unsupported confirmation. | Lower automatic coverage; more manual investigation. | Never for safety-critical ambiguity; the exact criteria are approved in [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md) §14. |
 
 `[Verified Fact]` No quantitative performance, accuracy, ROI, or availability claim is made in this table.
 
@@ -497,3 +508,5 @@ All `OQ-001`–`OQ-027` remain unchanged and unresolved. Relevant to this docume
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/04-architecture/architecture-decisions.md` with ADR methodology, existing architectural baseline, ten Architecture Decision Records (`ADR-001`–`ADR-010`), deferred decisions register, decision dependency map, trade-off summary, and preserved Open Questions and constraints. |
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified in ADR-005 and related references that `OQ-004` governs matching rules, candidate/ambiguity criteria, and matching tolerance boundaries, while `OQ-022` separately governs business-approved timing tolerances and delay-exception classification. No decision status changed. |
 | `2026-12-28` | `Draft / Pending Review` *(ADR-011 Accepted)* | Documentation / Coding Agent | Added `ADR-011` (Boundary Outcome Provenance) at the Project Owner's direction, with `Accepted` status for that record only. Updated the in-scope ADR count to eleven, added `ADR-011` to the dependency map and reading notes, and recorded that `ADR-011` resolves no Open Question. The containing document keeps its `Draft / Pending Review` status; no other ADR status, decision, or constraint changed. |
+| `2026-12-29` | `Draft` / `Pending Review` *(ADR-011 Accepted)* | Documentation / Coding Agent | Added a Phase 8.7 final closure audit section for `ADR-006` and `ADR-007`. It records the unresolved decisions, why Phase 8.8 needs them, the options and consequences, and a recommendation. Corrected stale current-state rows that presented approved matching decisions as open. Both ADRs remained **Proposed** at that point. No ADR status or constraint changed. |
+| `2026-12-29` | `Draft` / `Pending Review` *(ADR-006, ADR-007, ADR-011 Accepted)* | Project Owner | Accepted `ADR-006` (PostgreSQL persistence store) and `ADR-007` (Python + Polars processing runtime). Polars is optional, not mandatory across all paths. No schema, migration, or performance claim is authorized. `ADR-008` to `ADR-010` remain `Proposed`. |

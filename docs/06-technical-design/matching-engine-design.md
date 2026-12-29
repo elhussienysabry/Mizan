@@ -16,13 +16,14 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-29` |
+| **Revision Review** | Approved by Project Owner on `2026-12-29` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [canonical-processing-design.md](./canonical-processing-design.md) (`Approved`) |
 | **Governing Decision for Provenance** | [ADR-011](../04-architecture/architecture-decisions.md) (`Accepted`) |
 | **Primary Upstream Sources** | Domain, Data Architecture, Architecture, Product, and Business documents listed in §8 |
 
-This document is `Approved`. It defines the proposed technical structure and behavior of the Matching Engine, not an algorithm or implementation. PostgreSQL persistence and Python/Polars processing remain proposed directions (`ADR-006`, `ADR-007`).
+This document is `Approved`. It defines the proposed technical structure and behavior of the Matching Engine, not an algorithm or implementation. PostgreSQL persistence and Python/Polars processing are accepted directions (`ADR-006`, `ADR-007`, `2026-12-29`).
 
 ### 1.2 Purpose and Scope
 
@@ -32,7 +33,7 @@ This document is `Approved`. It defines the proposed technical structure and beh
 
 `[Project Decision]` This document governs dispositions that the engine produces by evaluation. Every such outcome carries `disposition_provenance = engine_evaluated`. A disposition supplied by an external caller is recorded with `disposition_provenance = caller_declared`; it is not a result of this engine and does not imply that any step in §2 ran (`ADR-011`, §4.1).
 
-`[Out of Scope]` Matching implementation code, scoring systems, machine-learning matching, final matching rules, numerical thresholds, weights, priorities, ranking heuristics, database migrations, API/CLI contracts, and synthetic datasets. Exact rules and parameters remain unresolved under `OQ-004` and related questions (§7).
+`[Out of Scope]` Matching implementation code, scoring systems, machine-learning matching, database migrations, API/CLI contracts, and synthetic datasets. The Project Owner approved the complete Phase 8.7 policy package recorded in §7.1. `OQ-003` boundary keys are approved for policy; source-contract limitations remain. The remaining questions are listed in §7.
 
 ---
 
@@ -167,16 +168,61 @@ Each part of this design rests on existing identifiers. No new identifier is int
 
 ## 7. Dependencies and Open Questions
 
-`[Open Question]` No existing Open Question is resolved by this document. `ADR-011` adds provenance values and resolves no rule, tolerance, criterion, or interaction question (`OQ-004`, `OQ-006` stay open).
+### 7.1 Final Approved Phase 8.7 Policy Decision Record
 
-| Open Question | Structural Design That Can Proceed | Decisions Still Blocked / Provisional |
+`[Project Decision]` The Project Owner approved the six matching policy groups and the complete final Phase 8.7 policy package on `2026-12-29`. These decisions govern the Matching Evaluation Engine. They do not authorize matching implementation or a database schema change.
+
+| Policy group | Approved decision |
+| :--- | :--- |
+| **Matching rules** | Use exact equality on the link attributes declared by the bound rule version. Use composite composition only when the Comparison Unit declares it. Required attributes are boundary-specific. Each run binds one immutable rule version. Identical inputs and rule version must produce deterministic results. |
+| **Tolerance** | Monetary tolerance is absolute `0.00 EGP`. No relative tolerance is allowed. Compare exact decimal values with no rounding before comparison. The tolerance limit is inclusive. The default date window is zero days. A matching date window stays separate from timing-exception classification. |
+| **Candidate criteria** | Candidates stay inside the same run, snapshot, and boundary. Cross-run and cross-snapshot candidates are prohibited. Select every candidate that satisfies the approved exact keys and scope filters. No candidate ranking or scoring. |
+| **Ambiguity** | One valid candidate with sufficient evidence produces `Confirmed Match`. Multiple valid candidates produce `Ambiguous Candidate`. No plausible candidate produces `Unmatched / Exception`. Insufficient disambiguating evidence preserves ambiguity. Unknown eligibility stays `Undetermined`. No automatic tie-breaking. |
+| **Eligibility** | `Eligible`: required attributes and scope conditions pass. `Ineligible`: a declared disqualifying condition is proven. `Undetermined`: required evidence is missing, unavailable, or contradictory. Missing evidence must not automatically become `Ineligible`. |
+| **Sequence** | Preserve every raw record independently. Repeated business references are not deduplicated. Sequence is evidence context, not a ranking mechanism. Evaluate each boundary independently. |
+
+`[Project Decision]` The initial engine scope excludes refunds, partial captures, chargebacks, and adjustments. Cross-gateway matching, cross-bank-account matching, cross-period matching, and settlement-to-bank gross-to-net reconstruction are also excluded or deferred. Excluded records keep their ingestion and canonical lineage. A run may declare several independent scopes, but candidate matching must not cross those scopes.
+
+`[Verified Fact]` No current boundary has a guaranteed exact structured cross-boundary key.
+
+| Boundary | Current exact-link status | Approved decision |
 | :--- | :--- | :--- |
-| `OQ-004` | Comparison-unit intake, boundary identification, three outcome values, conditional Match Group/Candidate Set separation, evidence capture, rule-version binding, and no ranking/selection fields. | Final matching rules, comparison-unit behavior, candidate and ambiguity criteria, tolerances, and grouping criteria. The identity **component list** used by Run Comparison also awaits this question, but the comparison mechanism is not blocked ([run-comparison-design.md](./run-comparison-design.md) §3.7). |
-| `OQ-010`, `OQ-024` | Carry eligibility basis and lifecycle/sequence context where supplied; preserve order-to-payment evidence and outcome structure. | Order eligibility milestone, confirmation-versus-capture sequence, and expected order-to-payment relationship rules. |
-| `OQ-012` | Preserve distinct refund, partial-capture, chargeback, and adjustment contexts; keep amounts and events separate; preserve evidence. | Final refund, partial-capture, chargeback, duplicate-capture, and adjustment scope and how those events participate in matching. |
-| `OQ-014` | Preserve documented settlement components separately from unexplained residuals; retain component evidence and source references. | Fee/adjustment structures, rates, VAT treatment, settlement cadence, payout expectations, and gross-to-net explanation rules. |
+| **Orders ↔ Payments** | `orders.order_reference` equals `payments.merchant_order_reference` only when the optional payment field is present. | Conditional exact-key evaluation is approved. Payments that omit the field stay `Undetermined`. Do not infer a link. Full coverage needs the external source change in §7.2. |
+| **Payments ↔ Gateway Settlements** | `payments.gateway_reference` equals `gateway_settlement_lines.gateway_reference` only when optional line detail exists. The batch row has no payment or gateway reference. | Line-detail-only exact-key evaluation is approved. Batches without line detail are outside the initial scope. Do not infer a link. |
+| **Gateway Settlements ↔ Bank Transactions** | No bank field carries `settlement_batch_id`. `bank_reference` and `narrative` are optional free text. | Deferred. No free-text matching. A structured key or shared credit reference is required. |
 
-`[Verified Fact]` Until these questions are resolved, matching rules, thresholds, priorities, and composition rules are not approved and must not be invented. The structural design supports rule versioning and explicit unresolved markers so later approved rules can be applied without overwriting historical outcomes.
+`[Project Decision]` `OQ-003` is resolved for policy. `OQ-004` is partially resolved by the six approved policy groups. `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024` are resolved for approved policy. External source-contract limitations remain. `OQ-006` and `ADR-011` provenance rules are unchanged.
+
+`[Project Decision]` The final approved decisions are recorded in [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md) §14.3 to §14.9. In summary:
+
+- `OQ-010` and `OQ-024`: `confirmed` and `fulfilled` are positive eligibility statuses; `cancelled` is `Ineligible`; missing status is `Undetermined`. Authorization does not have to precede capture. Temporal order alone never creates `Ineligible`. There is no confirmation timestamp.
+- `OQ-011`: a run declares one or more independent scopes. Each scope binds one gateway and one bank account. Scope equality is a required candidate filter. Scope metadata must be validated and traceable. Current row fields cannot enforce gateway scope or settlement payout account.
+- `OQ-012`: initial scope uses only `capture`/`captured` payments and `line_type = capture` settlement lines. Refunds, partial captures, chargebacks, and adjustments are excluded. No partial-capture or chargeback indicator exists.
+- `OQ-014`: do not reconstruct gross-to-net. Compare only supplied `net_payout` to linked bank credits after a structured settlements↔bank key exists. Do not derive fees, VAT, adjustments, residuals, cadence, or cutoff.
+- `OQ-023`: cross-period matching is deferred. Period-edge outcomes may be unmatched and need manual review.
+
+### 7.2 Phase 8.8 Supported Boundaries and External Dependencies
+
+| Boundary | Phase 8.8 status | Required validated scope | Required evidence |
+| :--- | :--- | :--- | :--- |
+| **Orders ↔ Payments** | Supported with conditional exact-key evaluation. | A declared scope with one gateway and one bank account, validated and traceable to the input. Row fields do not carry gateway identity. | `orders.order_reference`, `payments.merchant_order_reference`, capture event, amount, currency, status, and rule version. Missing order reference gives `Undetermined`. |
+| **Payments ↔ Gateway Settlements** | Supported only when settlement line detail exists. | A declared scope with one gateway and one bank account, validated and traceable to the input. | `payments.gateway_reference`, `gateway_settlement_lines.gateway_reference`, `settlement_batch_id`, line type `capture`, amount, currency, status, and rule version. |
+| **Gateway Settlements ↔ Bank Transactions** | Deferred. | Not established. Do not evaluate. | A structured settlement batch identifier or shared structured credit reference. Free text is not evidence. |
+
+`[External Dependency]` The source-contract recommendations in §7.3 are not implemented. No external source has changed. A missing source field stays unavailable. Do not use a fallback or infer a value.
+
+### 7.3 Source-Contract Recommendations
+
+The Project Owner approved preparing these recommendations. They are not implemented.
+
+1. Make `merchant_order_reference` mandatory on payment records, or accept incomplete coverage.
+2. Make settlement line detail mandatory, or provide a structured batch-to-payment reference.
+3. Add a structured settlement batch identifier or shared credit reference to bank transactions.
+4. Provide explicit gateway identity on relevant payment and settlement records, or validate one gateway per input file.
+5. Provide payout account reference on settlement batches.
+6. Add explicit partial-capture and chargeback indicators only if those events enter a future scope.
+
+`[Verified Fact]` The approved policy does not make an unavailable source field available. Policy approval and source capability stay separate.
 
 ---
 
@@ -211,3 +257,7 @@ Architecture, product, and business:
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added §6.1 upstream traceability to existing `PR`/`BR`/`CAP`/`ADR` identifiers and stated the responsibility split with Run Comparison; narrowed the `OQ-004` effect so the comparison mechanism is not presented as blocked. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
 | `2026-12-28` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Added the `ADR-011` provenance model at the Project Owner's direction: §1.2 scope note, §2 intent and step 6, new §4.1 on declared and evaluated dispositions, and a provenance row in the §6 evidence elements. No matching rule, tolerance, criterion, composition rule, or Open Question changed; `OQ-004` remains unresolved. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the six Project Owner-approved Phase 8.7 policy groups in §7.1: matching rules, tolerance, candidate criteria, ambiguity, eligibility, and sequence. Added proposed initial scope exclusions, the source-link-key finding, and the remaining Open Question effects. `OQ-004` is partially resolved; `OQ-003`, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, and `OQ-023` remain open. No code, schema, migration, or application behavior changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Final closure review. Replaced the single link-key paragraph with a per-boundary recommendation table: orders↔payments supported with a conditional exact key; payments↔settlements supported only with line detail; settlements↔bank deferred until a structured key exists. Added concise proposals for OQ-010/OQ-024 eligibility and sequence, OQ-011 scopes, OQ-012 initial event scope, OQ-014 net-payout limits, and OQ-023 period deferral. No code, schema, migration, or application behavior changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the Project Owner-approved Phase 8.7 final policy package. Converted the boundary and Open Question proposals into Project Decisions. Added §7.2 Phase 8.8 supported-boundary matrix and §7.3 source-contract recommendations. External source changes remain unimplemented. No code, schema, migration, or application behavior changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` | Project Owner | Approved the revised Phase 8.7 document and accepted `ADR-006` and `ADR-007`. Updated the technology-direction note. No code, schema, migration, or application behavior changed. |

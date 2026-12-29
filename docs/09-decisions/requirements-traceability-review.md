@@ -43,7 +43,7 @@ This review does not rebuild the traceability matrices. It tests the ones that e
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`) |
 | **Review Workstream** | Architecture approval review. This is this folder's activity inside the current phase, not a new project phase. |
-| **Last Updated** | `2026-12-22` |
+| **Last Updated** | `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 
@@ -120,13 +120,13 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | `PR-012` | P0 | Settlement batch and net payout representation | `BR-006`, `BR-008` | Structural. |
 | `PR-013` | P0 | Settlement details and documented components | `BR-007`, `BR-008` | Structural. |
 | `PR-014` | P0 | Bank transaction representation | `BR-009` | Structural. |
-| `PR-017` | P0 | Orders ↔ Payments boundary evaluation | `BR-001`, `BR-003` | Policy-dependent. `OQ-004`, `OQ-010`, `OQ-024`. |
-| `PR-018` | P0 | Payments ↔ Gateway Settlements boundary evaluation | `BR-001`, `BR-006` | Policy-dependent. `OQ-004`, `OQ-012`. |
-| `PR-019` | P0 | Gateway Settlements ↔ Bank Transactions boundary evaluation | `BR-001`, `BR-009` | Policy-dependent. `OQ-004`, `OQ-014`. |
+| `PR-017` | P0 | Orders ↔ Payments boundary evaluation | `BR-001`, `BR-003` | Policy approved. Conditional exact key. Coverage is limited by optional `merchant_order_reference`. |
+| `PR-018` | P0 | Payments ↔ Gateway Settlements boundary evaluation | `BR-001`, `BR-006` | Policy approved. Line-detail-only exact key. Batches without line detail are outside initial scope. |
+| `PR-019` | P0 | Gateway Settlements ↔ Bank Transactions boundary evaluation | `BR-001`, `BR-009` | Policy approved for deferral. A structured key or shared credit reference is required. |
 | `PR-036` | P0 | Timing observation recording | `BR-011`, `BR-012` | Structural for recording. Thresholds stay open under `OQ-022`. |
 | `PR-037` | P1 | Timing exception / delay breach classification | `BR-011` | Policy-dependent. `OQ-022`. |
 
-`[Verified Fact]` **How this was measured.** The testing strategy maps verification to 8 areas and 12 invariants, not to requirements one by one. The verification cases map to requirements. So an area may cover a requirement in substance while no case cites it. This review measured the recorded link only. It does not claim that these 11 requirements are unverified in substance; it claims that no document records the link. **Seven of the eleven are structural:** `PR-008` and `PR-010` through `PR-014`, plus `PR-036`. A recorded link could exist for these today without a Project Owner decision. **Four are policy-dependent:** `PR-017` through `PR-019` and `PR-037`. Their expected behaviour waits on `OQ-004`, `OQ-010`, `OQ-012`, `OQ-014`, `OQ-022`, or `OQ-024`, so a link could still be recorded, but the expectation would stay provisional.
+`[Verified Fact]` **How this was measured.** The testing strategy maps verification to 8 areas and 12 invariants, not to requirements one by one. The verification cases map to requirements. So an area may cover a requirement in substance while no case cites it. This review measured the recorded link only. It does not claim that these 11 requirements are unverified in substance; it claims that no document records the link. **Seven of the eleven are structural:** `PR-008` and `PR-010` through `PR-014`, plus `PR-036`. A recorded link could exist for these today without a Project Owner decision. **Four are policy-dependent:** `PR-017` through `PR-019` and `PR-037`. Their policy decisions are approved. `PR-017` and `PR-018` are limited by current source fields. `PR-019` is deferred until a structured key exists. `PR-037` still waits on `OQ-022`. A link could still be recorded, but full coverage stays limited.
 
 **`TR-03` `PR-037` has no technical design home.** `[Verified Fact]` `PR-037` is not named in any of the 14 `06-technical-design/` documents, directly or in a range. It is also not named in the verification documents. It is a `SHOULD` requirement, `P1`, and its maturity is "Blocked by OQ". `PR-036`, timing observation recording, is named in the design. The requirement for delay-breach classification therefore stops at the product layer until `OQ-022` is decided.
 
@@ -176,7 +176,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 - `[Assumption]` A recorded reference is the intended evidence of a traceability link. Where a document covers a requirement in wording but cites nothing, this review counts the link as missing.
 - `[Assumption]` Range notation such as `PR-021`–`PR-035` is a complete link to every requirement in the range.
 - `[Open Question][OQ-001]` The domain identifier convention remains open. Section-level references remain the only option.
-- `[Open Question][OQ-004]` Matching rules remain open. Cases that check matching behaviour check preservation and non-assertion only.
+- `[Open Question][OQ-004]` The six matching policy groups are approved. `OQ-004` remains partially open. `OQ-003` boundary keys are approved for policy, but source-contract limitations remain. Cases that check unsupported coverage still check preservation and non-assertion only.
 - `[Open Question][OQ-022]` Timing tolerances remain open. `PR-037` cannot be designed or verified until they are decided.
 - `[Open Question][OQ-026]` The business goal and KPI identifier convention remains open.
 - `[Verified Fact]` No Open Question was resolved, downgraded, or closed by this review.
@@ -218,3 +218,5 @@ Governance and peers:
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency correction. §5.5 now says the `08-testing/` documents record `Approved` in their own files, instead of naming them approved without a source. The 7 structural and 4 policy-dependent classification of the 11 missing verification links is unchanged, and no requirement, identifier, or other document changed. **Superseded by the entry below:** folder approval for `08-testing/` is not established, so this row no longer states it as approved. |
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Correction of the `08-testing/` approval claim. §5.5 now says the `08-testing/` documents record `Approved` in their own metadata while folder approval is not established, and uses no approval as evidence of coverage. The findings are unchanged: 11 missing recorded links, 7 structural and 4 policy-dependent, and a missing link does not prove a missing coverage. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation. §5.5 now records the Project Owner's approval of the complete `08-testing/` folder while preserving its mixed metadata (`benchmark-design.md` and `test-evidence/README.md` read `Draft / Pending Review` and carry conflicting approval-history records). No requirement, identifier, Open Question, finding, or coverage count changed; all `TR-NN` and `TA-NN` findings remain as recorded. |
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded that the six `OQ-004` matching policy groups are approved and that exact boundary link keys remain under `OQ-003`. Updated the `PR-017` to `PR-019` dependency cells, the policy-dependent summary, and the `OQ-004` assumption note. No requirement, identifier, coverage count, or `TR-NN`/`TA-NN` finding changed. |
+| `2026-12-29` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded the Project Owner-approved `OQ-003` boundary decisions. `PR-017` now records conditional exact-key coverage; `PR-018` records line-detail-only coverage; `PR-019` records approved deferral. Updated the policy-dependent summary and `OQ-004` note. No requirement, identifier, coverage count, or finding changed. |

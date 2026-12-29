@@ -4,7 +4,7 @@
 
 This document defines the business and domain-level principles that govern **Conservative Matching** in **MIZAN — Financial Reconciliation & Investigation Engine**. It explains what evidence is required before a confirmed match may be produced, how multiple plausible candidates are handled, when a comparison unit remains unmatched, how `1:N`/`N:1` relationships and source limitations affect matching decisions, and how matching outcomes remain explainable and traceable.
 
-This document records matching **policy and decision semantics**. It does **not** define a matching algorithm, technical implementation, numerical thresholds, scoring model, exception taxonomy, or physical data model. Exact matching rules, tolerances, and ambiguity criteria remain unresolved under `OQ-004`; no such parameters are invented here.
+This document records matching **policy and decision semantics**. It does **not** define a matching algorithm, technical implementation, scoring model, exception taxonomy, or physical data model. The Project Owner approved the complete Phase 8.7 policy package on `2026-12-29`; it is recorded in §14. `OQ-003` boundary keys are approved for policy, but source-contract limitations remain. No such attribute is invented here.
 
 ## 3. Scope
 
@@ -20,7 +20,7 @@ This document records matching **policy and decision semantics**. It does **not*
 **Out of Scope:**
 
 - `[Out of Scope]` Matching algorithms, code, implementation architecture, database schemas, implementation entities, or data structures (`CN-11`).
-- `[Out of Scope]` Exact matching priority, tie-breaking logic, candidate ranking, confidence scores, weights, amount/date tolerances, or exact candidate/ambiguity criteria (`OQ-004`, `OQ-022`).
+- `[Out of Scope]` Matching priority, tie-breaking logic, candidate ranking, confidence scores, weights, or automatic selection. The approved Phase 8.7 tolerance and ambiguity policy is recorded in §14. `OQ-003` boundary keys are approved for policy; source-contract limitations remain.
 - `[Out of Scope]` Vendor-specific identifiers, payment lifecycle status enums, gateway schedules, fee rates, VAT treatment, reserve rules, or cutoff hours (`CN-08`, `OQ-014`).
 - `[Out of Scope]` Formal discrepancy/exception categories, severity classification, closure policy, escalation authority, or investigation interface/workflow design (`OQ-006`, `OQ-016`–`OQ-020`; planned `discrepancy-and-exception-taxonomy.md`).
 - `[Out of Scope]` Automated financial adjustments, refunds, journal entries, or source-system updates (`PD-11`, `CN-05`, `CN-06`).
@@ -34,7 +34,7 @@ This document records matching **policy and decision semantics**. It does **not*
 | **Document Status** | `Draft` |
 | **Approval State** | `Pending Review` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (`Pending Review`) |
 
@@ -96,7 +96,7 @@ Evidence must be evaluated together with financial meaning, record type, status/
 - Do not select the first, closest, highest-ranked, or otherwise arbitrary candidate without approved disambiguating rules.
 - Keep the relationship unconfirmed for human review by Finance Operations (`PD-03`, `ASM-010`).
 
-Exact candidate criteria and ambiguity thresholds remain unresolved (`OQ-004`). No priority order, ranking, or tie-breaking heuristic is approved by this document (`BR-013`).
+The Phase 8.7 policy baseline (§14) fixes the candidate and ambiguity criteria approved by the Project Owner. No priority order, ranking, or tie-breaking heuristic is approved (`BR-013`).
 
 ### 6.3 No Universal Identifier Assumption
 
@@ -120,7 +120,7 @@ Exact candidate criteria and ambiguity thresholds remain unresolved (`OQ-004`). 
 - Documented fees, refunds, deductions, or adjustments.
 - Relationship composition (`1:1`, `1:N`, `N:1`) and available source evidence.
 
-**This document does not define numerical thresholds, tolerance values, date windows, delay thresholds, weights, scores, or exact scoring rules.** Those remain subject to `OQ-004`, `OQ-014`, `OQ-022`, and later owner-approved policy or technical design work.
+**This document does not invent numerical thresholds, weights, scores, or scoring rules.** The only approved matching values are recorded in §14: absolute `0.00 EGP` tolerance and a zero-day default date window. Business timing thresholds and delay classification remain under `OQ-022`; fee and adjustment structure remains under `OQ-014`.
 
 ### 6.5 Preserve Financial Meaning
 
@@ -150,7 +150,7 @@ A financially plausible amount does not by itself prove the underlying business 
 | Timestamps and dates | Temporal plausibility across stages | Settlement and bank posting dates may differ; order, capture, settlement, bank posting, and data ingestion timestamps are distinct and should not be collapsed (`BR-011`, `ASM-009`, `ASM-013`) |
 | Batch membership | Relationship between payment/refund components and a settlement batch | Line-level detail may not be provided by the source export; batch composition and adjustment scope remain subject to `OQ-012`, `OQ-014` (`BR-006`, `BR-008`) |
 | Documented deductions | Explanation of gross-to-net differences | Undocumented fees, refunds, or adjustments cannot be inferred or invented; fee structures and adjustment types remain unresolved (`CN-08`, `OQ-012`, `OQ-014`; `BR-008`) |
-| Relationship composition | Support for `1:N` or `N:1` matching without forcing one-to-one pairing | Exact comparison-unit rules remain unresolved (`OQ-004`, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-023`, `OQ-024`; `BR-023`) |
+| Relationship composition | Support for `1:N` or `N:1` matching without forcing one-to-one pairing | Composite composition is approved only when the Comparison Unit declares it (§14). Exact boundary-specific units remain subject to `OQ-010`, `OQ-011`, `OQ-012`, `OQ-023`, and `OQ-024` (`BR-023`). |
 
 ### 7.1 Distinguishing Roles of Evidence
 
@@ -204,7 +204,7 @@ An Ambiguous Candidate:
 - Does not prove financial loss, error, fraud, or a confirmed root cause.
 - Remains unconfirmed for Finance Operations review; the case references the declared candidate/ambiguity rule version where applicable (`BR-013`).
 
-Exact candidate and ambiguity criteria remain unresolved (`OQ-004`).
+The candidate and ambiguity criteria are fixed by the Phase 8.7 baseline (§14).
 
 ### 8.3 Unmatched / Exception
 
@@ -237,7 +237,7 @@ Unresolved cases remain open for human investigation; MIZAN does not auto-close,
 - One Order may have one or more successful Captures (`1:1` or `1:N` where applicable), including partial or duplicate captures (`ASM-007`, `ASM-008`; `BR-004`, `BR-005`, `BR-023`). Their scope remains subject to `OQ-012`; order eligibility and confirmation/capture sequence remain subject to `OQ-010` and `OQ-024`.
 - Authorization does not prove Capture; an authorization-only attempt must not be treated as captured money (`BR-003`).
 - Order value is not automatically equal to captured amount. Multiple captures should be examined together against the order total or other declared expected amount; documented differences must be separated from unexplained residuals (`BR-005`, `BP-017`).
-- The comparison unit for an order-to-capture relationship must account for the documented multiplicity rather than matching a single capture arbitrarily; exact comparison-unit definitions remain unresolved (`OQ-004`, `OQ-010`, `OQ-024`).
+- The comparison unit for an order-to-capture relationship must account for the documented multiplicity rather than matching a single capture arbitrarily; the exact boundary-specific unit remains subject to `OQ-010` and `OQ-024`.
 
 ### 9.2 Payments ↔ Gateway Settlements
 
@@ -255,7 +255,7 @@ Unresolved cases remain open for human investigation; MIZAN does not auto-close,
 - **`1:N` — split payout:** one settlement payout is split across multiple bank credits.
 - **`N:1` — grouped payout:** multiple settlement batches are grouped into one bank credit.
 
-Matching must preserve the composition of multi-record relationships rather than forcing one-to-one matching. A Confirmed Match for a multi-record relationship uses the **Match Group** concept to preserve which settlement batch(es) relate to which bank credit(s) and all constituent links in evidence (`BR-010`, `BR-023`). This document does not define implementation-specific grouping structures or exact grouping limits; exact combination/evidence criteria remain subject to unresolved rules (`OQ-004`, `OQ-011`, `OQ-022`).
+Matching must preserve the composition of multi-record relationships rather than forcing one-to-one matching. A Confirmed Match for a multi-record relationship uses the **Match Group** concept to preserve which settlement batch(es) relate to which bank credit(s) and all constituent links in evidence (`BR-010`, `BR-023`). This document does not define implementation-specific grouping structures or grouping limits; exact grouping evidence remains subject to `OQ-011` and the approved zero-day matching date window in §14.
 
 Unsupported or ambiguous combinations remain unconfirmed. A bank credit that does not equal one settlement payout, or a settlement payout that does not equal one bank credit, must not automatically produce a missing-deposit flag or a failure solely because of cardinality.
 
@@ -292,7 +292,7 @@ This document follows the detailed statements (`1:1`, `1:N`, `N:1`) and preserve
 | **14. Duplicate or repeated source records** | Repeated exports or duplicated rows may be mistaken for duplicate captures/payments, producing phantom matches or duplicates; or duplicates may be silently ignored. | Distinguish technical duplicate/repeated export records from financial duplicate captures; preserve the full record history and apply declared validation/reprocessing controls; do not silently collapse or fabricate links. Evidence needed: source export/validation context, record identifiers and timestamps, and declared reprocessing/validation rules (`BR-015`, `BR-018`, `BR-004`; `BP-011`, `ASM-011`). | That a repeated source row is a duplicate financial capture, that duplicate records are legitimate, or that deduplication may silently alter source evidence (`PD-11`). |
 | **15. Missing source fields or incomplete exports** | Missing fields or incomplete files may be treated as absent records, zero values, or confirmed gaps; matching may fabricate links to fill gaps. | Record unavailable fields explicitly with their source reference; surface incomplete exports as validation/completeness issues; preserve unresolved outcomes rather than inferring missing values or creating links; separate technical input issues from financial exception outcomes where appropriate. Evidence needed: explicit source references and unavailable-field records, plus validation/completeness results and any subsequent complete exports (`BR-002`, `BR-015`, `BR-016`, `BR-017`, `BR-021`, `BR-022`; `ASM-011`). | That a missing field means zero/absent, that an incomplete export proves missing money or complete data, or that MIZAN may fabricate or alter source values (`CN-05`, `PD-11`). |
 
-**Cross-scenario note:** In all scenarios, unresolved scope, eligibility, tolerance, cutoff, fee/adjustment, or ownership questions remain open (`OQ-004`, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-022`, `OQ-023`, `OQ-024`). Where evidence is unavailable or insufficient, the conservative outcome is **Ambiguous Candidate** or **Unmatched / Exception**, never an unsupported Confirmed Match.
+**Cross-scenario note:** In all scenarios, unresolved scope, eligibility, timing, cutoff, fee/adjustment, or ownership questions remain open (`OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-022`, `OQ-023`, `OQ-024`). The matching tolerance is fixed at `0.00 EGP` and the default date window at zero days (§14). Where evidence is unavailable or insufficient, the conservative outcome is **Ambiguous Candidate** or **Unmatched / Exception**, never an unsupported Confirmed Match.
 
 ---
 
@@ -358,18 +358,18 @@ This document introduces no new project-wide decisions, assumptions, constraints
 
 ### 13.2 Open Questions Preserved (Unresolved)
 
-All existing Open Questions remain **unresolved**; none is downgraded, converted into an assumption, or resolved by this document. Those most directly relevant to Conservative Matching are:
+All existing Open Questions remain **open**, except that the Project Owner-approved Phase 8.7 policy baseline in §14 partially resolves `OQ-004`. No other question is downgraded, converted into an assumption, or resolved by this document. Those most directly relevant to Conservative Matching are:
 
 | Open Question | Preserved Relevance to Matching Policy |
 | :--- | :--- |
 | `OQ-001` | Domain traceability identifier convention remains unresolved. No `DR-NNN` or similar domain-rule prefix is introduced; this document is referenced by section. |
 | `OQ-003` | Specific fictional scenario details (source structures, event/status fields, bank statement details) remain to be confirmed and affect available matching evidence. |
-| `OQ-004` | Exact business rules, tolerance boundaries (if any), and ambiguity criteria constituting Conservative Matching remain unresolved; this document defines principles and decision semantics only. |
+| `OQ-004` | Partially resolved by the Project Owner-approved Phase 8.7 policy package (§14): matching rules, tolerance, candidate criteria, ambiguity, eligibility, and sequence. `OQ-003` boundary keys are approved for policy; source-contract limitations remain. |
 | `OQ-010` | Order reconciliation eligibility milestone remains unresolved and affects eligible Orders and comparison units. |
 | `OQ-011` | Single vs. multiple payment gateways and corporate bank accounts remains unresolved and affects source scope and matching evidence. |
 | `OQ-012` | Scope of refunds, partial captures, adjustments (for example, chargebacks, dispute holds, reserves), and other reverse events remains unresolved. |
 | `OQ-014` | Illustrative gateway settlement cadence, payout delay range, and fee/adjustment structure remain unresolved; no vendor behavior is assumed. |
-| `OQ-022` | Business-approved timing tolerances and delay thresholds remain unresolved; no amount/date tolerance or delay threshold is invented. |
+| `OQ-022` | The matching policy now fixes absolute `0.00 EGP` tolerance and a zero-day default date window (§14). Business-approved timing tolerances and delay thresholds for timing-exception classification remain unresolved; no delay threshold is invented. |
 | `OQ-023` | Period cutoff and in-flight transaction handling remain unresolved and affect period-edge matching. |
 | `OQ-024` | Order Confirmation vs. Payment Capture sequence remains unresolved and affects order-to-payment expectations. |
 
@@ -379,11 +379,152 @@ Additionally, governance and interaction questions that constrain but do not res
 
 1. **Settlement-to-bank cardinality wording conflict:** Preserved in Section 9.4. `company-profile.md` §5.4 summarizes Online Card Payments **Settlement → Bank Credit** as `1:1 or N:1` (omitting split `1:N`), while detailed statements in `company-profile.md` §5.6–§5.7, `business-context-and-operating-model.md` §5.6–§5.7 and §5.10, `current-state-financial-workflow.md` §5.5, and `BR-010` explicitly include `1:1`, `1:N`, and `N:1`. This document follows the detailed statements and does not modify or silently resolve the source documents.
 2. **Working-draft domain documents:** [domain-glossary.md](./domain-glossary.md) and [reconciliation-domain-model.md](./reconciliation-domain-model.md) are working drafts, not approved documents. This document uses their terminology consistently but does not treat their interpretations as approved decisions; the approved business baseline takes precedence.
-3. **Hypothetical scenario cases:** Scenario examples in Section 10 and throughout the baseline are designed synthetic scenario cases (`ASM-002`), not verified Northstar Commerce behavior or empirical evidence. No fee percentages, settlement schedules, cutoff hours, tolerance values, score thresholds, or financial impact claims are invented (`CN-08`, `CN-09`).
+3. **Hypothetical scenario cases:** Scenario examples in Section 10 and throughout the baseline are designed synthetic scenario cases (`ASM-002`), not verified Northstar Commerce behavior or empirical evidence. No fee percentages, settlement schedules, cutoff hours, unapproved tolerance values, score thresholds, or financial impact claims are invented (`CN-08`, `CN-09`).
 
 ---
 
-## 14. References
+## 14. Phase 8.7 Final Approved Policy Decision Record
+
+`[Project Decision]` The Project Owner approved the six matching policy groups and the complete final Phase 8.7 policy package on `2026-12-29`. This section records the approved decisions. It does not authorize matching implementation or a schema change.
+
+| Policy group | Approved decision |
+| :--- | :--- |
+| **Matching rules** | Exact equality on the link attributes declared by the bound rule version. Composite composition only when the Comparison Unit declares it. Required attributes are boundary-specific. Each run binds one immutable rule version. Identical inputs and rule version must produce deterministic results. |
+| **Tolerance** | Absolute monetary tolerance `0.00 EGP`. No relative tolerance. Exact decimal comparison with no rounding. Inclusive tolerance boundary. Default date window of zero days. Matching date windows remain separate from timing-exception classification. |
+| **Candidate criteria** | Same run, snapshot, and boundary only. No cross-run or cross-snapshot candidates. Select all candidates that satisfy the approved exact keys and scope filters. No ranking or scoring. |
+| **Ambiguity** | One valid candidate with sufficient evidence → `Confirmed Match`. Multiple valid candidates → `Ambiguous Candidate`. No plausible candidate → `Unmatched / Exception`. Insufficient disambiguating evidence preserves ambiguity. Unknown eligibility → `Undetermined`. No automatic tie-breaking. |
+| **Eligibility** | `Eligible`: required attributes and scope conditions pass. `Ineligible`: a declared disqualifying condition is proven. `Undetermined`: required evidence is missing, unavailable, or contradictory. Missing evidence must not automatically become `Ineligible`. |
+| **Sequence** | Preserve every raw record independently. Repeated business references are not deduplicated. Sequence is evidence context, not a ranking mechanism. Evaluate each boundary independently. |
+
+### 14.1 Proposed Initial Scope and Exclusions
+
+`[Project Decision]` The Project Owner approved these initial scope decisions on `2026-12-29`.
+
+- Refunds are excluded from the initial Matching Evaluation Engine scope.
+- Partial captures are excluded initially.
+- Chargebacks are excluded initially.
+- Adjustments are excluded until their structure is documented.
+- Cross-gateway matching is prohibited.
+- Cross-bank-account matching is prohibited.
+- Cross-period matching is deferred.
+- Settlement-to-bank fee and adjustment calculations are deferred until the financial structure is documented.
+- No ranking, scoring, or automatic tie-breaking is allowed.
+
+`[Project Decision]` Multiple gateways and bank accounts may exist as independent scopes. Candidate matching must never cross gateway or account scopes. Excluded source records keep their ingestion and canonical lineage; exclusion is not deletion. No eligibility disposition is invented for an excluded record unless an approved domain rule establishes it.
+
+### 14.2 OQ-003 Source-Shape and Exact Link-Key Findings
+
+`[Verified Fact]` The current synthetic schemas are provisional (`INGESTION_SCHEMA_VERSION = "0.1.0-provisional"`). No final vendor schema is approved. The schemas declare supplied identifiers, but they declare no uniqueness constraint and no stability guarantee. Repeated business references are preserved, not deduplicated.
+
+`[Verified Fact]` The synthetic bank sample contains `bank_reference = BNK-SET-BATCH-0001` and `narrative = SETTLEMENT SET-BATCH-0001`. This is a generator convention in free text. It is not a guaranteed source key and must not be used as one.
+
+`[Project Decision]` The Project Owner approved the boundary link-key decisions below on `2026-12-29`.
+
+| Boundary | Available identifiers | Guarantee | Uniqueness and stability | Mapping or source-contract change | Approved decision |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Orders ↔ Payments** | `orders.order_id`; `orders.order_reference` (required); `payments.payment_id`; `payments.merchant_order_reference` (optional); `payments.gateway_reference` | Exact link only when `orders.order_reference = payments.merchant_order_reference` and both are present. | Neither business reference is declared unique. `order_id` and `payment_id` are supplied identifiers with no declared uniqueness or stability guarantee. | No ingestion mapping change. The rule version must declare the exact key. A source-contract change is recommended to make `merchant_order_reference` required for full payment coverage. | **Supported with an exact key for linked records.** Payments without `merchant_order_reference` are `Undetermined` for this boundary. Full coverage needs a source-contract change. |
+| **Payments ↔ Gateway Settlements** | `payments.gateway_reference` (required); `gateway_reference` on `gateway_settlement_lines` (required, but the line file is optional); `settlement_batch_id` on batch and line rows | Exact link only when `payments.gateway_reference = gateway_settlement_lines.gateway_reference` and line detail exists. The batch row has no payment or gateway reference. | `gateway_reference` is a transaction reference. It is not declared unique across gateways or stable. The batch-to-line link uses `settlement_batch_id`; batch uniqueness is not enforced. | No ingestion mapping change for existing fields. The rule version binds the line `gateway_reference`. A source-contract change is required for batches without line detail: supply a structured batch-to-payment link or make line detail mandatory. | **Supported with an exact key only when line detail exists.** Batches without line detail are deferred until the source-contract change. |
+| **Gateway Settlements ↔ Bank Transactions** | `gateway_settlements.settlement_batch_id`; `bank_transactions.bank_transaction_id`; `bank_transactions.account_reference` (required); `bank_transactions.bank_reference` (optional free text); `bank_transactions.narrative` (optional free text) | No structured key. No bank field carries `settlement_batch_id`. Free-text matches are not guaranteed and are not sufficient alone. | `bank_transaction_id` is supplied; no declared uniqueness or stability guarantee. `bank_reference` and `narrative` are optional and may vary by bank. | Mapping alone cannot fix it. A source-contract change is required: the bank export must supply a structured settlement batch identifier, or the settlement batch and bank record must share a structured credit reference. | **Deferred until a reliable structured key exists.** |
+
+`[Project Decision]` `OQ-003` is resolved for policy. Orders↔payments uses a conditional exact key. Payments↔settlements uses an exact key only when line detail exists. Settlements↔bank is deferred. No free-text matching is allowed.
+
+`[External Dependency]` The source-contract recommendations in §14.8 are not implemented. Missing fields remain unavailable. No fallback, free-text inference, or invented field is allowed while a source field is absent.
+
+### 14.3 OQ-010 and OQ-024 Proposal
+
+`[Verified Fact]` Orders carry `order_status` with allowed values `confirmed`, `fulfilled`, and `cancelled`. There is no `pending` status, no confirmation timestamp, and no fulfillment timestamp. Payments carry `event_type` (`attempt`, `authorization`, `capture`, `refund`), `event_status` (`approved`, `failed`, `captured`, `refunded`, `declined`), and `event_timestamp`.
+
+`[Project Decision]` The initial order eligibility milestone is `order_status IN ('confirmed', 'fulfilled')`. Both statuses are positive eligibility milestones. `cancelled` is a proven disqualifying status and yields `Ineligible`. Missing, unavailable, or unrecognized status yields `Undetermined`. No status is invented.
+
+`[Project Decision]` A payment with `event_type = capture` and `event_status = captured` represents the money event. Authorization is not a prerequisite for financial matching. Authorization is sequence context. Because the schema has no confirmation timestamp, the system cannot prove that confirmation happened before or after capture. It uses the supplied status at evaluation time.
+
+| Case | Deterministic handling |
+| :--- | :--- |
+| **Confirmed before capture** | `confirmed` is positive. The capture can proceed through evidence evaluation under the approved matching rules. |
+| **Capture before confirmation** | Temporal order alone does not establish disqualification. If the supplied status is `confirmed` or `fulfilled`, the order is eligible. If status evidence is missing or contradictory, the result is `Undetermined`. No Ineligible disposition is inferred. |
+| **Fulfilled order** | `fulfilled` is positive and eligible. |
+| **Cancelled order** | `cancelled` is a proven disqualifying condition and yields `Ineligible`. |
+| **Missing confirmation status** | The order is `Undetermined`, not `Ineligible`. |
+| **Missing timestamps** | A missing required source timestamp is an ingestion validation failure for that row. A missing timestamp does not create an Ineligible disposition. Sequence context stays unavailable or `Undetermined`. |
+| **Authorization after capture** | Record contradictory sequence evidence. Do not mark the payment `Ineligible` unless an approved rule proves disqualification. If the rule version declares sequence as required, contradictory evidence yields `Undetermined`; otherwise sequence stays context. |
+
+`[Project Decision]` `confirmed` and `fulfilled` are approved positive statuses for initial eligibility. They are not proof of the time of confirmation. Preserve contradictory sequence evidence. When sequence evidence is required but cannot be established, use `Undetermined`. Temporal order alone never proves disqualification.
+
+### 14.4 OQ-011 Scope Proposal
+
+`[Verified Fact]` No source record carries an explicit gateway identity. `gateway_reference` on payments and settlement lines is a gateway transaction reference, not a gateway identifier. Orders, payments, and settlement batches carry no bank-account identity. Only bank transactions carry `account_reference`.
+
+| Boundary | Gateway scope in current fields | Bank-account scope in current fields | Current enforceability | Required change or limitation |
+| :--- | :--- | :--- | :--- | :--- |
+| **Orders ↔ Payments** | None on orders; `gateway_reference` is only a transaction reference on payments. | None. | Gateway and account scope cannot be enforced from row fields. | Add an explicit gateway identifier to payments, or validate one gateway per input file. Orders need no account scope. |
+| **Payments ↔ Gateway Settlements** | None on payments or settlement batches; line `gateway_reference` links to a payment only when line detail exists. | None. | Batch-to-gateway association is not reliable without line detail. | Add an explicit gateway identifier to payments and settlement batches or lines. Require line detail for payment-to-batch association. |
+| **Gateway Settlements ↔ Bank Transactions** | None on bank records; none on settlement batches. | `account_reference` exists on bank transactions; settlement batches have no payout account reference. | Account scope can be filtered on the bank side only. Batch-to-account attribution cannot be proven. | Add explicit gateway identity and payout account reference to settlement batches, or supply a validated scope mapping per batch. |
+
+`[Project Decision]` A run configuration declares one or more independent scopes. Each scope binds exactly one gateway and one bank account. Scope equality is a required candidate filter. A run with several scopes evaluates each scope independently and never compares candidates across scopes. No cross-gateway or cross-account matching is allowed.
+
+`[Project Decision]` Scope metadata must be trusted, validated, and traceable to the input source. Never infer gateway identity from `gateway_reference`, free text, or narrative. Never infer payout account identity when the source does not supply it. Do not evaluate a boundary when its required scope cannot be established reliably.
+
+`[Verified Fact]` Until source fields carry explicit scope identity, scope can only be asserted by validated input-level metadata. The run must record this limitation.
+
+### 14.5 OQ-012 Initial-Scope Recommendation
+
+`[Verified Fact]` Refunds are distinguishable: `payments.event_type = refund` and `event_status = refunded`; `gateway_settlement_lines.line_type = refund`. There is no partial-capture indicator, no chargeback event type or status, and no adjustment type. Settlement batches carry only aggregate `documented_adjustment_amount` and `unexplained_residual_amount`. Bank transactions carry `direction = credit` or `debit`, which does not identify a chargeback.
+
+`[Project Decision]` The Project Owner approved this smallest safe initial scope on `2026-12-29`:
+
+- Include payment rows only when `event_type = capture` and `event_status = captured`. Preserve `attempt`, `authorization`, `failed`, `declined`, and `refund` rows as context or out-of-scope records, not as matching amounts.
+- Include settlement lines only when `line_type = capture`. Do not aggregate refund lines.
+- Exclude payments↔settlements evaluation for batches without line detail.
+- Exclude batches with a non-zero `documented_adjustment_amount` or `unexplained_residual_amount` from initial payments↔settlements confirmation until adjustment and residual semantics are approved. Adjustments can be excluded safely only when `net_payout` is used as supplied for bank comparison. Do not reconstruct gross-to-net.
+- Do not infer partial captures. With the approved `0.00 EGP` tolerance, a short capture does not confirm against the full order amount. Multiple capture rows remain separate records and preserve ambiguity.
+- Chargebacks are not representable in the current schema. Keep them excluded. A future source contract must add an explicit chargeback event or indicator before they can be evaluated.
+- Excluded records stay in raw and canonical storage. Exclusion changes the evaluation scope only. It does not delete a record or invent an `Ineligible` disposition.
+
+`[Project Decision]` The initial scope is capture-only. Refunds, partial captures, chargebacks, and adjustments remain outside initial matching scope. Exclusion does not mean deletion and does not create an `Ineligible` disposition.
+
+`[External Dependency]` The current source has no partial-capture indicator and no chargeback event or status. No such event is inferred. A future scope needs an explicit source indicator.
+
+### 14.6 OQ-014 Financial Comparison Limitations
+
+`[Verified Fact]` Settlement batches carry `gross_amount`, `documented_fee_amount`, `documented_adjustment_amount`, `unexplained_residual_amount`, and `net_payout`. Fee rates, VAT treatment, adjustment types, settlement cadence, and cutoff rules are absent. `net_payout` is supplied directly.
+
+`[Project Decision]` Do not reconstruct gross-to-net amounts. Do not invent fee rates, VAT, adjustment semantics, cadence, or cutoff rules. If a reliable structured settlement-to-bank link becomes available, compare supplied `net_payout` against the linked bank credit amount or linked credit sum. Require `direction = credit` and matching currency. Use exact decimal comparison and the approved `0.00 EGP` tolerance. Preserve `unexplained_residual_amount` as supplied evidence.
+
+`[Project Decision]` Settlement-to-bank evaluation remains deferred until the structured link exists. The numeric comparison rule above is approved, but it cannot run on the current sources without that link.
+
+### 14.7 OQ-023 Period-Boundary Deferral
+
+`[Project Decision]` Cross-period matching is deferred. No cutoff rule and no carry-forward rule are approved. In-flight items at period close are outside initial matching scope. The excluded capability is matching a record in one declared run period to a counterpart in another period.
+
+`[Verified Fact]` Operational consequences: period-edge records may appear unmatched because their counterpart is outside the run scope. Finance Operations must review such outcomes manually. The tool must not present them as financial loss, fraud, or a confirmed timing breach. Run comparison can show added or dropped edge outcomes when the period scope changes. Records remain preserved.
+
+### 14.8 Remaining Source-Contract Changes
+
+`[Project Decision]` The Project Owner approved preparing these source-contract recommendations on `2026-12-29`. The recommendations are not implemented, and no external source contract has changed.
+
+`[External Dependency]` The following changes require source-system or vendor agreement and are not current source fields:
+
+1. **Orders ↔ Payments:** make `merchant_order_reference` required on payments for full coverage, or accept `Undetermined` for payments that omit it.
+2. **Payments ↔ Gateway Settlements:** make settlement line detail mandatory, or supply a structured batch-to-payment reference on the settlement batch.
+3. **Gateway Settlements ↔ Bank Transactions:** supply a structured settlement batch identifier on the bank transaction, or a shared structured credit reference on the settlement batch and bank transaction.
+4. **Gateway scope:** supply an explicit gateway identifier on payments and settlement batches or lines, or validate one gateway per input file.
+5. **Bank-account scope:** supply the payout account reference on settlement batches to match `bank_transactions.account_reference`.
+6. **Optional future scope:** add explicit partial-capture and chargeback indicators only if those events later enter scope.
+
+### 14.9 Remaining Conflicts and Dependencies
+
+1. The settlement-to-bank cardinality wording conflict in §9.4 remains preserved and unresolved.
+2. `OQ-010` and `OQ-024` are approved, but the schema has no confirmation timestamp. Capture-before-confirmation cannot be proven from timestamps and must not create an `Ineligible` disposition.
+3. `OQ-003` is approved for policy, but no guaranteed structured key exists for any boundary. Payments↔settlements works only with line detail; settlements↔bank is deferred.
+4. `OQ-011` is approved for policy, but scope cannot be enforced at row level because gateway identity and settlement payout account are absent.
+5. `OQ-012` is approved for initial scope, but partial-capture and chargeback exclusions cannot be enforced from current fields because no indicators exist.
+6. `OQ-014` is approved for net-payout comparison, but gross-to-net explanation cannot proceed without fee, adjustment, VAT, cadence, and cutoff rules.
+7. The approved zero-day date window is a matching rule. Business timing-exception thresholds remain under `OQ-022` and are not part of the matching rule.
+8. The source-contract recommendations in §14.8 need agreement outside this repository. No field is assumed to exist before that agreement.
+
+---
+
+## 15. References
 
 - [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) — Project baseline, roadmap, status lifecycle, and established decisions.
 - [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) — Documentation principles, epistemic classifications, standard structure, traceability, and approval rules.
@@ -400,9 +541,12 @@ Additionally, governance and interaction questions that constrain but do not res
 
 ---
 
-## 15. Change History
+## 16. Change History
 
 | Date | Version / Status | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Initial creation of `docs/02-domain/conservative-matching-rules.md` defining Conservative Matching evidence and decision semantics: central principle preferring unresolved/ambiguous results over unsupported confirmed matches; evidence-before-confirmation, no arbitrary candidate selection, no universal identifier assumption, financial/temporal context, and preservation of financial meaning; conceptual evidence dimensions and evidence roles; Confirmed Match, Ambiguous Candidate, and Unmatched / Exception outcome definitions consistent with `BR-001`; relationship/cardinality handling for Orders ↔ Payments, Payments ↔ Gateway Settlements, and Gateway Settlements ↔ Bank Transactions including `1:1`, `1:N`, and `N:1` mappings; 15 difficult matching scenarios; evidence and explainability requirements distinguishing availability from sufficiency; twelve safety guardrails; preserved Open Questions, references, and the Settlement-to-Bank cardinality wording conflict. Status remains `Draft` / `Pending Review`; no other files were modified. |
 | `2026-12-28` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model: the §8 opening now states that these dispositions are evaluated results, and guardrail 13 states that a declared disposition is never a matching result. No matching rule, criterion, tolerance, outcome definition, or Open Question changed. |
+| `2026-12-29` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded the six Project Owner-approved Phase 8.7 policy groups in §14. Added proposed initial scope exclusions, the OQ-003 exact link-key findings, and proposed decisions for OQ-010, OQ-011, OQ-012, OQ-014, OQ-023, and OQ-024. `OQ-004` is partially resolved; the other cited Open Questions remain open. No matching implementation, schema, migration, or application behavior changed. |
+| `2026-12-29` | `Draft` / `Pending Review` | Documentation / Coding Agent | Final closure review. Expanded §14.2 with per-boundary guarantees, uniqueness limits, required source-contract changes, and support recommendations. Added §14.3 case handling for order eligibility and sequence; §14.4 per-boundary scope limits; §14.5 the smallest safe initial event scope; §14.6 net-payout comparison limits; §14.7 period-deferral consequences; §14.8 source-contract changes; and §14.9 remaining dependencies. No source field was invented. `OQ-004` stays partially resolved; all other cited Open Questions remain open pending Project Owner approval. |
+| `2026-12-29` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded the Project Owner approval of the complete Phase 8.7 final policy package. Converted the `OQ-003`, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024` proposals into Project Decisions. Recorded source-contract recommendations as approved for preparation only, not implemented. `OQ-004` remains partially resolved. No source field is invented and no external source is claimed as changed. |

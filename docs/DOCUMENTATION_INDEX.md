@@ -41,7 +41,7 @@ This index organizes documentation. It does not approve anything. The Project Ow
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (the current revision awaits review) |
 
@@ -154,7 +154,7 @@ flowchart LR
     P7["Phase 7<br/>Architecture Approval"] --> F7["09-decisions<br/>10-delivery"]
 ```
 
-`[Verified Fact]` **Phase 7 is a filing label, not a stage the project reached.** The name `Architecture Approval` is the recorded label in the folder mapping. It does not mean that the project advanced to an architecture approval stage. The current project phase stays `Documentation and Discovery Phase` (`PD-01`, `CN-11`). The approval of `10-delivery/` approves three documents. It does not authorize implementation, and it does not approve `ADR-006` to `ADR-010`, which stay `Proposed`. This index does not rename Phase 7.
+`[Verified Fact]` **Phase 7 is a filing label, not a stage the project reached.** The name `Architecture Approval` is the recorded label in the folder mapping. It does not mean that the project advanced to an architecture approval stage. The current project phase stays `Documentation and Discovery Phase` (`PD-01`, `CN-11`). The approval of `10-delivery/` approves three documents. It does not authorize implementation. It did not approve `ADR-006` to `ADR-010` at that time. `ADR-006` and `ADR-007` are now `Accepted` on `2026-12-29`; `ADR-008` to `ADR-010` stay `Proposed`. This index does not rename Phase 7.
 
 `[Verified Fact]` The approved structure groups **phases 1–5 as one block over six folders**. It does not assign one folder to each phase number. This index does not invent that finer assignment.
 
@@ -214,7 +214,7 @@ Three different things are often confused. They are separated here.
 | :--- | :--- | :--- |
 | **Approved document** | The Project Owner has reviewed the document and accepted it as baseline. | 25 documents record `Approved` in their own metadata, including `DOCUMENTATION_GOVERNANCE.md`; all ten folders are approved at folder level. The Project Owner approved all 14 documents in `06-technical-design/`, including `run-comparison-design.md`, whose file metadata remains `Draft / Pending Review`. The `08-testing/` folder is approved, while two of its files remain `Draft / Pending Review` in metadata. |
 | **Pending document** | The document's own metadata does not record approval. Its content may still change. | 34 documents by file metadata: 11 `Draft` and 23 `Draft / Pending Review`. This count follows the files, not folder-level approval; see §4 and §5.C.2. |
-| **Proposed decision** | A decision is stated inside a document but is **not** accepted, even when the document is approved. | `ADR-006`–`ADR-010` (Proposed); the three proposed entries Q-1, Q-2, Q-3 in `run-comparison-design.md` §3.9; the `[Proposed Decision]` entries in the three `07-reliability-security/` documents and in `08-testing/`; provisional `BG`/`KPI` labels under `OQ-026`. |
+| **Proposed decision** | A decision is stated inside a document but is **not** accepted, even when the document is approved. | `ADR-008`–`ADR-010` (Proposed); the three proposed entries Q-1, Q-2, Q-3 in `run-comparison-design.md` §3.9; the `[Proposed Decision]` entries in the three `07-reliability-security/` documents and in `08-testing/`; provisional `BG`/`KPI` labels under `OQ-026`. |
 | **Accepted decision** | A single decision record the Project Owner has approved, even when the containing document is not approved. | `ADR-011` (Boundary Outcome Provenance), accepted by the Project Owner on `2026-12-28`. It sits in `architecture-decisions.md`, whose own status stays `Draft / Pending Review`. |
 
 `[Verified Fact]` An approved document can contain a proposed decision. Approval of a document does not approve every proposal inside it, and approval of a proposal is not implied by the document's status.
@@ -301,7 +301,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | [system-context-and-boundaries.md](./04-architecture/system-context-and-boundaries.md) | `Draft / Pending Review` | System boundary and in/out-of-scope capabilities. |
 | [component-architecture.md](./04-architecture/component-architecture.md) | `Draft / Pending Review` | 16 logical components across seven groups, numbered 1–16, including Reprocessing and Comparison. |
 | [data-flow-and-processing-architecture.md](./04-architecture/data-flow-and-processing-architecture.md) | `Draft / Pending Review` | Stages A–L, boundary flow, stage K comparison, failure paths. |
-| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006`–`ADR-010` **Proposed**; `ADR-011` **Accepted** (Project Owner, `2026-12-28`). |
+| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006` and `ADR-007` **Accepted** (`2026-12-29`); `ADR-008`–`ADR-010` **Proposed**; `ADR-011` **Accepted** (`2026-12-28`). |
 
 #### D.5 `05-data-architecture` (5 documents)
 
@@ -323,7 +323,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Document | Status | Description |
 | :--- | :--- | :--- |
 | [technical-design-overview.md](./06-technical-design/technical-design-overview.md) | `Approved` | Phase framing, 12 design areas, Open Question effects. |
-| [physical-database-design.md](./06-technical-design/physical-database-design.md) | `Approved` | Proposed PostgreSQL structure; depends on Proposed `ADR-006`/`ADR-007`. Stores `disposition_provenance` under `ADR-011`. |
+| [physical-database-design.md](./06-technical-design/physical-database-design.md) | `Approved` | Proposed PostgreSQL structure. `ADR-006` and `ADR-007` are Accepted (`2026-12-29`). Stores `disposition_provenance` under `ADR-011`. |
 | [data-contracts-and-schemas.md](./06-technical-design/data-contracts-and-schemas.md) | `Approved` | Internal contracts, including Comparison Result. |
 | [ingestion-and-validation-design.md](./06-technical-design/ingestion-and-validation-design.md) | `Approved` | CSV intake, preservation, validation. |
 | [canonical-processing-design.md](./06-technical-design/canonical-processing-design.md) | `Approved` | Canonical representation, amounts, provenance. |
@@ -378,9 +378,9 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | [architecture-review-record.md](./09-decisions/architecture-review-record.md) | `Draft / Pending Review` | Architecture review findings (`AR-01`–`AR-08`), reviewed areas, and the recorded review position. |
 | [requirements-traceability-review.md](./09-decisions/requirements-traceability-review.md) | `Draft / Pending Review` | Requirement-to-design traceability findings (`TR-01`–`TR-03`) and the gaps they record. |
 | [risk-assessment.md](./09-decisions/risk-assessment.md) | `Draft / Pending Review` | 14 project risks (`RISK-01`–`RISK-14`), structural work versus policy decisions, controls, and next actions. |
-| [adr-approval-record.md](./09-decisions/adr-approval-record.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` as restatements of established decisions, and `ADR-006`–`ADR-010` as `Proposed`. |
+| [adr-approval-record.md](./09-decisions/adr-approval-record.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` as restatements of established decisions; `ADR-006` and `ADR-007` as `Accepted`; `ADR-008`–`ADR-010` as `Proposed`. |
 
-`[Verified Fact]` **Folder approval is not ADR approval.** The Project Owner approved this folder. `ADR-006` to `ADR-010` stay `Proposed`, and no approval record can change that without a separate Project Owner decision.
+`[Verified Fact]` **Folder approval is not ADR approval.** The Project Owner approved this folder. `ADR-006` and `ADR-007` were accepted by separate Project Owner decisions on `2026-12-29`. `ADR-008` to `ADR-010` stay `Proposed`.
 
 #### D.10 `10-delivery` (3 documents)
 
@@ -462,8 +462,8 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 - `[Assumption][ASM-001]` The directories under `docs/` form the complete top-level documentation taxonomy intended by the Project Owner. `[Verified Fact]` This assumption states **nine** directories (`01-business` through `09-delivery`); the approved structure now has **ten** (`01-business` through `10-delivery`). The register is not edited by this revision. The assumption stays unresolved, and the classification does not change. This inconsistency needs a separate Project Owner decision: either `ASM-001` is corrected to ten directories, or the tenth directory is recorded as an intended exception.
 - `[Assumption][ASM-002]` In the fictional Northstar Commerce scenario, specific operational reconciliation problems exist across independent financial records and require investigation tooling; these are designed scenario cases, not verified incidents.
 - `[Open Question][OQ-002]` Whether empty documentation folders should be tracked in Git, and whether repository tracking rules should be specified, remains open. The corrected folder structure does not answer it.
-- `[Open Question][OQ-003]` What specific fictional operational details define Northstar Commerce's initial workflow in `01-business/` and `02-domain/`?
-- `[Open Question][OQ-004]` What exact business rules, tolerance boundaries, and ambiguity criteria constitute **Conservative Matching**? This question limits the Run Comparison identity component list, not the comparison mechanism.
+- `[Open Question][OQ-003]` Which source attributes and exact cross-boundary link keys define the supported boundaries, alongside the fictional operational details of the initial workflow? The boundary keys are approved for policy on `2026-12-29`; external source-contract recommendations remain.
+- `[Open Question][OQ-004]` What exact business rules, tolerance boundaries, and ambiguity criteria constitute **Conservative Matching**? The six policy groups are approved. The question is partially resolved; source availability remains limited. It limits the Run Comparison identity component list, not the comparison mechanism.
 - `[Open Question][OQ-005]` What synthetic dataset volume, schema shapes, and discrepancy patterns should be modeled?
 - `[Open Question][OQ-006]` **Finance Operations Interaction Model:** How will Finance Operations interact with MIZAN? No CLI use and no web dashboard are assumed.
 - `[Open Question][OQ-007]` **Scenario Problem Severity, Frequency & Impact:** What are the frequency, severity, financial impact, and operational consequences of discrepancies in the scenario?
@@ -506,3 +506,5 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Index reconciliation after the Project Owner approved `DOCUMENTATION_GOVERNANCE.md` on `2026-12-22`. Updated the §4 governance-reference statement, the §5.C.2 status counts to 25 `Approved`, 11 `Draft`, and 22 `Draft / Pending Review` of 58 files, and the §5.C.4 approved and pending counts to 25 and 33. This index remains `Draft / Pending Review`, because its own current revision is not approved. Folder-level approval, per-file metadata of every other document, and the historical Project Owner rows of `2026-12-16` and `2026-12-21` are unchanged. No ADR, Open Question, assumption, requirement, Project Decision, or implementation authorization changed. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the new `DOCUMENTATION_STATUS_SNAPSHOT.md` in the inventory and navigation. Updated §3, §4, §5.C.2, §5.C.4, and §5.D.11 to report 59 Markdown files, 25 `Approved`, 11 `Draft`, and 23 `Draft / Pending Review`. The snapshot reads `Draft / Pending Review` in its own metadata and approves nothing. This index remains `Draft / Pending Review`; no approval is recorded for its current revision. Folder-level approval, the metadata of every other document, and the historical Project Owner rows of `2026-12-16` and `2026-12-21` are unchanged. No ADR, Open Question, assumption, constraint, Project Decision, or implementation authorization changed. |
 | `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` boundary-outcome provenance amendment. §5.D.4 and §5.C.4 record `ADR-011` as `Accepted`, distinct from the `ADR-006`–`ADR-010` proposals. Added §5.C.6 with the amendment record, the amended-document list, the unchanged statuses, the preserved Open Questions, the historical-data policy, and the separate `boundary_outcome_member` issue. Updated the §5.D.6 and §5.D.8 descriptions and the `VC-01`–`VC-53` count, and added a §5.D.11 entry point. No file was added or removed, no `Document Status` changed, and the status counts of this revision are unchanged. No code, migration, or test changed, and no Git operation was performed. |
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Project Owner-approved Phase 8.7 final policy package in §6: `OQ-003` boundary keys are approved for policy and `OQ-004` is partially resolved. External source-contract recommendations remain. No file was added or removed, no document status changed, and no ADR status changed. |
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded `ADR-006` and `ADR-007` as `Accepted` on `2026-12-29`. Updated the ADR and proposed-decision entries. `ADR-008` to `ADR-010` remain `Proposed`. Phase 8.8 start remains unauthorized. |

@@ -37,7 +37,7 @@ The ADR content stays where it is written: [architecture-decisions.md](../04-arc
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`) |
 | **Review Workstream** | Architecture approval review. This is this folder's activity inside the current phase, not a new project phase. |
-| **Last Updated** | `2026-12-22` |
+| **Last Updated** | `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 
@@ -58,7 +58,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 
 `[Verified Fact]` No file metadata was changed. The folder approval is therefore given but not recorded, and it changed no ADR status. This record keeps the two facts apart throughout, and it never describes the folder as unapproved.
 
-`[Verified Fact]` The status vocabulary in that document has five values: `Proposed`, `Recorded — Established Project Decision`, `Accepted`, `Superseded`, and `Deferred`. `Accepted` is reserved for the Project Owner, and no ADR uses it.
+`[Verified Fact]` The status vocabulary in that document has five values: `Proposed`, `Recorded — Established Project Decision`, `Accepted`, `Superseded`, and `Deferred`. `Accepted` is reserved for the Project Owner. `ADR-006`, `ADR-007`, and `ADR-011` now use it.
 
 ---
 
@@ -79,13 +79,13 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | `ADR-003` | CSV-Based Synthetic Input Boundary | Recorded — Established Project Decision (`PD-08`) | Accept synthetic CSV files for four source categories. No direct production connectors. | Ingestion, validation, contracts, generator | `OQ-003`, `OQ-005`, `OQ-011`, `OQ-015` | No ADR-level approval entry. See §4. | Record the approval of the ADR entry; no new decision is required. Separately, confirm the dataset shape. |
 | `ADR-004` | Read-Only Source Integrity | Recorded — Established Project Decision (`PD-11`) | Never modify, delete, or correct source records. No refunds, journal entries, or adjustments. | All components, persistence, security, audit | `OQ-016`, `OQ-018` (authority outside MIZAN) | No ADR-level approval entry. See §4. | Record the approval of the ADR entry; no new decision is required. No design change follows. |
 | `ADR-005` | Conservative Matching Philosophy | Recorded — Established Project Decision (`PD-10`) | Confirm a relationship only when declared rules and evidence support it. Preserve ambiguity. | Matching engine, outcomes, evidence, run comparison | `OQ-004`, `OQ-010`, `OQ-012`, `OQ-022`, `OQ-023`, `OQ-024` | No ADR-level approval entry. See §4. | Record the approval of the ADR entry; no new decision is required. The operating rules wait on `OQ-004`. |
-| `ADR-006` | PostgreSQL as the Intended Persistence Technology | **Proposed** (stack direction in `PD-13`) | Use PostgreSQL as the intended local persistent store. Tables, indexes, and migrations stay undecided. | Persistence, schema, run history, audit records | `OQ-025`; schema detail deferred | **No.** Proposed; not approved. | Project Owner review of the proposed persistence role. |
-| `ADR-007` | Python and Polars for Data Processing | **Proposed** (stack direction in `PD-13`) | Use Python for orchestration and Polars as the tabular processing engine. Polars is not mandatory for every operation. | Ingestion, canonical processing, unit preparation, benchmark | `OQ-005`; processing detail deferred | **No.** Proposed; not approved. | Project Owner review of the proposed processing role. |
+| `ADR-006` | PostgreSQL as the Intended Persistence Technology | **Accepted** (Project Owner, `2026-12-29`) | Use PostgreSQL as the local persistent store. Tables, indexes, and migrations stay undecided. | Persistence, schema, run history, audit records | `OQ-025`; schema detail deferred | **Yes.** Accepted on `2026-12-29`. | Keep schema and migration design separate. No schema change is authorized. |
+| `ADR-007` | Python and Polars for Data Processing | **Accepted** (Project Owner, `2026-12-29`) | Use Python for orchestration and Polars as the tabular processing engine. Polars is optional, not mandatory for every operation. | Ingestion, canonical processing, unit preparation, benchmark | `OQ-005`; processing detail deferred | **Yes.** Accepted on `2026-12-29`. | No performance superiority claim without a benchmark. |
 | `ADR-008` | Separation of Business Reconciliation Outcomes and Technical Processing Outcomes | **Proposed** | Report technical processing conditions separately from financial reconciliation outcomes. A failed input is not a discrepancy. | Error handling, execution, exceptions, reporting, audit | `OQ-017`, `OQ-005` | **No.** Proposed; not approved. | Project Owner review. The design already applies the separation as a proposed direction. |
 | `ADR-009` | Evidence and Provenance as First-Class Architectural Concerns | **Proposed** | Store evidence and provenance with every outcome: source references, original values, missing evidence, run context. | Evidence management, persistence, lineage, audit, investigation | `OQ-006`, `OQ-025`, `OQ-004` | **No.** Proposed; not approved. | Project Owner review. |
 | `ADR-010` | Explicit Run Identity and Controlled Reprocessing | **Proposed** | Give each run a stable identity bound to snapshot and rule version. Preserve history. Reprocessing is a new run. | Run management, persistence, comparison, reliability, audit | `OQ-025`, `OQ-023`, `OQ-022` | **No.** Proposed; not approved. | Project Owner review. |
 
-`[Verified Fact]` No ADR carries the status `Accepted` or `Superseded`.
+`[Verified Fact]` `ADR-006`, `ADR-007`, and `ADR-011` carry the status `Accepted`. No ADR carries `Superseded`.
 
 ### 5.3 Summary by Status
 
@@ -94,15 +94,15 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | Category | Count | ADRs |
 | :--- | :---: | :--- |
 | **Recorded — Established Project Decision** (restates an existing `PD-NNN`) | 5 | `ADR-001`, `ADR-002`, `ADR-003`, `ADR-004`, `ADR-005` |
-| **Proposed** | 5 | `ADR-006`, `ADR-007`, `ADR-008`, `ADR-009`, `ADR-010` |
-| **Accepted** (Project Owner) | 0 | — |
+| **Proposed** | 3 | `ADR-008`, `ADR-009`, `ADR-010` |
+| **Accepted** (Project Owner) | 2 | `ADR-006`, `ADR-007` |
 | **Superseded** | 0 | — |
 | **Deferred** | 0 | — |
 | **Total** | 10 | `ADR-001`–`ADR-010` |
 
-**Approved decisions.** `[Verified Fact]` No ADR is recorded as `Accepted`. Five ADR records restate decisions that are already Project Decisions in the baseline: `PD-12`, `PD-09`, `PD-08`, `PD-11`, and `PD-10` (`ADR-001` to `ADR-005`). Those baseline decisions stay binding. The ADR records that restate them have no ADR-level approval entry, and the file metadata still reads `Draft / Pending Review` (§4).
+**Approved decisions.** `[Verified Fact]` `ADR-006` and `ADR-007` are `Accepted` by the Project Owner on `2026-12-29`. Five ADR records restate decisions that are already Project Decisions in the baseline: `PD-12`, `PD-09`, `PD-08`, `PD-11`, and `PD-10` (`ADR-001` to `ADR-005`). Those baseline decisions stay binding. The ADR records that restate them have no ADR-level approval entry, and the file metadata still reads `Draft / Pending Review` (§4).
 
-**Proposed decisions.** `[Verified Fact]` Five ADRs are `Proposed`: `ADR-006`, `ADR-007`, `ADR-008`, `ADR-009`, `ADR-010`. None may be presented as approved, and none is approved by documentation work in another folder.
+**Proposed decisions.** `[Verified Fact]` Three ADRs are `Proposed`: `ADR-008`, `ADR-009`, and `ADR-010`. None may be presented as approved, and none is approved by documentation work in another folder.
 
 **Superseded decisions.** `[Verified Fact]` None. No ADR and no Project Decision is recorded as superseded. `ASM-003` is the only superseded entry in the central register, and it is an assumption promoted to `PD-06`, not an ADR.
 
@@ -111,11 +111,12 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | ADRs | The underlying decision | What is still open |
 | :--- | :--- | :--- |
 | `ADR-001` to `ADR-005` | Already made. Each record restates a binding Project Decision (`PD-08` to `PD-12`), and those decisions are not made again. | An approval entry on the ADR record, and the `ADR-001` module boundary and dependency-direction gap. Both are work on the record, not a new decision. |
-| `ADR-006` to `ADR-010` | Not made. These are proposals. | An explicit Project Owner decision on each one. |
+| `ADR-006`, `ADR-007` | Made and accepted on `2026-12-29`. | No owner decision remains. Schema and migration design remain separate. |
+| `ADR-008` to `ADR-010` | Not made. These are proposals. | An explicit Project Owner decision on each one. |
 
-`[Verified Fact]` No ADR is recorded as `Accepted`, and no approval entry exists at ADR level. The folder approval in §4 created no such entry and changed no ADR status. §5.6 states the same separation in more detail.
+`[Verified Fact]` `ADR-006` and `ADR-007` are recorded as `Accepted` on `2026-12-29`. The folder approval in §4 did not create that status. The explicit Project Owner decisions did. `ADR-008` to `ADR-010` remain `Proposed`.
 
-`[Verified Fact]` The `Proposed` status of `ADR-006` and `ADR-007` blocks a technology choice. The `Proposed` status of `ADR-008`, `ADR-009`, and `ADR-010` matters because approved technical design documents already build on them as proposed direction. None of the five is approved by that borrowed use.
+`[Verified Fact]` The `Accepted` status of `ADR-006` and `ADR-007` settles the persistence and processing technology choices. The `Proposed` status of `ADR-008`, `ADR-009`, and `ADR-010` still matters because approved technical design documents build on them as proposed direction.
 
 ### 5.4 Proposed Decisions Outside the ADR Register
 
@@ -135,11 +136,11 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 
 `[Verified Fact]` A document `Approved` by the Project Owner is an accepted baseline document. It does not turn a `[Proposed Decision]` inside it into an approved decision. It does not change an ADR status. It does not resolve an Open Question. [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.C.4 states the same rule.
 
-`[Verified Fact]` Applied here: the Project Owner approved `04-architecture/` in the project review workflow, and that folder includes [architecture-decisions.md](../04-architecture/architecture-decisions.md). The approval made no ADR `Accepted`, changed no ADR status, and is not recorded in the file metadata. It does not by itself approve `ADR-006` to `ADR-010`. Each of those needs its own explicit Project Owner decision.
+`[Verified Fact]` Applied here: the Project Owner approved `04-architecture/` in the project review workflow, and that folder includes [architecture-decisions.md](../04-architecture/architecture-decisions.md). The approval made no ADR `Accepted`, changed no ADR status, and is not recorded in the file metadata. It did not by itself approve `ADR-006` or `ADR-007`; those were accepted by explicit Project Owner decisions on `2026-12-29`. `ADR-008` to `ADR-010` still need explicit decisions.
 
 `[Verified Fact]` **The rule runs both ways.** Folder approval does not approve a proposed ADR inside the folder, and an `Approved` marking inside a file does not by itself establish folder approval. The `08-testing/` records illustrate the second direction: the folder was approved as a complete folder, while `benchmark-design.md` and `test-evidence/README.md` still read `Draft / Pending Review` and carry conflicting approval-history records (§5.4, [architecture-review-record.md](./architecture-review-record.md) §5.2). Neither the folder approval nor the file rows settle a proposed decision.
 
-`[Verified Fact]` A proposed decision stays `Proposed` until the Project Owner explicitly approves it. No document in this folder records such an approval, and none is recorded in any other folder.
+`[Verified Fact]` A proposed decision stays `Proposed` until the Project Owner explicitly approves it. The `ADR-006` and `ADR-007` approvals are recorded in this record and in [architecture-decisions.md](../04-architecture/architecture-decisions.md). `ADR-008` to `ADR-010` have no approval.
 
 ### 5.6 Project Decisions, ADR Records, and Approval
 
@@ -150,9 +151,9 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | **Project Decision** `PD-08`, `PD-09`, `PD-10`, `PD-11`, `PD-12` | A binding decision already in the project baseline ([assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) §6). | In force. | **No.** These are established baseline decisions and are not re-decided. |
 | **ADR record** `ADR-001` to `ADR-005` | The record that documents each established decision and its consequences. | Status `Recorded — Established Project Decision`. No ADR-level approval entry. | **No** decision is needed on the underlying choice. An approval entry on the record, and the module boundary gap in `ADR-001`, are still open. |
 | **Document approval** of `04-architecture/architecture-decisions.md` | Approval of the document that holds the ADR records. | Project Owner approved `04-architecture/` in the project review workflow; the file metadata still reads `Draft / Pending Review` and has no approval date (§4). | **No re-review of the folder is implied.** Recording the approval, and any correction of stale statements inside the file, remain open. |
-| **Proposed ADR** `ADR-006` to `ADR-010` | A new proposal, not yet a decision. | Status `Proposed`. | **Yes.** Each one needs an explicit Project Owner decision. |
+| **Proposed ADR** `ADR-008` to `ADR-010` | A new proposal, not yet a decision. | Status `Proposed`. | **Yes.** Each one needs an explicit Project Owner decision. |
 
-`[Verified Fact]` The five established decisions therefore do not need to be decided again, and their ADR records do not need to be re-argued. What remains open is narrower: a recorded approval entry for the records, the `ADR-001` module boundary and dependency-direction gap, the recording of the folder approval in the metadata, and a decision on each of `ADR-006` to `ADR-010`.
+`[Verified Fact]` The five established decisions therefore do not need to be decided again, and their ADR records do not need to be re-argued. What remains open is narrower: a recorded approval entry for the `ADR-001` to `ADR-005` records, the `ADR-001` module boundary and dependency-direction gap, the recording of the folder approval in the metadata, and a decision on each of `ADR-008` to `ADR-010`. `ADR-006` and `ADR-007` are settled.
 
 `[Verified Fact]` This section changes no ADR status and creates no identifier.
 
@@ -198,3 +199,4 @@ Governance and peers:
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency correction. §5.4 now records the actual state of `08-testing/`: five entries marked `Approved` with a Project Owner approval entry dated `2026-12-21`, while the proposed decisions inside them stay proposed and the source of the evidence is named. Adds §5.6, which separates the established Project Decisions `PD-08` to `PD-12`, their `ADR-001` to `ADR-005` records, the document approval of the ADR file, and the five `Proposed` ADRs that still need a decision. States that the five established decisions are not decided again. No ADR status, identifier, Open Question, or other document changed. **Superseded by the entry below:** folder approval for `08-testing/` is not established, so this row no longer states it as approved. |
 | `2026-12-21` | `Draft / Pending Review` | Documentation / Coding Agent | Correction of the `08-testing/` approval claim and of the ADR-level approval wording. §5.1 note still reads status from the files. §5.3 replaces "all ten ADR records need a Project Owner act" with two groups: `ADR-001` to `ADR-005` restate binding Project Decisions `PD-08` to `PD-12` that are not decided again, and `ADR-006` to `ADR-010` each need an explicit decision. §5.4 records `08-testing/` as `Approved` in metadata only, with folder approval not established. §5.5 adds that the rule runs both ways. §5.6 is unchanged. No ADR status, approval metadata, identifier, or Open Question changed. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation. Updated §4 and §5.4–§5.5 to record the Project Owner's approval of all ten folders, all 14 `06-technical-design/` documents, and the complete `08-testing/` folder, while preserving the conflicting file metadata and approval-history records for `run-comparison-design.md`, `benchmark-design.md`, and `test-evidence/README.md`. Corrected the `07-reliability-security/` approval date to `2026-12-20`. Noted correction of the legacy `08-decisions/` path reference in `DOCUMENTATION_STANDARDS.md`. All ADR statuses, `Proposed` entries (`ADR-006`–`ADR-010`, `Q-1`–`Q-3`), identifiers, and Open Questions remain unchanged. |
+| `2026-12-29` | `Draft / Pending Review` | Project Owner | Accepted `ADR-006` (PostgreSQL) and `ADR-007` (Python + Polars) on `2026-12-29`. Updated the ADR overview, status counts, and open-act sections. `ADR-008` to `ADR-010` remain `Proposed`. No schema, migration, or performance claim is authorized. |

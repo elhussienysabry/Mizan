@@ -41,7 +41,8 @@ This document proposes a delivery sequence from the current documentation state 
 | **Approval State** | Approved |
 | **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`) |
 | **Review Workstream** | Delivery planning, the final documentation layer. This is an activity inside the current phase, not a new project phase. |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-29` |
+| **Revision Review** | Approved by Project Owner on `2026-12-29` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (Approved) |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
@@ -71,9 +72,9 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 | `09-decisions/` | 4 `Draft / Pending Review` | Approved at folder level; the file metadata has not been updated |
 | `10-delivery/` | 3 `Approved` documents | Approved; this folder |
 
-`[Verified Fact]` **Proposed decisions stay proposed.** Five ADRs are `Proposed`: `ADR-006` to `ADR-010`. Each needs an explicit Project Owner decision. Document approval does not approve a proposed decision inside the document. `PD-08` to `PD-12` stay established and binding.
+`[Verified Fact]` `ADR-006` and `ADR-007` are **Accepted** on `2026-12-29`. Three ADRs remain `Proposed`: `ADR-008` to `ADR-010`. `PD-08` to `PD-12` stay established and binding.
 
-`[Verified Fact]` All Open Questions `OQ-001` to `OQ-027` remain unresolved.
+`[Verified Fact]` Open Questions `OQ-001` to `OQ-027` remain open, except for the approved Phase 8.7 decisions recorded in §6.
 
 ---
 
@@ -98,7 +99,7 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 | **Documentation first, then code** | Code follows the approved design. A design change goes through the documents first. |
 | **No invented policy** | A missing rule is not filled by a guess. The work stops at the decision. `PR-020` is the only requirement that permits a declared provisional rule, and it covers the eligibility boundary only. Where it applies, the rule is labelled provisional. It permits nothing elsewhere. |
 | **Authorization before code** | Being technically ready does not authorize work. Implementation begins only after the Project Owner's explicit start authorization (Gate 1). |
-| **Technology gate before technology use** | Code that depends on a technology waits for the decision on that technology: `ADR-007` for the runtime, `ADR-006` for the store. |
+| **Technology gate before technology use** | `ADR-007` and `ADR-006` are accepted. Code still waits for explicit start authorization. |
 | **Structural work can start early** | Structure that no open policy controls does not wait for policy. It still waits for authorization. |
 | **One approved document per decision** | Use the approved design documents that cover the decision. All 14 technical design documents are approved; `run-comparison-design.md` still records `Draft / Pending Review` in its metadata, and its proposed entries `Q-1`–`Q-3` remain pending. |
 | **Facts stay separated** | Verified fact, Project Decision, Assumption, Proposed Decision, and Open Question keep their labels in code comments, tests, and specification notes as well as in documents. |
@@ -122,11 +123,11 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 | Stage | Purpose | Entry condition | Exit condition | Main outputs |
 | :--- | :--- | :--- | :--- | :--- |
 | **Stage 0 — Start authorization** | Record the Project Owner's authorization to start implementation. Technology choices are separate gates and are not settled here. | This roadmap and the readiness assessment are reviewed. | The Project Owner records an explicit start authorization, and the folders to be used are confirmed. | A recorded start authorization. A list of the design documents that may be used. A note of which technology gates are still open. |
-| **Stage 1 — Local foundations** | Create the local tool shell and accept synthetic inputs. | Stage 0 exit, and `ADR-007` decided, because the skeleton and the generator run on the chosen processing runtime. | Synthetic CSV inputs in all four categories are accepted, preserved, and referenced. | Local project skeleton, configuration, run context, input acceptance, source preservation, synthetic data generator per its approved design. |
+| **Stage 1 — Local foundations** | Create the local tool shell and accept synthetic inputs. | Stage 0 exit. `ADR-007` is accepted. | Synthetic CSV inputs in all four categories are accepted, preserved, and referenced. | Local project skeleton, configuration, run context, input acceptance, source preservation, synthetic data generator per its approved design. |
 | **Stage 2 — Validation and canonical representation** | Turn preserved inputs into source-faithful canonical records. | Stage 1 exit. | Valid records carry canonical representation, provenance, and explicit invalid or rejected markers. | Validation framework, canonical entities, data contracts, provenance links. |
-| **Stage 3 — Persistence structure** | Store source evidence, canonical data, and run context durably. | Stage 2 exit, and `ADR-006` decided, because the persistence structure is written against the chosen store. Stage 3 does not wait for anything beyond the runtime already chosen in Stage 1. | Data is stored with run and snapshot binding, and a run can be repeated from stored inputs. | Persistence structure per the approved physical database design, storage access layer, run context records. |
+| **Stage 3 — Persistence structure** | Store source evidence, canonical data, and run context durably. | Stage 2 exit. `ADR-006` is accepted. | Data is stored with run and snapshot binding, and a run can be repeated from stored inputs. | Persistence structure per the approved physical database design, storage access layer, run context records. |
 | **Stage 4 — Boundary orchestration and comparison units** | Prepare comparison units and evaluate the three boundaries structurally. | Stage 2 exit. | Each eligible unit receives one boundary disposition: Confirmed Match, Ambiguous Candidate, or Unmatched / Exception. Every outcome records its provenance, and evaluated coverage counts only `engine_evaluated` outcomes (`ADR-011`). | Comparison unit preparation, match group structure, boundary orchestration, matching engine structure with rule-version binding, and outcome provenance. |
-| **Stage 5 — Matching rules** | Put real rules into the matching engine. | Stage 4 exit, plus the matching policy decision (`OQ-004`). | Declared rules evaluate evidence, and no rule confirms a match without supporting evidence. | Rule set version one, rule documentation, negative safety tests against false confirmation. |
+| **Stage 5 — Matching rules** | Put real rules into the matching engine. | Stage 4 exit. The six matching policy groups and the `OQ-003` boundary decisions are approved. | Declared rules evaluate evidence, and no rule confirms a match without supporting evidence. | Rule set version one, rule documentation, negative safety tests against false confirmation. |
 | **Stage 6 — Exceptions, evidence, and investigation support** | Report financial discrepancies, technical conditions, and evidence side by side. | Stage 4 exit. | Discrepancy, exception, and evidence packets are recorded and separated, and unresolved outcomes stay visible. | Classification per the approved taxonomy, technical exception handling, evidence packets, investigation view data. |
 | **Stage 7 — Run management and reprocessing** | Repeat a run and compare outcomes. | Stage 3 and Stage 6 exits. | Run history, reprocessing as a new run, and run comparison follow the approved designs. | Reprocessing flow, and the settled comparison mechanism with a declared provisional identity definition. `run-comparison-design.md` is approved at folder/document level; its metadata still reads `Draft / Pending Review` and its proposed initiation/related entries (`Q-1`–`Q-3`) remain pending. |
 | **Stage 8 — Interaction surface** | Let Finance Operations and the Data Team use the tool. | The interaction model decision (`OQ-006`). | The chosen surface submits inputs, starts a run, and presents outcomes with run context and noted limitations. | One decided interface, with the interface-neutral boundaries already designed as the base. |
@@ -137,8 +138,8 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 | Milestone | Reached when | Expected outputs |
 | :--- | :--- | :--- |
 | **Milestone A — Implementation authorized** | Stage 0 exits. | A recorded start authorization; a list of the design documents that may be used; the technology gates that remain open. No technology decision is implied. |
-| **Milestone B — Inputs accepted and preserved** | Stage 1 exits, which requires `ADR-007`. | A local tool that reads synthetic CSV files and preserves every supplied record, including invalid ones. |
-| **Milestone C — Canonical and stored** | Stages 2 and 3 exit, which requires `ADR-006`. | Canonical records with provenance, stored with run binding. |
+| **Milestone B — Inputs accepted and preserved** | Stage 1 exits. `ADR-007` is accepted. | A local tool that reads synthetic CSV files and preserves every supplied record, including invalid ones. |
+| **Milestone C — Canonical and stored** | Stages 2 and 3 exit. `ADR-006` is accepted. | Canonical records with provenance, stored with run binding. |
 | **Milestone D — Boundaries evaluated structurally** | Stage 4 exits. | Three boundary dispositions recorded per eligible comparison unit, under a placeholder rule set that invents no policy. Each recorded outcome states `engine_evaluated` or `caller_declared`, and declared outcomes are reported apart from evaluated coverage (`ADR-011`). |
 | **Milestone E — Matching policy live** | Stage 5 exits. | Declared Conservative Matching rules, with the negative safety tests passing. |
 | **Milestone F — Evidence and investigation ready** | Stage 6 exits. | Evidence packets, discrepancy and exception separation, and unresolved visibility. |
@@ -173,13 +174,13 @@ flowchart TD
 | Dependency | Reason |
 | :--- | :--- |
 | Stage 1 needs Stage 0 | No implementation starts without the Project Owner's authorization. |
-| Stage 1 needs `ADR-007` | The tool shell and the generator run on the chosen processing runtime. |
+| Stage 1 needs `ADR-007` | Accepted. The tool shell and generator use Python + Polars. |
 | Stage 2 needs Stage 1 | Canonical records are built from preserved inputs. Stage 2 needs no store decision, because it holds records only in memory. |
 | Stage 3 needs Stage 2 | There is nothing to store until canonical records exist. |
-| Stage 3 needs the store decision | `ADR-006` selects the store. The approved physical design is written against a proposed technology direction. Deferring `ADR-006` does not make store-bound work available. |
+| Stage 3 needs the store decision | `ADR-006` accepts PostgreSQL. Schema and migration design remain separate. |
 | Stage 4 needs Stage 2 | Comparison units are built from canonical records. |
 | Stage 5 needs Stage 4 | Rules act on comparison units inside the matching engine. |
-| Stage 5 needs `OQ-004` | Final rules, tolerances, and ambiguity criteria are the subject of that question. |
+| Stage 5 needs approved policy and available source keys | The policy and boundary keys are approved. Orders↔payments needs `merchant_order_reference`; payments↔settlements needs line detail. Absent source fields limit coverage and are not invented. |
 | Stage 6 needs Stage 4 | Outcomes exist only after boundary evaluation. Evidence packets are assembled from those outcomes, so a store is not an entry condition for Stage 6. |
 | Stage 7 needs Stage 3 and Stage 6 | Runs and outcomes must exist before they can be compared. |
 | Stage 7 needs the comparison-design record confirmed | [run-comparison-design.md](../06-technical-design/run-comparison-design.md) is approved, but its file metadata still reads `Draft / Pending Review` and its proposed entries `Q-1`–`Q-3` remain pending. The approved comparison mechanism may be used with a declared identity definition; proposed automatic initiation and related entries are not settled. |
@@ -190,11 +191,11 @@ flowchart TD
 | Gate | Decision needed | Held by | Blocks | What can still proceed |
 | :--- | :--- | :--- | :--- | :--- |
 | **Gate 1 — Implementation entry** | May implementation start? Confirm the folder approvals and resolve the recorded approval-metadata and approval-history conflicts, including `run-comparison-design.md` and the two `08-testing/` entries. | Project Owner | Every stage | Nothing in code. Review and documentation corrections. |
-| **Gate 2 — Processing runtime** | `ADR-007`: the processing runtime and tabular engine. | Project Owner | Stage 1, and any code that runs on the chosen runtime | Design reading, test design, and structural design work that names no runtime |
-| **Gate 3 — Persistence technology** | `ADR-006`: the local persistence store. | Project Owner | Stage 3, and any code that reads from or writes to the store | Stages 1 and 2, and all work that holds records only in memory |
-| **Gate 4 — Matching policy** | `OQ-004`: rules, tolerances, ambiguity criteria. Plus `OQ-010` and `OQ-024` for eligibility and sequence. | Project Owner | Stage 5; final eligibility behaviour | Stages 1 to 4; the matching structure and rule-version binding |
-| **Gate 5 — Event scope** | `OQ-012`: refunds, partial captures, chargebacks, adjustments. | Project Owner | Final handling of reverse and partial events | Distinct event representation and separate conditions |
-| **Gate 6 — Settlement parameters** | `OQ-014`, `OQ-022`, `OQ-023`: fees, payout timing, delay classification, period cutoff. | Project Owner | Delay classification and cutoff behaviour | Recording timing observations; keeping residuals unexplained |
+| **Gate 2 — Processing runtime** | `ADR-007` accepted on `2026-12-29`: Python + Polars. | Project Owner | No decision block remains. Start authorization still applies. | Design reading, test design, and structural design work |
+| **Gate 3 — Persistence technology** | `ADR-006` accepted on `2026-12-29`: PostgreSQL. | Project Owner | No decision block remains. Schema and migration work still needs separate design and authorization. | Stages 1 and 2, and work that holds records only in memory |
+| **Gate 4 — Matching policy** | The six `OQ-004` policy groups, `OQ-003` boundary keys, `OQ-010`, and `OQ-024` are approved on `2026-12-29`. | Project Owner | Complete coverage beyond the supported boundaries | Stage 5 for orders↔payments and line-detail payments↔settlements |
+| **Gate 5 — Event scope** | `OQ-012` is approved for the initial capture-only scope on `2026-12-29`. | Project Owner | Refund, partial-capture, chargeback, and adjustment handling | Capture-only evaluation; preserving excluded records |
+| **Gate 6 — Settlement parameters** | `OQ-014` is approved for net-payout comparison and `OQ-023` for cross-period deferral. `OQ-022` delay thresholds remain open. | Project Owner | Timing-exception classification | Net-payout comparison after a structured key exists; recording timing observations |
 | **Gate 7 — Interaction model** | `OQ-006`: how Finance Operations and the Data Team use MIZAN. | Project Owner | Stage 8 and any user-facing surface | Interface-neutral boundaries and audience-separated capabilities |
 | **Gate 8 — Governance questions** | `OQ-016` to `OQ-021`, `OQ-025`: closure authority, cross-team ownership, escalation, sign-off, retention scope. | Project Owner | Automatic closure (excluded in any case), retention behaviour, investigation status scope | Preserving evidence and unresolved visibility |
 | **Gate 9 — Comparison pending entries** | `run-comparison-design.md`: `Q-1`–`Q-3` proposed entries and confirmation of its `Draft / Pending Review` metadata/approval-record conflict. | Project Owner | Proposed automatic comparison initiation and related proposed behaviour; a claim that the file's own metadata records approval | The approved comparison mechanism: preconditions, stable identity with a declared provisional definition, four classifications, and persistence |
@@ -225,15 +226,14 @@ flowchart TD
 
 | Work | Waiting on | Reason |
 | :--- | :--- | :--- |
-| Final matching rules and ambiguity criteria | `OQ-004` | The policy itself is open. No threshold may be chosen in code. |
-| Order eligibility and confirmation sequence | `OQ-010`, `OQ-024` | The milestone and the sequence are open. |
-| Refund, partial-capture, chargeback, and adjustment scope | `OQ-012` | Event scope is open. |
-| Delay classification | `OQ-022` | The timing rule is open. Recording the timing is allowed; classifying it is not. |
-| Period cutoff and in-flight treatment | `OQ-023` | Cutoff semantics are open. |
-| Fee and settlement-timing values | `OQ-014` | No vendor parameters may be invented. |
+| External source-contract changes | Source-system and bank owners | `merchant_order_reference` is optional; line detail is optional; no structured settlements↔bank key exists. No field may be invented or inferred. |
+| Settlements↔bank evaluation | `OQ-003` external dependency | The boundary is deferred until a structured key exists. Free text is not a key. |
+| Delay classification | `OQ-022` | The timing threshold is open. Recording the timing is allowed; classifying a breach is not. |
+| Gross-to-net explanation | `OQ-014` | Net-payout comparison is approved. Fee rates, VAT, adjustment semantics, cadence, and cutoff rules remain unavailable. |
+| Complete gateway and account coverage | `OQ-011` external dependency | Scope metadata must be validated. Gateway identity and settlement payout account are absent from row fields. |
 | User-facing surface | `OQ-006` | No interaction model is established. A CLI-only or web-dashboard interface is not assumed. |
 | Retention and investigation status scope | `OQ-025` | Retention scope is open. |
-| Persistence and processing technology | `ADR-006`, `ADR-007` | Both are `Proposed`. If one decision is deferred, only the work that depends on the other may be planned, and only after authorization. |
+| Persistence and processing technology | `ADR-006`, `ADR-007` | Both are `Accepted`. Implementation start authorization is still required. |
 | Run identity and controlled reprocessing as an accepted direction | `ADR-010` | `Proposed`. The approved design describes it as proposed direction. |
 | Proposed automatic comparison initiation and related entries | Proposed entries `Q-1`–`Q-3` | The comparison design is approved, but these proposed entries remain pending. The settled comparison mechanism may proceed with a declared provisional identity definition. |
 | Automatic discrepancy closure, authorization, and approval rules | `OQ-016` to `OQ-021`, and `BR-019` | Closure authority is open, and automatic closure is excluded from the MVP. |
@@ -258,7 +258,8 @@ flowchart TD
 
 - `[Assumption]` The Project Owner approval state of each folder is taken from the project review record, as reported by the Project Owner. The repository does not hold that record, so this roadmap cannot check it.
 - `[Assumption]` The approved design documents remain valid at the time a stage starts. If a design changes, the stage entry condition is rechecked.
-- `[Open Question]` `OQ-004`, `OQ-006`, `OQ-010`, `OQ-012`, `OQ-014`, `OQ-022`, `OQ-023`, `OQ-024`, and `OQ-025` each block a stage or a behaviour listed in §5.6 and §5.8.
+- `[Project Decision]` The Project Owner approved the complete Phase 8.7 policy package on `2026-12-29`: `OQ-003` boundary keys, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024`. `OQ-004` is partially resolved. External source-contract limitations remain.
+- `[Open Question]` `OQ-006`, `OQ-022`, and `OQ-025` still block a stage or a behaviour listed in §5.6 and §5.8. `OQ-003`, `OQ-011`, `OQ-012`, and `OQ-014` retain external source or coverage limits but not policy approval.
 - `[Open Question]` `OQ-016` to `OQ-021` cover closure authority, ownership, escalation, and sign-off. They do not block structural work, but they bound what the tool may present as final.
 - `[Open Question]` `OQ-001`, `OQ-002`, `OQ-026`, and `OQ-027` are documentation governance questions. They do not block delivery stages, and they are not resolved here.
 - `[Proposed Decision]` The stage order, the milestone set, and the gate list are proposals for the Project Owner to accept, change, or reject.
@@ -304,3 +305,5 @@ Verification:
 | `2026-12-21` | `Approved` | Documentation / Coding Agent | Documentation state reconciliation after the folder-level reviews. §4 now records the Project Owner folder approval in every row, `08-testing/` as not yet approved as a folder, and `10-delivery/` as approved. §5.9 no longer describes this folder as awaiting review. §1 keeps the proposal label on the sequence. No stage, milestone, gate, `ADR` status, or Open Question changed. |
 | `2026-12-22` | `Approved` | Documentation / Coding Agent | Documentation reconciliation. §4 records all ten folders approved, all 14 `06-technical-design/` documents approved with `run-comparison-design.md` metadata preserved, the complete `08-testing/` folder approved with three `Approved` and two `Draft / Pending Review` entries, and approval of `07-reliability-security/` on `2026-12-20`. Updated §5.2, Stage 7, Milestone G, §§5.5, 5.6 (Gates 1, 9, 10), 5.8, and 5.9 so they no longer describe `run-comparison-design.md` or `08-testing/` as awaiting approval and preserve the metadata/approval-history conflicts and pending `Q-1`–`Q-3`. No stage, milestone, gate, `ADR` status, Open Question, or implementation authorization changed; Project Owner re-review of this revised approved document is required. |
 | `2026-12-28` | `Approved` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model in the Stage 4 exit condition and in Milestone D. Evaluated coverage now counts only `engine_evaluated` outcomes, and declared outcomes are reported apart. No stage, gate, milestone order, `ADR` status, Open Question, or implementation authorization changed; Project Owner re-review of this revised approved document is required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded that the six `OQ-004` matching policy groups are approved and that exact boundary link keys remain under `OQ-003`. Stage 5, the Stage 5 dependency row, Gate 4, §5.8, and §6 now separate the approved policy from the open link-key decision. No stage order, milestone, `ADR` status, or implementation authorization changed; Project Owner re-review is required. |
+| `2026-12-29` | `Approved` | Project Owner | Approved the revised Phase 8.7 roadmap and accepted `ADR-006` and `ADR-007`. Technology gates for the store and runtime are settled; implementation start remains unauthorized. |

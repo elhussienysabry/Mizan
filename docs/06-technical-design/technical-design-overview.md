@@ -16,13 +16,14 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-22` |
+| **Last Updated** | `2026-12-29` |
+| **Revision Review** | Approved by Project Owner on `2026-12-29` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Primary Upstream Sources** | Business, Domain, Product, Architecture, and Data Architecture documents listed in §6 |
 
 This document is `Approved` following Project Owner approval on `2026-12-19`. The Documentation / Coding Agent does not approve contents on behalf of the Project Owner.
 
-> `[Verified Fact]` **Re-review required.** This document was revised on `2026-12-19` after approval, to add Run Comparison as a design area and to correct the Open Question framing for `OQ-004`. It was revised again on `2026-12-22` to correct legacy folder-path references and the supporting-document count wording ("eleven" to "twelve") and to record the approval position while preserving the `run-comparison-design.md` metadata conflict. The revisions change no decision, ADR status, or Open Question status. Project Owner re-review is required to confirm the revisions (§7).
+> `[Verified Fact]` **Revisions reviewed.** The Project Owner approved the Phase 8.7 revisions on `2026-12-29`. Earlier revisions added Run Comparison and corrected folder and count wording. The current revision records the approved matching policy and the accepted `ADR-006` and `ADR-007`. No decision was changed by this review record.
 
 ### 1.2 Purpose
 
@@ -54,11 +55,11 @@ It is organized around six questions: the purpose of the Technical Design phase,
 - **Source integrity:** source evidence is read-only; MIZAN does not modify source records, execute refunds, create journal entries, or perform financial adjustments (`PD-11`, `CN-05`, `CN-06`).
 - **Matching:** Conservative Matching preserves ambiguity and never confirms an unsupported relationship (`PD-10`, `CN-07`).
 - **Architecture:** a Modular Monolith with explicit internal boundaries, not distributed services (`PD-12`).
-- **Technology direction:** PostgreSQL is the intended persistence technology and Python/Polars, FastAPI, and Typer are intended stack elements (`PD-13`); technology roles remain subject to Technical Design and review.
+- **Technology direction:** PostgreSQL is the accepted persistence store (`ADR-006`). Python + Polars is the accepted processing runtime (`ADR-007`); Polars is optional. FastAPI and Typer remain intended stack elements from `PD-13`.
 
 ### 2.2 Architecture Decisions to Respect
 
-`[Verified Fact]` `ADR-001`–`ADR-005` are recorded project decisions pending review; `ADR-006`–`ADR-010` are **Proposed** and must not be presented as approved. The overview does not change any status.
+`[Verified Fact]` `ADR-001`–`ADR-005` are recorded project decisions. `ADR-006` and `ADR-007` are **Accepted** on `2026-12-29`. `ADR-008`–`ADR-010` remain **Proposed**. The overview does not change any status.
 
 | ADR | Decision | Status | Technical Design Consequence |
 | :--- | :--- | :--- | :--- |
@@ -67,8 +68,8 @@ It is organized around six questions: the purpose of the Technical Design phase,
 | `ADR-003` | CSV-Based Synthetic Input Boundary | Recorded | CSV ingestion only; no live source connectors. |
 | `ADR-004` | Read-Only Source Integrity | Recorded | No write path to source systems and no financial-action capability. |
 | `ADR-005` | Conservative Matching | Recorded | Preserve candidate sets, insufficient evidence, and `Ambiguous Candidate` outcomes. |
-| `ADR-006` | PostgreSQL as Intended Persistence | **Proposed** | Database design is proposed direction, not an approved final schema. |
-| `ADR-007` | Python and Polars for Data Processing | **Proposed** | Technology role remains a design proposal, not a mandated implementation structure. |
+| `ADR-006` | PostgreSQL as Intended Persistence | **Accepted** (`2026-12-29`) | Database design is still not an approved final schema or migration. |
+| `ADR-007` | Python and Polars for Data Processing | **Accepted** (`2026-12-29`) | Polars is optional, not mandatory across all paths. No performance claim is approved. |
 | `ADR-008` | Separation of Business and Technical Outcomes | **Proposed** | Financial conditions and technical processing conditions remain separate paths. |
 | `ADR-009` | Evidence and Provenance as First-Class Concerns | **Proposed** | Derived records must link to preserved evidence and run context. |
 | `ADR-010` | Explicit Run Identity and Controlled Reprocessing | **Proposed** | Runs bind to one snapshot and rule version; prior runs and outcomes are retained. |
@@ -101,18 +102,18 @@ It is organized around six questions: the purpose of the Technical Design phase,
 
 | # | Technical Design Area | Primary Responsibility | Current Document | Readiness and Main Dependencies |
 | :---: | :--- | :--- | :--- | :--- |
-| 1 | **Physical Database Design** | Proposed PostgreSQL structure for source evidence, canonical data, outcomes, evidence, runs, and comparisons | `physical-database-design.md` | Structure designed; final fields, precision, and retention need decisions (`OQ-003`, `OQ-005`, `OQ-025`). Physical structures rest on **Proposed** `ADR-006` and `ADR-007`; design approval is not technology-decision approval. |
-| 2 | **Data Contracts and Schemas** | Internal contracts for inputs, canonical records, units, outcomes, evidence, and run context | `data-contracts-and-schemas.md` | Structure designed; final fields await `OQ-003`, `OQ-005`, `OQ-011`, `OQ-012`; unit detail awaits `OQ-004`. |
+| 1 | **Physical Database Design** | Proposed PostgreSQL structure for source evidence, canonical data, outcomes, evidence, runs, and comparisons | `physical-database-design.md` | Structure designed; final fields, precision, and retention need decisions (`OQ-003`, `OQ-005`, `OQ-025`). Physical structures rest on accepted `ADR-006` and `ADR-007`. Schema and migration design remain separate. |
+| 2 | **Data Contracts and Schemas** | Internal contracts for inputs, canonical records, units, outcomes, evidence, and run context | `data-contracts-and-schemas.md` | Structure designed; unit detail and matching policies are approved. Final fields still depend on `OQ-003` source availability, `OQ-005`, `OQ-011` source scope identity, and `OQ-012` future indicators. |
 | 3 | **Ingestion and Validation Design** | CSV intake, preservation, extraction, validation, and completeness evidence | `ingestion-and-validation-design.md` | Framework designed; exact rules await `OQ-003`, `OQ-005`; period edges await `OQ-023`. |
 | 4 | **Canonical Processing Design** | Source-faithful canonical representation, provenance, lifecycle distinctions, and composition | `canonical-processing-design.md` | Representation designed; eligibility and event scope await `OQ-010`, `OQ-012`, `OQ-015`, `OQ-024`. |
-| 5 | **Matching Engine Design** | Rule-governed evidence evaluation, candidate/ambiguity handling, composition, and rule versioning | `matching-engine-design.md` | Structure designed; detailed rules blocked by `OQ-004`; provisional rules may be labelled (`PR-020`). |
-| 6 | **Reconciliation Execution Design** | Boundary orchestration, run context attachment, eligibility handling, and outcome coordination | `reconciliation-execution-design.md` | Orchestration designed; eligibility, period, and grouping await `OQ-004`, `OQ-010`, `OQ-011`, `OQ-023`, `OQ-024`. |
+| 5 | **Matching Engine Design** | Rule-governed evidence evaluation, candidate/ambiguity handling, composition, and rule versioning | `matching-engine-design.md` | Structure designed; six matching policy groups and `OQ-003` boundary keys approved; source-contract limitations remain; provisional rules may be labelled (`PR-020`). |
+| 6 | **Reconciliation Execution Design** | Boundary orchestration, run context attachment, eligibility handling, and outcome coordination | `reconciliation-execution-design.md` | Orchestration designed; eligibility, period, and grouping are approved. Scope metadata and source fields remain limited by `OQ-003` and `OQ-011`. |
 | 7 | **Exception and Investigation Design** | Financial/technical separation, residual visibility, evidence packets, and unresolved markers | `exception-and-investigation-design.md` | Separation and evidence structure designed; classification and retention await `OQ-022`, `OQ-025`. |
 | 8 | **Persistence and Run Management Design** | Run identity, snapshot/rule binding, history, and reprocessing | `persistence-and-run-management-design.md` | Run identity and history designed; period and retention await `OQ-023`, `OQ-025`. Comparison behavior is owned by area 12. |
 | 9 | **API and CLI Design** | Interaction direction and capability exposure for Finance Operations and Data Team | `api-and-cli-design.md` | Interface-neutral boundaries designed; final surface blocked by `OQ-006`. |
 | 10 | **Error Handling and Idempotency Design** | Error taxonomy, failure separation, duplicate handling, and reprocessing inconsistency | `error-handling-and-idempotency-design.md` | Error separation and idempotency intent designed; retry and key mechanisms and interface behavior await `OQ-006` and related decisions. |
-| 11 | **Testing Strategy and Technical Verification** | Verification layers, invariant/property testing, synthetic fixtures, and negative safety checks | `testing-strategy-and-technical-verification.md` | Strategy and all 12 domain invariants designed; detailed cases await `OQ-004`, `OQ-005`, `OQ-010`, `OQ-012`, `OQ-023`, `OQ-024`. |
-| 12 | **Run Comparison Design** | Comparison preconditions, stable outcome identity, added/dropped/changed/regrouped semantics, comparison result, and comparison persistence | `run-comparison-design.md` (approved by Project Owner; file metadata reads `Draft / Pending Review`) | Mechanism, identity structure, classification semantics, persistence, and verification scenarios designed. The identity **component list** and tolerance effects await `OQ-004`; interface surface awaits `OQ-006`. Proposed entries `Q-1`–`Q-3` remain pending. |
+| 11 | **Testing Strategy and Technical Verification** | Verification layers, invariant/property testing, synthetic fixtures, and negative safety checks | `testing-strategy-and-technical-verification.md` | Strategy and all 12 domain invariants designed; eligibility, event scope, and period scope are approved. Detailed cases still depend on `OQ-003` source availability, `OQ-005`, and `OQ-022` timing thresholds. |
+| 12 | **Run Comparison Design** | Comparison preconditions, stable outcome identity, added/dropped/changed/regrouped semantics, comparison result, and comparison persistence | `run-comparison-design.md` (approved by Project Owner; file metadata reads `Draft / Pending Review`) | Mechanism, identity structure, classification semantics, persistence, and verification scenarios designed. The identity **component list** depends on available `OQ-003` source keys; tolerance is fixed at `0.00 EGP` with a zero-day window; interface surface awaits `OQ-006`. Proposed entries `Q-1`–`Q-3` remain pending. |
 
 `[Verified Fact]` **Synthetic Data Generator Design** ([synthetic-data-generator-design.md](./synthetic-data-generator-design.md)) is a **supporting design document**, not one of the twelve primary technical design areas. It supports testing and synthetic scenario generation by defining controlled synthetic data principles, source generation responsibilities, scenario categories, declared expected outcomes, and reproducibility; its scenario expectations depend on the Open Questions identified in that document, including `OQ-003`, `OQ-004`, and `OQ-005`.
 
@@ -120,21 +121,22 @@ It is organized around six questions: the purpose of the Technical Design phase,
 
 ## 4. Open Questions and Dependencies
 
-`[Verified Fact]` All existing Open Questions remain unresolved in their source meanings. Technical design may propose structure or label provisional assumptions, but must not resolve or reinterpret an Open Question.
+`[Verified Fact]` Existing Open Questions remain open in their source meanings, except for the Project Owner-approved Phase 8.7 decisions: `OQ-003` (policy), `OQ-004` (partially), `OQ-010`, `OQ-011` (policy), `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024`. Technical design may propose structure or label provisional assumptions, but must not resolve or reinterpret an Open Question.
 
 | Open Question | Effect on Technical Design | What Can Proceed Now |
 | :--- | :--- | :--- |
-| `OQ-004` | Blocks final matching rules, candidate/ambiguity criteria, comparison-unit rules, tolerances, and therefore the identity component list used by Run Comparison. It does **not** block the comparison mechanism, the identity structure, or the classification semantics. | Rule/version structure, evidence capture, match/candidate separation, provisional rule labeling, and the Run Comparison capability with a declared provisional identity definition ([run-comparison-design.md](./run-comparison-design.md) §3.7). |
+| `OQ-004` | Partially resolved. The six matching policy groups are approved. `OQ-003` boundary keys are approved for policy. Source-contract limitations remain, and the identity component list used by Run Comparison still depends on available source fields. It does **not** block the comparison mechanism, the identity structure, or the classification semantics. | The approved matching policy baseline, rule/version structure, evidence capture, match/candidate separation, provisional rule labeling, and the Run Comparison capability with a declared provisional identity definition ([run-comparison-design.md](./run-comparison-design.md) §3.7). |
 | `OQ-006` | Blocks final API/CLI surface, input submission, output presentation, and investigation interaction. | Interface-neutral capabilities and audience-separated boundaries. |
-| `OQ-010`, `OQ-024` | Block final order eligibility and confirmation-versus-capture sequence rules. | Eligibility/provenance representation and run context. |
-| `OQ-012` | Blocks final refund, partial-capture, chargeback, dispute, and adjustment event scope. | Distinct lifecycle amount/entity representation and separate conditions. |
-| `OQ-014` | Blocks final fee, VAT, adjustment, and settlement-timing parameters. | Keep documented components separate from unexplained residuals; invent no vendor parameters. |
+| `OQ-010`, `OQ-024` | Resolved on `2026-12-29`. Approved eligibility and sequence rules are recorded in [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md) §14.3. | Eligibility/provenance representation and run context. |
+| `OQ-012` | Resolved for the initial scope on `2026-12-29`. Capture-only payments and settlement lines; refunds, partial captures, chargebacks, and adjustments excluded. | Distinct lifecycle amount/entity representation and separate conditions. |
+| `OQ-014` | Resolved for net-payout comparison on `2026-12-29`. Gross-to-net explanation remains deferred. | Keep documented components separate from unexplained residuals; invent no vendor parameters. |
 | `OQ-022` | Blocks timing-breach classification; does not define matching criteria. | Record timing observations; keep classification pending. |
-| `OQ-023` | Blocks period cutoff, in-flight treatment, and period-edge eligibility. | Record supplied period context without inferring cutoff semantics. |
+| `OQ-023` | Resolved for initial scope on `2026-12-29`. Cross-period matching deferred. | Record supplied period context without inferring cutoff semantics. |
 | `OQ-025` | Blocks retained investigation status/notes scope and retention behavior. | Preserve evidence packets, unresolved visibility, and evidence limitations. |
-| `OQ-003`, `OQ-005` | Block final source structures, validation depth, and synthetic fixture details. | Preservation framework, provisional contracts, and structural scenarios. |
+| `OQ-003` | Resolved for policy on `2026-12-29`. Orders↔payments conditional exact key; payments↔settlements line-detail-only key; settlements↔bank deferred. External source-contract changes remain. | Preservation framework, provisional contracts, and structural scenarios. |
+| `OQ-005` | Blocks final source structures, validation depth, and synthetic fixture details. | Preservation framework, provisional contracts, and structural scenarios. |
 
-`[Open Question]` Other questions also remain open: `OQ-001` (domain-rule traceability), `OQ-002` (repository tracking), `OQ-011` (gateway/account count), `OQ-015` (additional Orders source), `OQ-016`–`OQ-021` (approval, closure, routing, correction, escalation, and sign-off authorities), `OQ-026` (KPI identifier convention), and `OQ-027` (register path alignment). Design may not invent answers, thresholds, parameters, retention periods, or authorities for them.
+`[Open Question]` Other questions also remain open: `OQ-001` (domain-rule traceability), `OQ-002` (repository tracking), `OQ-015` (additional Orders source), `OQ-016`–`OQ-021` (approval, closure, routing, correction, escalation, and sign-off authorities), `OQ-026` (KPI identifier convention), and `OQ-027` (register path alignment). Design may not invent answers, thresholds, parameters, retention periods, or authorities for them.
 
 ---
 
@@ -147,7 +149,7 @@ It is organized around six questions: the purpose of the Technical Design phase,
 `Business Requirements (BR) → Product Requirements (PR) → Architecture Decisions (ADR) → Technical Design → future tests and verification`
 
 - Existing identifiers (`PD`, `ASM`, `CN`, `BR`, `PR`, `ADR`, `OQ`, and document-local labels) must be preserved.
-- Proposed design choices must be distinguishable from established decisions; `ADR-006`–`ADR-010` remain **Proposed**.
+- Design choices must be distinguishable from established decisions. `ADR-006` and `ADR-007` are **Accepted**. `ADR-008`–`ADR-010` remain **Proposed**.
 - `OQ-001` leaves domain-rule traceability convention unresolved; until decided, domain rules are referenced by document section and no new domain prefix is created.
 - `BG`/`KPI` labels remain provisional under `OQ-026`.
 - No technical design document may change upstream statuses, resolve Open Questions, or silently override a recorded decision.
@@ -211,3 +213,6 @@ Technical design peers:
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added Run Comparison Design (`run-comparison-design.md`) as design area 12 and updated the document count from 13 to 14; removed the stale `(draft)` label from area 1 and stated the Proposed-ADR dependency for physical structures; corrected the `OQ-004` effect row so it no longer claims the comparison mechanism is blocked; added `data-lineage-and-provenance.md` and peer documents to §6. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
 | `2026-12-22` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Documentation reconciliation. Corrected §1.3 to the approved ten-folder structure and removed the claim that legacy `05-technical-design/` or `06-reliability-security/` directories exist. Recorded that all 14 technical design documents are approved, while `run-comparison-design.md` metadata and text still read `Draft / Pending Review` and its proposed entries `Q-1`–`Q-3` remain pending. Corrected §3 supporting-document wording from "eleven" to "twelve". No decision, ADR status, Open Question, identifier, or approval status changed; Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded that the six Phase 8.7 matching policy groups are approved. Updated matching-related readiness rows and the §4 opening statement: exact source attributes and cross-boundary link keys remain under `OQ-003`; tolerance is fixed at `0.00 EGP` with a zero-day window. No code, schema, migration, or application behavior changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the Project Owner-approved Phase 8.7 final policy package: `OQ-003` boundary keys and the `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024` decisions. Updated §4 Open Question rows and readiness rows. External source-contract limitations remain. No code, schema, migration, or application behavior changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` | Project Owner | Approved the revised Phase 8.7 document and accepted `ADR-006` and `ADR-007`. Updated the ADR status table and the revision note. `ADR-008` to `ADR-010` remain `Proposed`. |
