@@ -21,7 +21,7 @@
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [ingestion-and-validation-design.md](./ingestion-and-validation-design.md) (`Approved`) |
 | **Primary Upstream Sources** | Data Architecture, Domain, Architecture, Product, and Business documents listed in §7 |
 
-This document is `Approved`. It defines a proposed canonical processing design, not final source mappings, database DDL, or implementation code. PostgreSQL persistence and Python/Polars processing remain proposed directions (`ADR-006`, `ADR-007`).
+This document is `Approved`. It defines a proposed canonical processing design, not final source mappings, database DDL, or implementation code. PostgreSQL persistence and Python/Polars processing are accepted directions (`ADR-006`, `ADR-007`, `2026-12-29`).
 
 ### 1.2 Purpose and Scope
 
@@ -103,7 +103,7 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 | :--- | :--- | :--- | :--- | :--- |
 | §2 Canonical processing flow | `PR-003`, `PR-004`, `PR-005` | `BR-002` | `CAP-010` | `ADR-004` (Recorded) |
 | §3 Canonicalization rules | `PR-016`, `PR-017` | `BR-002` | `CAP-011` | — |
-| §4 Entity and amount representation | `PR-011`, `PR-017`, `PR-023` | `BR-005`, `BR-006`, `BR-008`, `BR-010` | `CAP-012`, `CAP-021` | `ADR-007` (Proposed) |
+| §4 Entity and amount representation | `PR-011`, `PR-017`, `PR-023` | `BR-005`, `BR-006`, `BR-008`, `BR-010` | `CAP-012`, `CAP-021` | `ADR-007` (Accepted) |
 | §4 Lifecycle, status, and supplied-date distinctions | `PR-008`, `PR-009`, `PR-010`, `PR-012`, `PR-013`, `PR-014`, `PR-015`, `PR-036` | `BR-003`, `BR-004`, `BR-005`, `BR-011` | `CAP-011`, `CAP-012`, `CAP-022` | — |
 | §5 Provenance and processing outcomes | `PR-045`, `PR-048` | `BR-001`, `BR-017` | `CAP-024`, `CAP-026` | `ADR-009` (Proposed) |
 
@@ -156,3 +156,4 @@ Product and Business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed canonical processing design. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added §5.1 upstream traceability to existing `PR`/`BR`/`CAP`/`ADR` identifiers. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

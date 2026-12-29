@@ -52,7 +52,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 
 ## 4. Context
 
-`[Verified Fact]` MIZAN is a Local Developer Tool (`ADR-002`, `PD-09`), a modular monolith (`ADR-001`), with synthetic CSV inputs (`ADR-003`, `PD-08`), `EGP` only (`PD-06`), Online Card Payments only (`PD-07`), and read-only source integrity (`ADR-004`, `PD-11`). Intended technology: Python, PostgreSQL, Polars, FastAPI, Typer, Docker, Pytest, Hypothesis (`PD-13`; `ADR-006` and `ADR-007` Proposed).
+`[Verified Fact]` MIZAN is a Local Developer Tool (`ADR-002`, `PD-09`), a modular monolith (`ADR-001`), with synthetic CSV inputs (`ADR-003`, `PD-08`), `EGP` only (`PD-06`), Online Card Payments only (`PD-07`), and read-only source integrity (`ADR-004`, `PD-11`). Intended technology: Python, PostgreSQL, Polars, FastAPI, Typer, Docker, Pytest, Hypothesis (`PD-13`; `ADR-006` and `ADR-007` Accepted).
 
 `[Verified Fact]` **No security requirement exists in the source set.** The product documents list "security and access model (no source; future decision)" as an undefined quality gap ([product-requirements.md](../03-product/product-requirements.md) §6), and exclude enterprise user management and permissions, production deployment, and service-level guarantees (non-goals 12 and 13). No constraint in [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md) states a security obligation. This document therefore proposes a proportional security baseline; it is not an approved requirement, and it creates no certification claim.
 
@@ -249,7 +249,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | `OQ-025` | Blocks retention of review context, which affects what must be protected and for how long. | Protection of preserved evidence and derived results without a retention period. |
 | `OQ-016`–`OQ-020` | Block approval and closure authority, which security must not imply. | Separation of records and audiences without authority. |
 
-`[Verified Fact]` `ADR-006`, `ADR-007`, `ADR-008`, `ADR-009`, and `ADR-010` remain **Proposed**. This document does not approve any of them.
+`[Verified Fact]` `ADR-006` and `ADR-007` are **Accepted** on `2026-12-29`. `ADR-008`, `ADR-009`, and `ADR-010` remain **Proposed**. This document does not change any ADR status.
 
 ### 6.1 Upstream Traceability
 
@@ -260,10 +260,10 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 | §5.1 Objectives and threat boundary | `PR-070` | `BR-020`, `BR-022` | — | `ADR-002`, `ADR-004` |
 | §5.2 Local deployment assumptions | — | `BR-020`, `BR-021` | — | `ADR-001`, `ADR-002` |
 | §5.3 Input file and CSV safety | `PR-044`, `PR-045` | `BR-015` | `CAP-024` | `ADR-003` |
-| §5.4 Data access and protection | `PR-003`, `PR-005` | `BR-020` | `CAP-026` | `ADR-004`, `ADR-006` (Proposed) |
-| §5.5 Secrets and configuration | — | `BR-020` | — | `ADR-002`, `ADR-006` (Proposed) |
+| §5.4 Data access and protection | `PR-003`, `PR-005` | `BR-020` | `CAP-026` | `ADR-004`, `ADR-006` (Accepted) |
+| §5.5 Secrets and configuration | — | `BR-020` | — | `ADR-002`, `ADR-006` (Accepted) |
 | §5.6 Logs and error feedback | `PR-054`, `PR-067` | `BR-021`, `BR-022` | `CAP-032` | `ADR-008` (Proposed) |
-| §5.7 Dependency and application security | — | `BR-020` | — | `ADR-007` (Proposed) |
+| §5.7 Dependency and application security | — | `BR-020` | — | `ADR-007` (Accepted) |
 | §5.8 Access control and authorization | `PR-052`, `PR-054` | `BR-021` | `CAP-032` | `OQ-006` open |
 | §5.9 Security failure scenarios | `PR-044`, `PR-049` | `BR-015`, `BR-017` | `CAP-024`, `CAP-028` | `ADR-008` (Proposed) |
 
@@ -310,3 +310,4 @@ Peer in this folder:
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Review remediation. Scoped immutability objectives 1 and 3 to MIZAN's own capabilities and added the access-path table in §5.4, which separates application-level protection from direct database and host access, states that local records are not tamper-proof, and records that an administrator with sufficient direct access may alter local data. Added the requirement for a database-enforced protection mechanism because application-level restriction alone is insufficient, and kept the specific mechanism open. The database layer row in §5.4 now names database-enforced controls, so the wording no longer implies that one database constraint is the only possible mechanism. Amended the dependency practice note and §5.9 scenarios 6 and 8 to state that pinning improves version control and reproducibility but does not prove that a dependency is secure or free of vulnerabilities. No new infrastructure, product, or guarantee introduced. |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the Security Design. Defines five ordered security objectives, a three-source threat boundary, and six local deployment assumptions with their failure consequences; states eight input and CSV safety rules; separates operating-system, database, and application protection layers; states six secret-handling rules; requires diagnostics to carry references rather than values; lists eight dependency and application practices; records six unresolved authorization requirements without identifiers; and states twelve failure scenarios with mitigation and residual risk. Records that no security or access requirement exists in the source set. No Open Question, ADR status, or document status changed. |
 | `2026-12-20` | `Approved` | Project Owner | Project Owner approval recorded for this document on `2026-12-20`. `Document Status` changed from `Draft / Pending Review` to `Approved`, and `Approval State` from `Pending Review` to `Approved`. No technical content, requirement, decision, assumption, Open Question, or ADR status changed. The `[Proposed Decision]` entries remain proposed and are not approved by this act. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

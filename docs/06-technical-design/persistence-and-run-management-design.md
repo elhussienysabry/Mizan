@@ -123,10 +123,10 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 
 | This Document | Product Requirement | Business Requirement | Capability | Decision |
 | :--- | :--- | :--- | :--- | :--- |
-| §2 Persistence responsibilities | `PR-003`, `PR-005`, `PR-051` | `BR-002`, `BR-017` | `CAP-026`, `CAP-029` | `ADR-006`, `ADR-009` (Proposed) |
+| §2 Persistence responsibilities | `PR-003`, `PR-005`, `PR-051` | `BR-002`, `BR-017` | `CAP-026`, `CAP-029` | `ADR-006` (Accepted), `ADR-009` (Proposed) |
 | §3 Reconciliation run management | `PR-056`, `PR-057`, `PR-058`, `PR-062` | `BR-018` | `CAP-035`, `CAP-036`, `CAP-037` | `ADR-010` (Proposed) |
 | §4 Reprocessing and reproducibility | `PR-057`, `PR-059` | `BR-018` | `CAP-035`, `CAP-038` | `ADR-010` (Proposed) |
-| §5 Idempotency and duplicate protection | `PR-058` | `BR-015`, `BR-018` | `CAP-037` | `ADR-006` (Proposed) |
+| §5 Idempotency and duplicate protection | `PR-058` | `BR-015`, `BR-018` | `CAP-037` | `ADR-006` (Accepted) |
 | §6 History and retention | `PR-058`, `PR-055` | `BR-018` | `CAP-033`, `CAP-037` | — (`OQ-025`) |
 | Retained outcome data for KPI evaluation | `PR-069` | `BR-001` | `CAP-001`–`CAP-039` | `CN-03` |
 
@@ -144,7 +144,7 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 | `OQ-006` | Execution, interaction, presentation, and repeated-request handling surface remain open. | Interface-neutral run identity, conceptual distinctions among repeated requests, retry, resume, and intentional new runs, and history availability; no API, CLI, UI, automatic retry/resume/recovery mechanism, or request-identity format is defined. |
 | `OQ-001` | Identifier conventions remain open. | Use internal run and record identities without defining global formats or new prefixes. |
 
-`[Verified Fact]` `ADR-006` (PostgreSQL as intended persistence) and `ADR-010` (explicit run identity and controlled reprocessing) remain **Proposed**. No run-state enumeration, transaction boundary, concurrency control, retention rule, idempotency key strategy, retry/resume policy, or approved comparison mechanism is invented here.
+`[Verified Fact]` `ADR-006` (PostgreSQL persistence) is **Accepted** on `2026-12-29`; `ADR-010` (explicit run identity and controlled reprocessing) remains **Proposed**. No run-state enumeration, transaction boundary, concurrency control, retention rule, idempotency key strategy, retry/resume policy, or approved comparison mechanism is invented here.
 
 ---
 
@@ -187,3 +187,4 @@ Product and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified that run comparison classifications and reprocessing-inconsistency detection remain provisional under `OQ-004` and separate from run-history preservation; distinguished reusing declared input/rule context from guaranteeing deterministic outputs; clarified conceptual differences among repeated requests, intentional new runs, retry, and resume without approving automatic mechanisms; clarified history preservation versus retention duration and investigation-note retention without defining retention periods. No Open Question or status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Replaced the claim that run comparison is not a supported capability with the defined separation of responsibilities: this document retains history, and comparison is the separate operation specified in `run-comparison-design.md`. Narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

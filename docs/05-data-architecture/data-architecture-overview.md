@@ -77,7 +77,7 @@ The document answers these architecture-level questions:
 - `[Out of Scope]` Detailed canonical entity attributes, relationships, keys, identifiers, and cardinality details (planned for `canonical-data-model.md`).
 - `[Out of Scope]` Detailed lineage mechanisms, provenance structures, and traceability rules (planned for `data-lineage-and-provenance.md`).
 - `[Out of Scope]` PostgreSQL tables, columns, SQL data types, constraints, indexes, partitioning strategies, migrations, and physical schemas.
-- `[Out of Scope]` Physical storage mechanisms, backup/recovery design, and retention periods (`OQ-025`; `ADR-006` is Proposed).
+- `[Out of Scope]` Physical storage mechanisms, backup/recovery design, and retention periods (`OQ-025`; `ADR-006` is Accepted).
 - `[Out of Scope]` Matching algorithms, scoring, numerical thresholds, tolerance values, timing windows, fee rates, and settlement schedules (`OQ-004`, `OQ-014`, `OQ-022`).
 - `[Out of Scope]` API contracts, CLI commands, UI screens, and interaction design (`OQ-006`).
 - `[Out of Scope]` Production integrations, live source connections, and production performance targets (`PD-08`, `PD-09`, `CN-04`; `CN-09`).
@@ -265,7 +265,7 @@ MIZAN handles two kinds of data domains:
 
 `[Project Decision]` The intended technology stack includes **PostgreSQL** (`PD-13`). This is a stack direction, not an implementation specification.
 
-`[Assumption]` Proposed conceptual role, consistent with `ADR-006` (Proposed) and `architecture-overview.md` §9: PostgreSQL is the intended local persistent store that supports retained source-faithful data, validation results, reconciliation context, outcomes, evidence context, and run history for the local Developer Tool (`PD-09`, `CN-04`). The detailed persistence role and rationale remain subject to Project Owner review.
+`[Assumption]` Conceptual role, consistent with `ADR-006` (Accepted) and `architecture-overview.md` §9: PostgreSQL is the local persistent store that supports retained source-faithful data, validation results, reconciliation context, outcomes, evidence context, and run history for the local Developer Tool (`PD-09`, `CN-04`). The detailed schema and physical design remain separate.
 
 ### 7.2 Conceptual Responsibilities
 
@@ -287,8 +287,8 @@ At the architecture level, PostgreSQL is intended to support retention of:
 
 - `[Out of Scope]` Table definitions, columns, SQL data types, primary or foreign keys, constraints, indexes, partitioning strategies, views, and triggers.
 - `[Out of Scope]` Database schema, entity-relationship diagrams, migration design, and physical data modeling.
-- `[Out of Scope]` Backup, recovery, replication, retention periods, archiving, and physical storage mechanisms (`OQ-025`; `ADR-006` is Proposed).
-- `[Out of Scope]` Concrete query, loading, or processing implementation with PostgreSQL or Polars (`ADR-007` is Proposed).
+- `[Out of Scope]` Backup, recovery, replication, retention periods, archiving, and physical storage mechanisms (`OQ-025`; `ADR-006` is Accepted).
+- `[Out of Scope]` Concrete query, loading, or processing implementation with PostgreSQL or Polars (`ADR-007` is Accepted).
 
 ### 7.4 Conceptual Persistence Guardrails
 
@@ -374,8 +374,8 @@ No decision status is changed by this document.
 | `ADR-003` CSV-Based Synthetic Input Boundary | Recorded — Established Project Decision (`PD-08`), pending review | Data enters only as synthetic CSV files; file/snapshot references support reproducibility. | `architecture-decisions.md` §5 |
 | `ADR-004` Read-Only Source Integrity | Recorded — Established Project Decision (`PD-11`), pending review | No write path to source records; original values and provenance preserved. | `architecture-decisions.md` §5 |
 | `ADR-005` Conservative Matching Philosophy | Recorded — Established Project Decision (`PD-10`), pending review | Candidate sets, ambiguity, and unmatched outcomes are preserved data, not guessed resolutions. | `architecture-decisions.md` §5 |
-| `ADR-006` PostgreSQL as the Intended Persistence Technology | **Proposed** | PostgreSQL is named in `PD-13`; its detailed persistence role and schema are proposed. | `architecture-decisions.md` §5, §6 |
-| `ADR-007` Python and Polars for Data Processing | **Proposed** | Processing technology role; no schema or data pipeline implementation is defined here. | `architecture-decisions.md` §5 |
+| `ADR-006` PostgreSQL as the Intended Persistence Technology | **Accepted** (`2026-12-29`) | PostgreSQL is the selected persistence store. Its detailed schema and migrations remain separate. | `architecture-decisions.md` §5, §6 |
+| `ADR-007` Python and Polars for Data Processing | **Accepted** (`2026-12-29`) | Python + Polars is the selected processing runtime. Polars is optional; no schema or data pipeline implementation is defined here. | `architecture-decisions.md` §5 |
 | `ADR-008` Separation of Business Reconciliation Outcomes and Technical Processing Outcomes | **Proposed** | Technical and financial conditions remain separate data domains and outputs. | `architecture-decisions.md` §5 |
 | `ADR-009` Evidence and Provenance as First-Class Architectural Concerns | **Proposed** | Provenance is retained with data layers, outcomes, and evidence. | `architecture-decisions.md` §5 |
 | `ADR-010` Explicit Run Identity and Controlled Reprocessing | **Proposed** | Run identity, history, and comparison context are retained without overwriting prior outcomes. | `architecture-decisions.md` §5 |
@@ -406,7 +406,7 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | # | Assumption or Open Note | Why Used | What Would Invalidate It |
 | :---: | :--- | :--- | :--- |
 | 1 | The six conceptual data layers in §4 are a useful architecture orientation. | Explains data responsibilities without defining physical stores or schemas. | An approved data architecture or canonical data model that defines different layers. |
-| 2 | The conceptual role of PostgreSQL in §7 is a proposed interpretation of `PD-13`. | Describes intended retention responsibility without designing a schema. | Project Owner rejection or revision of `ADR-006`, or a later persistence design that changes the role. |
+| 2 | The conceptual role of PostgreSQL in §7 rests on accepted `ADR-006` and `PD-13`. | Describes intended retention responsibility without designing a schema. | A later approved architecture decision or persistence design that changes the role. |
 | 3 | The decimal-based financial representation requirement in §9 is established by the Project Owner requirement for this document. | Records the explicit financial-precision requirement. | Later approved technical design that changes representation requirements; exact precision, scale, and rounding remain open. |
 | 4 | `[Verified Fact]` Document-local path note: this file uses `docs/05-data-architecture/`, and `DOCUMENTATION_INDEX.md` §5.B lists both `05-data-architecture/` and `06-technical-design/`. | Records the current path without creating a global `OQ` ID. | Not applicable; the approved index lists this folder. |
 | 5 | `[Verified Fact]` No new global identifier, decision ID, or Open Question ID is introduced by this document. | Preserves existing identifier conventions. | Not applicable; this is a guardrail, not an assumption. |
@@ -424,7 +424,7 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | `persistence-and-storage-design.md` | Defines the conceptual persistence responsibilities, logical persistence domains, conceptual retention of source evidence, validation and canonical data, run history, reconciliation results, and investigation evidence, and the conceptual retention constraints. It is the authority for conceptual retention responsibilities. | This overview states the intended PostgreSQL role and conceptual persistence guardrails. Detailed persistence responsibilities and retention behavior are not defined here. |
 | `data-lineage-and-provenance.md` | Defines the distinction between lineage and provenance, conceptual lineage chains mapped to stages A–L, provenance context, backward and forward traceability, handling of missing, contradictory, and ambiguous lineage, and historical lineage across reprocessing. It explains traceability without redefining entity ownership. | This overview defines why lineage and provenance are required and gives a conceptual chain. Detailed traceability rules, provenance elements, and lineage handling are not defined here. |
 
-`[Verified Fact]` Physical database implementation (tables, columns, SQL types, indexes, migrations, partitioning) is not part of this Data Architecture overview and remains deferred to later technical design (`ADR-006` is Proposed).
+`[Verified Fact]` Physical database implementation (tables, columns, SQL types, indexes, migrations, partitioning) is not part of this Data Architecture overview and remains deferred to later technical design (`ADR-006` is Accepted).
 
 ### 11.1 Product Requirement Coverage
 
@@ -492,3 +492,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/data-architecture-overview.md` covering purpose and metadata, scope, data architecture principles, conceptual data layers, core data domains, conceptual data lifecycle, intended PostgreSQL persistence role, lineage and provenance purposes, data integrity and financial safety, referenced decisions and Open Questions, dependencies on later Data Architecture documents, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added §11.1 recording where the previously uncited product requirements (`PR-018`, `PR-030`, `PR-037`, `PR-041`, `PR-066`, `PR-069`) are now covered in the Data Architecture documents. No requirement, rule, Open Question, or status changed. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation: corrected the stale §1.4 path note and §10.3 local path row to state that `DOCUMENTATION_INDEX.md` §5.B lists the approved ten-folder structure, including `05-data-architecture/` and `06-technical-design/`. No requirement, rule, identifier, Open Question, or status changed. |
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |
