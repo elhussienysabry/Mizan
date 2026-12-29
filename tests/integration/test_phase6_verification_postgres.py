@@ -46,8 +46,12 @@ from mizan.infrastructure.database.models.canonical import (
     TransformationOutcome,
 )
 from mizan.infrastructure.database.models.ingestion import (
+    InputSnapshot,
     ProcessingRun,
     RawSourceRecord,
+    RuleConfigurationVersion,
+    SourceFile,
+    TechnicalCondition,
     ValidationResult,
 )
 from mizan.infrastructure.database.repositories.canonicalization import (
@@ -87,6 +91,9 @@ from mizan.infrastructure.processing import (
 )
 from mizan.infrastructure.processing.transformation import (
     CanonicalTransformationEngine,
+)
+from mizan.infrastructure.processing.transformation.stages import (
+    FAILURE_CODE_INVALID_SOURCE_SHAPE,
 )
 from mizan.infrastructure.synthetic import (
     GenerationConfig,
@@ -399,6 +406,61 @@ def _raw_file_snapshot(root: Path) -> dict[str, tuple[int, str]]:
         for path in sorted(root.iterdir())
         if path.is_file()
     }
+
+
+def _row_signature(row: Any, model: type[Any]) -> str:
+    return repr(tuple(getattr(row, column.name) for column in model.__table__.columns))
+
+
+def _snapshot_rows(session: Session, model: type[Any], *criteria: Any) -> tuple[str, ...]:
+    rows = session.scalars(select(model).where(*criteria)).all()
+    return tuple(sorted(_row_signature(row, model) for row in rows))
+
+
+def _ingestion_evidence_snapshot(
+    session_factory: sessionmaker[Session],
+    ingestion_run_id: uuid.UUID,
+) -> dict[str, tuple[str, ...]]:
+    """Capture primitive immutable ingestion evidence for exact before/after comparison."""
+    with session_factory() as session:
+        run = session.get(ProcessingRun, ingestion_run_id)
+        assert run is not None
+        snapshot = session.get(InputSnapshot, run.snapshot_id)
+        configuration = session.get(RuleConfigurationVersion, run.rule_version_id)
+        assert snapshot is not None
+        assert configuration is not None
+        return {
+            "snapshot": _snapshot_rows(
+                session, InputSnapshot, InputSnapshot.snapshot_id == snapshot.snapshot_id
+            ),
+            "configuration": _snapshot_rows(
+                session,
+                RuleConfigurationVersion,
+                RuleConfigurationVersion.rule_version_id == configuration.rule_version_id,
+            ),
+            "files": _snapshot_rows(
+                session, SourceFile, SourceFile.snapshot_id == snapshot.snapshot_id
+            ),
+            "raw_records": _snapshot_rows(
+                session,
+                RawSourceRecord,
+                RawSourceRecord.snapshot_id == snapshot.snapshot_id,
+            ),
+            "validations": _snapshot_rows(
+                session, ValidationResult, ValidationResult.run_id == ingestion_run_id
+            ),
+            "conditions": _snapshot_rows(
+                session,
+                TechnicalCondition,
+                TechnicalCondition.run_id == ingestion_run_id,
+            ),
+        }
+
+
+def _file_cells(schema: FileSchema, **overrides: str) -> tuple[str, ...]:
+    values = dict(_values()[schema.file_name])
+    values.update(overrides)
+    return _cells(schema, values)
 
 
 def _evidence_state(
@@ -762,6 +824,911 @@ def _synthetic_raw_directory(tmp_path: Path, scenario: str, *, order_count: int 
     )
     written = write_dataset(dataset, tmp_path / scenario)
     return written.raw_files[0].parent
+
+
+def test_repeated_ingestion_and_canonicalization_preserve_prior_runs_and_business_values(
+    session_factory: sessionmaker[Session],
+    tmp_path: Path,
+) -> None:
+    raw_directory = _synthetic_raw_directory(tmp_path, "normal", order_count=4)
+    source_files_before = _raw_file_snapshot(raw_directory)
+
+    first_ingestion = _run_ingestion(
+        session_factory,
+        raw_directory,
+        snapshot_reference="phase6-repeat-1",
+    )
+    first_ingestion_evidence = _ingestion_evidence_snapshot(session_factory, first_ingestion.run_id)
+    assert _raw_file_snapshot(raw_directory) == source_files_before
+
+    second_ingestion = _run_ingestion(
+        session_factory,
+        raw_directory,
+        snapshot_reference="phase6-repeat-2",
+    )
+    assert first_ingestion.run_id != second_ingestion.run_id
+    assert first_ingestion.snapshot_id != second_ingestion.snapshot_id
+    assert first_ingestion.run_status == "finalized"
+    assert second_ingestion.run_status == "finalized"
+    assert _raw_file_snapshot(raw_directory) == source_files_before
+    assert (
+        _ingestion_evidence_snapshot(session_factory, first_ingestion.run_id)
+        == first_ingestion_evidence
+    )
+    second_ingestion_evidence = _ingestion_evidence_snapshot(
+        session_factory, second_ingestion.run_id
+    )
+
+    first = _run_canonicalization(session_factory, first_ingestion.run_id)
+    assert first.run_status == "COMPLETED"
+    first_state = _canonical_state(session_factory, first.canonicalization_run_id)
+    first_signature = _business_signature(session_factory, first.canonicalization_run_id)
+    assert (
+        _ingestion_evidence_snapshot(session_factory, first_ingestion.run_id)
+        == first_ingestion_evidence
+    )
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=first_ingestion.run_id,
+        canonicalization_run_id=first.canonicalization_run_id,
+        expected_status="COMPLETED",
+    )
+
+    second = _run_canonicalization(session_factory, first_ingestion.run_id)
+    assert second.canonicalization_run_id != first.canonicalization_run_id
+    assert second.mapping_version_id == first.mapping_version_id
+    assert second.run_status == "COMPLETED"
+    assert _canonical_state(session_factory, first.canonicalization_run_id) == first_state
+    assert _business_signature(session_factory, second.canonicalization_run_id) == first_signature
+    second_state = _canonical_state(session_factory, second.canonicalization_run_id)
+    assert second_state != first_state
+    assert (
+        _ingestion_evidence_snapshot(session_factory, first_ingestion.run_id)
+        == first_ingestion_evidence
+    )
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=first_ingestion.run_id,
+        canonicalization_run_id=second.canonicalization_run_id,
+        expected_status="COMPLETED",
+    )
+
+    third = _run_canonicalization(session_factory, second_ingestion.run_id)
+    assert third.canonicalization_run_id not in {
+        first.canonicalization_run_id,
+        second.canonicalization_run_id,
+    }
+    assert third.mapping_version_id == first.mapping_version_id
+    assert third.run_status == "COMPLETED"
+    assert _business_signature(session_factory, third.canonicalization_run_id) == first_signature
+    assert _canonical_state(session_factory, first.canonicalization_run_id) == first_state
+    assert _canonical_state(session_factory, second.canonicalization_run_id) == second_state
+    assert (
+        _ingestion_evidence_snapshot(session_factory, second_ingestion.run_id)
+        == second_ingestion_evidence
+    )
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=second_ingestion.run_id,
+        canonicalization_run_id=third.canonicalization_run_id,
+        expected_status="COMPLETED",
+    )
+
+    mapping_repository = MappingConfigurationRepository(session_factory)
+    equivalent_payload = copy.deepcopy(build_baseline_mapping_payload())
+    equivalent_mapping_id = mapping_repository.insert_mapping_configuration_version(
+        version_label=f"phase6-equivalent-mapping-{uuid.uuid4()}",
+        configuration_format_version="1",
+        definition_payload=equivalent_payload,
+        declared_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    fourth = _run_canonicalization(
+        session_factory,
+        first_ingestion.run_id,
+        mapping_version_id=equivalent_mapping_id,
+    )
+    assert fourth.mapping_version_id == equivalent_mapping_id
+    assert fourth.mapping_version_id != first.mapping_version_id
+    assert fourth.run_status == "COMPLETED"
+    assert _business_signature(session_factory, fourth.canonicalization_run_id) == first_signature
+    assert _canonical_state(session_factory, first.canonicalization_run_id) == first_state
+    assert _canonical_state(session_factory, second.canonicalization_run_id) == second_state
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=first_ingestion.run_id,
+        canonicalization_run_id=fourth.canonicalization_run_id,
+        expected_status="COMPLETED",
+    )
+
+    resolved_baseline = mapping_repository.get_mapping_configuration_version(
+        first.mapping_version_id
+    )
+    resolved_equivalent = mapping_repository.get_mapping_configuration_version(
+        equivalent_mapping_id
+    )
+    assert resolved_baseline is not None
+    assert resolved_equivalent is not None
+    assert resolved_baseline.definition_payload == build_baseline_mapping_payload()
+    assert resolved_equivalent.definition_payload == build_baseline_mapping_payload()
+    assert (
+        _ingestion_evidence_snapshot(session_factory, first_ingestion.run_id)
+        == first_ingestion_evidence
+    )
+    assert _raw_file_snapshot(raw_directory) == source_files_before
+
+
+def test_partial_failure_across_all_source_types_preserves_successes_and_failure_lineage(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(_file_cells(ORDERS, order_id="ORD-OK")),
+                    _RecordSpec(_file_cells(ORDERS, order_id="ORD-BAD-AMOUNT", order_amount="bad")),
+                    _RecordSpec(_file_cells(ORDERS, order_id="ORD-INVALID"), outcome="invalid"),
+                ),
+            ),
+            _FileSpec(
+                PAYMENTS,
+                (
+                    _RecordSpec(_file_cells(PAYMENTS, payment_id="PAY-OK")),
+                    _RecordSpec(
+                        _file_cells(PAYMENTS, payment_id="PAY-BAD-AMOUNT", event_amount="bad")
+                    ),
+                    _RecordSpec(
+                        _file_cells(PAYMENTS, payment_id="PAY-REJECTED"), outcome="rejected"
+                    ),
+                ),
+            ),
+            _FileSpec(
+                GATEWAY_SETTLEMENTS,
+                (
+                    _RecordSpec(_file_cells(GATEWAY_SETTLEMENTS, settlement_batch_id="SET-OK")),
+                    _RecordSpec(
+                        _file_cells(
+                            GATEWAY_SETTLEMENTS,
+                            settlement_batch_id="SET-BAD-SHAPE",
+                        )[:-1]
+                    ),
+                ),
+            ),
+            _FileSpec(
+                GATEWAY_SETTLEMENT_LINES,
+                (
+                    _RecordSpec(
+                        _file_cells(GATEWAY_SETTLEMENT_LINES, settlement_line_id="LINE-OK")
+                    ),
+                    _RecordSpec(
+                        _file_cells(
+                            GATEWAY_SETTLEMENT_LINES,
+                            settlement_line_id="LINE-BAD-TYPE",
+                            line_type="bogus",
+                        )
+                    ),
+                ),
+            ),
+            _FileSpec(
+                BANK_TRANSACTIONS,
+                (
+                    _RecordSpec(_file_cells(BANK_TRANSACTIONS, bank_transaction_id="BNK-OK")),
+                    _RecordSpec(
+                        _file_cells(
+                            BANK_TRANSACTIONS,
+                            bank_transaction_id="BNK-BAD-DATE",
+                            posting_date="not-a-date",
+                        )
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    result = _run_canonicalization(session_factory, seeded.run_id)
+
+    assert result.run_status == "PARTIALLY_COMPLETED"
+    assert result.eligible_records == 10
+    assert result.successful_records == 5
+    assert result.failed_records == 5
+    assert result.canonical_records == 5
+    counts = _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=seeded.run_id,
+        canonicalization_run_id=result.canonicalization_run_id,
+        expected_status="PARTIALLY_COMPLETED",
+    )
+    assert counts == {"eligible": 10, "successful": 5, "failed": 5, "roots": 5, "outcomes": 10}
+
+    raw_ids_by_file = seeded.raw_record_ids_by_name
+    order_valid, order_failed, order_invalid = raw_ids_by_file[ORDERS.file_name]
+    payment_valid, payment_failed, payment_rejected = raw_ids_by_file[PAYMENTS.file_name]
+    settlement_valid, settlement_failed = raw_ids_by_file[GATEWAY_SETTLEMENTS.file_name]
+    line_valid, line_failed = raw_ids_by_file[GATEWAY_SETTLEMENT_LINES.file_name]
+    bank_valid, bank_failed = raw_ids_by_file[BANK_TRANSACTIONS.file_name]
+
+    with session_factory() as session:
+        outcomes = {
+            outcome.source_record_id: outcome
+            for outcome in session.scalars(
+                select(TransformationOutcome).where(
+                    TransformationOutcome.canonicalization_run_id == result.canonicalization_run_id
+                )
+            ).all()
+        }
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == result.canonicalization_run_id
+            )
+        ).all()
+        root_types = {root.canonical_record_type for root in roots}
+        detail_counts = {
+            model.__name__: session.scalar(
+                select(func.count())
+                .select_from(model)
+                .where(model.canonical_record_id.in_({root.canonical_record_id for root in roots}))
+            )
+            for model in DETAIL_MODELS
+        }
+
+    assert root_types == set(DETAIL_BY_TYPE)
+    assert all(detail_counts[model.__name__] == 1 for model in DETAIL_MODELS)
+    assert order_invalid not in outcomes
+    assert payment_rejected not in outcomes
+    valid_sources = {
+        order_valid,
+        payment_valid,
+        settlement_valid,
+        line_valid,
+        bank_valid,
+    }
+    failed_sources = {order_failed, payment_failed, settlement_failed, line_failed, bank_failed}
+    assert {
+        source for source, outcome in outcomes.items() if outcome.outcome == "CANONICALIZED"
+    } == (valid_sources)
+    assert {
+        source for source, outcome in outcomes.items() if outcome.outcome != "CANONICALIZED"
+    } == (failed_sources)
+    for source in valid_sources:
+        assert outcomes[source].canonical_record_id is not None
+        assert outcomes[source].failure_code is None
+    for source in failed_sources:
+        outcome = outcomes[source]
+        assert outcome.outcome == "TRANSFORMATION_FAILED"
+        assert outcome.canonical_record_id is None
+        assert outcome.failure_stage in {"parsing", "type_conversion"}
+        assert outcome.failure_code
+        assert outcome.failure_message
+
+    assert outcomes[order_failed].failure_original_value == "bad"
+    assert outcomes[order_failed].failure_field_name == "order_amount"
+    assert outcomes[payment_failed].failure_original_value == "bad"
+    assert outcomes[payment_failed].failure_field_name == "event_amount"
+    assert outcomes[settlement_failed].failure_stage == "parsing"
+    assert outcomes[settlement_failed].failure_code == FAILURE_CODE_INVALID_SOURCE_SHAPE
+    assert outcomes[line_failed].failure_original_value == "bogus"
+    assert outcomes[line_failed].failure_field_name == "line_type"
+    assert outcomes[bank_failed].failure_original_value == "not-a-date"
+    assert outcomes[bank_failed].failure_field_name == "posting_date"
+
+
+def test_invalid_stored_mapping_definition_is_rejected_without_creating_run(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (_FileSpec(ORDERS, (_RecordSpec(cells=_order_cells()),)),),
+    )
+    baseline = _run_canonicalization(session_factory, seeded.run_id)
+    baseline_state = _canonical_state(session_factory, baseline.canonicalization_run_id)
+    evidence_before = _ingestion_evidence_snapshot(session_factory, seeded.run_id)
+
+    invalid_payload = copy.deepcopy(build_baseline_mapping_payload())
+    source_schemas = invalid_payload["source_schemas"]
+    assert isinstance(source_schemas, list)
+    invalid_payload["source_schemas"] = source_schemas[:-1]
+    with session_factory() as session:
+        mapping_row = session.get(MappingConfigurationVersion, baseline.mapping_version_id)
+        assert mapping_row is not None
+        mapping_row.definition_payload = invalid_payload
+        mapping_row.definition_sha256 = mapping_definition_sha256(invalid_payload)
+        session.commit()
+
+    with pytest.raises(CanonicalizationExecutionError) as exc_info:
+        _run_canonicalization(
+            session_factory,
+            seeded.run_id,
+            mapping_version_id=baseline.mapping_version_id,
+        )
+    assert exc_info.value.stage == "mapping_resolution"
+    assert exc_info.value.canonicalization_run_id is None
+    with session_factory() as session:
+        runs = session.scalars(select(CanonicalizationRun)).all()
+        assert [run.canonicalization_run_id for run in runs] == [baseline.canonicalization_run_id]
+    assert _canonical_state(session_factory, baseline.canonicalization_run_id) == baseline_state
+    assert _ingestion_evidence_snapshot(session_factory, seeded.run_id) == evidence_before
+
+
+def test_mapping_hash_mismatch_is_rejected_without_creating_run(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (_FileSpec(ORDERS, (_RecordSpec(cells=_order_cells()),)),),
+    )
+    baseline = _run_canonicalization(session_factory, seeded.run_id)
+    baseline_state = _canonical_state(session_factory, baseline.canonicalization_run_id)
+    evidence_before = _ingestion_evidence_snapshot(session_factory, seeded.run_id)
+
+    with session_factory() as session:
+        session.execute(
+            text(
+                "UPDATE mapping_configuration_version "
+                "SET definition_sha256 = :digest "
+                "WHERE mapping_version_id = :version_id"
+            ),
+            {"digest": "0" * 64, "version_id": baseline.mapping_version_id},
+        )
+        session.commit()
+
+    with pytest.raises(CanonicalizationExecutionError) as exc_info:
+        _run_canonicalization(
+            session_factory,
+            seeded.run_id,
+            mapping_version_id=baseline.mapping_version_id,
+        )
+    assert exc_info.value.stage == "mapping_resolution"
+    assert exc_info.value.canonicalization_run_id is None
+    with session_factory() as session:
+        runs = session.scalars(select(CanonicalizationRun)).all()
+        assert [run.canonicalization_run_id for run in runs] == [baseline.canonicalization_run_id]
+    assert _canonical_state(session_factory, baseline.canonicalization_run_id) == baseline_state
+    assert _ingestion_evidence_snapshot(session_factory, seeded.run_id) == evidence_before
+
+
+def test_mapping_contract_incompatibility_leaves_new_run_unfinalized_and_preserves_prior_run(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(cells=_order_cells(order_id="ORD-1")),
+                    _RecordSpec(cells=_order_cells(order_id="ORD-2")),
+                ),
+            ),
+        ),
+    )
+    baseline = _run_canonicalization(session_factory, seeded.run_id)
+    baseline_state = _canonical_state(session_factory, baseline.canonicalization_run_id)
+
+    incompatible_payload = copy.deepcopy(build_baseline_mapping_payload())
+    _swap_mapping_fields(
+        incompatible_payload,
+        file_name=ORDERS.file_name,
+        first_source="order_amount",
+        second_source="order_reference",
+    )
+    incompatible_mapping_id = MappingConfigurationRepository(
+        session_factory
+    ).insert_mapping_configuration_version(
+        version_label=f"phase6-incompatible-mapping-{uuid.uuid4()}",
+        configuration_format_version="1",
+        definition_payload=incompatible_payload,
+        declared_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+
+    with pytest.raises(CanonicalizationExecutionError) as exc_info:
+        _run_canonicalization(
+            session_factory,
+            seeded.run_id,
+            mapping_version_id=incompatible_mapping_id,
+        )
+    error = exc_info.value
+    assert error.stage == "preflight"
+    assert error.canonicalization_run_id is not None
+    assert error.canonicalization_run_id != baseline.canonicalization_run_id
+
+    with session_factory() as session:
+        failed_run = session.get(CanonicalizationRun, error.canonicalization_run_id)
+        assert failed_run is not None
+        assert failed_run.run_status == "RUNNING"
+        assert failed_run.finalized_at is None
+        assert failed_run.mapping_version_id == incompatible_mapping_id
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == error.canonicalization_run_id
+            )
+        ).all()
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == error.canonicalization_run_id
+            )
+        ).all()
+    assert outcomes == []
+    assert roots == []
+    assert _canonical_state(session_factory, baseline.canonicalization_run_id) == baseline_state
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=seeded.run_id,
+        canonicalization_run_id=baseline.canonicalization_run_id,
+        expected_status="COMPLETED",
+    )
+
+
+def test_file_header_mismatch_preflight_leaves_new_run_unfinalized_and_preserves_prior_run(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    valid_seed = _seed_ingestion_run(
+        ingestion_repository,
+        (_FileSpec(ORDERS, (_RecordSpec(cells=_order_cells()),)),),
+    )
+    baseline = _run_canonicalization(session_factory, valid_seed.run_id)
+    baseline_state = _canonical_state(session_factory, baseline.canonicalization_run_id)
+
+    reversed_header = tuple(reversed(ORDERS.column_names))
+    reversed_cells = tuple(reversed(_order_cells()))
+    mismatched_seed = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (_RecordSpec(cells=reversed_cells),),
+                header=reversed_header,
+            ),
+        ),
+    )
+
+    with pytest.raises(CanonicalizationExecutionError) as exc_info:
+        _run_canonicalization(session_factory, mismatched_seed.run_id)
+    error = exc_info.value
+    assert error.stage == "preflight"
+    assert error.canonicalization_run_id is not None
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, error.canonicalization_run_id)
+        assert run is not None
+        assert run.run_status == "RUNNING"
+        assert run.finalized_at is None
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(TransformationOutcome)
+                .where(
+                    TransformationOutcome.canonicalization_run_id == error.canonicalization_run_id
+                )
+            )
+            == 0
+        )
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(CanonicalRecord)
+                .where(CanonicalRecord.canonicalization_run_id == error.canonicalization_run_id)
+            )
+            == 0
+        )
+    assert _canonical_state(session_factory, baseline.canonicalization_run_id) == baseline_state
+
+
+@pytest.mark.parametrize("category", [None, "Payment Transactions"])
+def test_file_source_category_preflight_failure_leaves_run_unfinalized_without_outcomes(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+    category: str | None,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (_FileSpec(ORDERS, (_RecordSpec(cells=_order_cells()),)),),
+    )
+    with session_factory() as session:
+        session.execute(
+            text(
+                "UPDATE source_file SET source_category = :category "
+                "WHERE snapshot_id = :snapshot_id AND supplied_file_name = :file_name"
+            ),
+            {
+                "category": category,
+                "snapshot_id": seeded.snapshot_id,
+                "file_name": ORDERS.file_name,
+            },
+        )
+        session.commit()
+
+    with pytest.raises(CanonicalizationExecutionError) as exc_info:
+        _run_canonicalization(session_factory, seeded.run_id)
+    error = exc_info.value
+    assert error.stage == "preflight"
+    assert error.canonicalization_run_id is not None
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, error.canonicalization_run_id)
+        assert run is not None
+        assert run.run_status == "RUNNING"
+        assert run.finalized_at is None
+        assert session.scalar(select(func.count()).select_from(TransformationOutcome)) == 0
+    assert _canonical_state(session_factory, error.canonicalization_run_id)["outcomes"] == ()
+    assert _canonical_state(session_factory, error.canonicalization_run_id)["roots"] == ()
+
+
+def test_successful_record_persistence_failure_is_atomic_and_retry_creates_new_run(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(cells=_order_cells(order_id="ORD-1")),
+                    _RecordSpec(cells=_order_cells(order_id="ORD-2")),
+                    _RecordSpec(cells=_order_cells(order_id="ORD-3")),
+                ),
+            ),
+        ),
+    )
+    raw_ids = seeded.raw_record_ids_by_name[ORDERS.file_name]
+    evidence_before = _ingestion_evidence_snapshot(session_factory, seeded.run_id)
+
+    with _fail_flush_when(
+        lambda obj: (
+            isinstance(obj, TransformationOutcome)
+            and obj.source_record_id == raw_ids[1]
+            and obj.outcome == "CANONICALIZED"
+        ),
+        "simulated successful-record outcome persistence failure",
+    ):
+        with pytest.raises(CanonicalizationExecutionError) as exc_info:
+            _run_canonicalization(session_factory, seeded.run_id)
+
+    error = exc_info.value
+    assert error.stage == "record_processing"
+    assert error.canonicalization_run_id is not None
+    interrupted_run_id = error.canonicalization_run_id
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, interrupted_run_id)
+        assert run is not None
+        assert run.run_status == "RUNNING"
+        assert run.finalized_at is None
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+        detail_count = session.scalar(select(func.count()).select_from(CanonicalOrder))
+    assert [outcome.source_record_id for outcome in outcomes] == [raw_ids[0]]
+    assert [root.source_record_id for root in roots] == [raw_ids[0]]
+    assert outcomes[0].canonical_record_id == roots[0].canonical_record_id
+    assert detail_count == 1
+    for unattempted in raw_ids[1:]:
+        assert unattempted not in {outcome.source_record_id for outcome in outcomes}
+        assert unattempted not in {root.source_record_id for root in roots}
+    assert _ingestion_evidence_snapshot(session_factory, seeded.run_id) == evidence_before
+    interrupted_state = _canonical_state(session_factory, interrupted_run_id)
+
+    retry = _run_canonicalization(session_factory, seeded.run_id)
+    assert retry.canonicalization_run_id != interrupted_run_id
+    assert retry.run_status == "COMPLETED"
+    assert retry.canonical_records == 3
+    assert _canonical_state(session_factory, interrupted_run_id) == interrupted_state
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=seeded.run_id,
+        canonicalization_run_id=retry.canonicalization_run_id,
+        expected_status="COMPLETED",
+    )
+    with session_factory() as session:
+        interrupted_outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+        interrupted_root = session.scalar(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == interrupted_run_id
+            )
+        )
+    assert len(interrupted_outcomes) == 1
+    assert interrupted_root is not None
+    assert _ingestion_evidence_snapshot(session_factory, seeded.run_id) == evidence_before
+
+
+def test_failed_outcome_persistence_failure_rolls_back_and_retry_creates_new_run(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(cells=_order_cells(order_id="ORD-OK")),
+                    _RecordSpec(cells=_order_cells(order_id="ORD-FAIL", order_amount="bad")),
+                    _RecordSpec(cells=_order_cells(order_id="ORD-LATER")),
+                ),
+            ),
+        ),
+    )
+    raw_ids = seeded.raw_record_ids_by_name[ORDERS.file_name]
+    evidence_before = _ingestion_evidence_snapshot(session_factory, seeded.run_id)
+
+    with _fail_flush_when(
+        lambda obj: (
+            isinstance(obj, TransformationOutcome)
+            and obj.source_record_id == raw_ids[1]
+            and obj.outcome == "TRANSFORMATION_FAILED"
+        ),
+        "simulated failed-outcome persistence failure",
+    ):
+        with pytest.raises(CanonicalizationExecutionError) as exc_info:
+            _run_canonicalization(session_factory, seeded.run_id)
+
+    error = exc_info.value
+    assert error.stage == "record_processing"
+    assert error.canonicalization_run_id is not None
+    interrupted_run_id = error.canonicalization_run_id
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, interrupted_run_id)
+        assert run is not None
+        assert run.run_status == "RUNNING"
+        assert run.finalized_at is None
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+        order = session.get(CanonicalOrder, roots[0].canonical_record_id) if roots else None
+    assert [outcome.source_record_id for outcome in outcomes] == [raw_ids[0]]
+    assert outcomes[0].outcome == "CANONICALIZED"
+    assert [root.source_record_id for root in roots] == [raw_ids[0]]
+    assert order is not None
+    assert order.order_id == "ORD-OK"
+    assert {raw_ids[1], raw_ids[2]}.isdisjoint({outcome.source_record_id for outcome in outcomes})
+    interrupted_state = _canonical_state(session_factory, interrupted_run_id)
+
+    retry = _run_canonicalization(session_factory, seeded.run_id)
+    assert retry.canonicalization_run_id != interrupted_run_id
+    assert retry.run_status == "PARTIALLY_COMPLETED"
+    assert retry.successful_records == 2
+    assert retry.failed_records == 1
+    assert _canonical_state(session_factory, interrupted_run_id) == interrupted_state
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=seeded.run_id,
+        canonicalization_run_id=retry.canonicalization_run_id,
+        expected_status="PARTIALLY_COMPLETED",
+    )
+    assert _ingestion_evidence_snapshot(session_factory, seeded.run_id) == evidence_before
+
+
+def test_interruption_between_records_preserves_prior_commits_and_retry_creates_new_run(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(cells=_order_cells(order_id="ORD-1")),
+                    _RecordSpec(cells=_order_cells(order_id="ORD-2")),
+                    _RecordSpec(cells=_order_cells(order_id="ORD-3")),
+                ),
+            ),
+        ),
+    )
+    raw_ids = seeded.raw_record_ids_by_name[ORDERS.file_name]
+    original_transform = CanonicalTransformationEngine.transform
+    calls = 0
+
+    def failing_transform(self, record):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise RuntimeError("simulated interruption between records")
+        return original_transform(self, record)
+
+    monkeypatch.setattr(CanonicalTransformationEngine, "transform", failing_transform)
+
+    with pytest.raises(CanonicalizationExecutionError) as exc_info:
+        _run_canonicalization(session_factory, seeded.run_id)
+    error = exc_info.value
+    assert error.stage == "record_processing"
+    assert error.canonicalization_run_id is not None
+    interrupted_run_id = error.canonicalization_run_id
+
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, interrupted_run_id)
+        assert run is not None
+        assert run.run_status == "RUNNING"
+        assert run.finalized_at is None
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+    assert [outcome.source_record_id for outcome in outcomes] == [raw_ids[0]]
+    assert [root.source_record_id for root in roots] == [raw_ids[0]]
+    interrupted_state = _canonical_state(session_factory, interrupted_run_id)
+
+    monkeypatch.setattr(CanonicalTransformationEngine, "transform", original_transform)
+    retry = _run_canonicalization(session_factory, seeded.run_id)
+    assert retry.canonicalization_run_id != interrupted_run_id
+    assert retry.run_status == "COMPLETED"
+    assert retry.canonical_records == 3
+    assert _canonical_state(session_factory, interrupted_run_id) == interrupted_state
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=seeded.run_id,
+        canonicalization_run_id=retry.canonicalization_run_id,
+        expected_status="COMPLETED",
+    )
+
+
+def test_finalization_failure_rolls_back_run_state_and_retry_creates_new_run(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(cells=_order_cells(order_id="ORD-OK")),
+                    _RecordSpec(cells=_order_cells(order_id="ORD-FAIL", order_amount="bad")),
+                ),
+            ),
+        ),
+    )
+    evidence_before = _ingestion_evidence_snapshot(session_factory, seeded.run_id)
+
+    with _fail_flush_when(
+        lambda obj: isinstance(obj, CanonicalizationRun) and obj.run_status != "RUNNING",
+        "simulated finalization failure",
+    ):
+        with pytest.raises(CanonicalizationExecutionError) as exc_info:
+            _run_canonicalization(session_factory, seeded.run_id)
+
+    error = exc_info.value
+    assert error.stage == "finalization"
+    assert error.canonicalization_run_id is not None
+    interrupted_run_id = error.canonicalization_run_id
+    with session_factory() as session:
+        run = session.get(CanonicalizationRun, interrupted_run_id)
+        assert run is not None
+        assert run.run_status == "RUNNING"
+        assert run.finalized_at is None
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == interrupted_run_id
+            )
+        ).all()
+    assert len(outcomes) == 2
+    assert len(roots) == 1
+    assert {outcome.outcome for outcome in outcomes} == {"CANONICALIZED", "TRANSFORMATION_FAILED"}
+    interrupted_state = _canonical_state(session_factory, interrupted_run_id)
+
+    retry = _run_canonicalization(session_factory, seeded.run_id)
+    assert retry.canonicalization_run_id != interrupted_run_id
+    assert retry.run_status == "PARTIALLY_COMPLETED"
+    assert retry.successful_records == 1
+    assert retry.failed_records == 1
+    assert _canonical_state(session_factory, interrupted_run_id) == interrupted_state
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=seeded.run_id,
+        canonicalization_run_id=retry.canonicalization_run_id,
+        expected_status="PARTIALLY_COMPLETED",
+    )
+    assert _ingestion_evidence_snapshot(session_factory, seeded.run_id) == evidence_before
+
+
+def test_duplicate_source_records_are_preserved_as_independent_canonical_lineage(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    duplicate_order = _order_cells(order_id="ORD-DUP")
+    duplicate_payment = _payment_cells(payment_id="PAY-DUP")
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(cells=duplicate_order),
+                    _RecordSpec(cells=duplicate_order),
+                ),
+            ),
+            _FileSpec(
+                PAYMENTS,
+                (
+                    _RecordSpec(cells=duplicate_payment),
+                    _RecordSpec(cells=duplicate_payment),
+                ),
+            ),
+        ),
+    )
+    order_raw_ids = seeded.raw_record_ids_by_name[ORDERS.file_name]
+    payment_raw_ids = seeded.raw_record_ids_by_name[PAYMENTS.file_name]
+    assert len(set(order_raw_ids)) == 2
+    assert len(set(payment_raw_ids)) == 2
+
+    result = _run_canonicalization(session_factory, seeded.run_id)
+
+    assert result.run_status == "COMPLETED"
+    assert result.eligible_records == 4
+    assert result.successful_records == 4
+    assert result.canonical_records == 4
+    _assert_finalized_run_invariants(
+        session_factory,
+        ingestion_run_id=seeded.run_id,
+        canonicalization_run_id=result.canonicalization_run_id,
+        expected_status="COMPLETED",
+    )
+    with session_factory() as session:
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == result.canonicalization_run_id
+            )
+        ).all()
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == result.canonicalization_run_id
+            )
+        ).all()
+        orders = session.scalars(select(CanonicalOrder)).all()
+        payments = session.scalars(select(CanonicalPaymentEvent)).all()
+    assert len(outcomes) == 4
+    assert len({outcome.outcome_id for outcome in outcomes}) == 4
+    assert {outcome.source_record_id for outcome in outcomes} == {
+        *order_raw_ids,
+        *payment_raw_ids,
+    }
+    assert len(roots) == 4
+    assert len({root.canonical_record_id for root in roots}) == 4
+    assert {root.source_record_id for root in roots} == {*order_raw_ids, *payment_raw_ids}
+    assert len({outcome.canonical_record_id for outcome in outcomes}) == 4
+    assert len(orders) == 2
+    assert len({order.canonical_record_id for order in orders}) == 2
+    assert {order.order_id for order in orders} == {"ORD-DUP"}
+    assert len(payments) == 2
+    assert len({payment.canonical_record_id for payment in payments}) == 2
+    assert {payment.payment_id for payment in payments} == {"PAY-DUP"}
+    assert len({root.ingestion_validation_result_id for root in roots}) == 4
+    assert {root.canonical_record_id for root in roots} == {
+        outcome.canonical_record_id for outcome in outcomes
+    }
 
 
 def _outcomes_for_run(
