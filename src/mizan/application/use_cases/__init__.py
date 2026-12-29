@@ -43,6 +43,15 @@ from mizan.application.use_cases.record_declared_boundary_outcomes import (
     RecordedBoundaryOutcomeComposition,
     record_declared_boundary_outcomes,
 )
+from mizan.application.use_cases.record_evidence_packet import (
+    EvidencePacketMarkerInput,
+    EvidencePacketRecordingError,
+    EvidencePacketRecordingResult,
+    EvidencePacketReferenceInput,
+    RecordEvidencePacketRequest,
+    RecordEvidencePacketUseCase,
+    record_evidence_packet,
+)
 
 __all__ = [
     "INGESTION_CONFIGURATION_VERSION_LABEL",
@@ -60,6 +69,10 @@ __all__ = [
     "DeclaredBoundaryOutcomeComposition",
     "DeclaredComparisonUnit",
     "DeclaredComparisonUnitMember",
+    "EvidencePacketMarkerInput",
+    "EvidencePacketRecordingError",
+    "EvidencePacketRecordingResult",
+    "EvidencePacketReferenceInput",
     "IngestDirectoryRequest",
     "IngestDirectoryUseCase",
     "IngestionExecutionError",
@@ -70,11 +83,14 @@ __all__ = [
     "RecordComparisonUnitsUseCase",
     "RecordDeclaredBoundaryOutcomesRequest",
     "RecordDeclaredBoundaryOutcomesUseCase",
+    "RecordEvidencePacketRequest",
+    "RecordEvidencePacketUseCase",
     "RecordedBoundaryOutcome",
     "RecordedBoundaryOutcomeComposition",
     "RecordedComparisonUnit",
     "create_matching_run",
     "record_declared_boundary_outcomes",
+    "record_evidence_packet",
     "record_declared_comparison_units",
     "run_canonicalization",
     "run_ingestion",
