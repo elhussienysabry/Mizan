@@ -531,6 +531,71 @@ def test_full_canonicalization_from_real_ingestion_workflow(
     assert bank.narrative_available is True
 
 
+def test_identical_business_content_creates_separate_canonical_records(
+    session_factory: sessionmaker[Session],
+    ingestion_repository: IngestionRepository,
+) -> None:
+    identical_cells = _order_cells(order_id="ORD-SAME", order_reference="NS-REF-SAME")
+    seeded = _seed_ingestion_run(
+        ingestion_repository,
+        (
+            _FileSpec(
+                ORDERS,
+                (
+                    _RecordSpec(cells=identical_cells),
+                    _RecordSpec(cells=identical_cells),
+                ),
+            ),
+        ),
+    )
+
+    result = _run_canonicalization(session_factory, seeded.run_id)
+
+    assert result.run_status == "COMPLETED"
+    assert result.eligible_records == 2
+    assert result.successful_records == 2
+    assert result.failed_records == 0
+    assert result.canonical_records == 2
+
+    raw_record_ids = seeded.raw_record_ids_by_name[ORDERS.file_name]
+    assert len(raw_record_ids) == 2
+    assert len(set(raw_record_ids)) == 2
+    valid_ids = _valid_validation_ids_by_raw(ingestion_repository, seeded.run_id)
+
+    with session_factory() as session:
+        roots = session.scalars(
+            select(CanonicalRecord).where(
+                CanonicalRecord.canonicalization_run_id == result.canonicalization_run_id
+            )
+        ).all()
+        outcomes = session.scalars(
+            select(TransformationOutcome).where(
+                TransformationOutcome.canonicalization_run_id == result.canonicalization_run_id
+            )
+        ).all()
+        orders = session.scalars(select(CanonicalOrder)).all()
+
+    assert len(roots) == 2
+    assert len({root.canonical_record_id for root in roots}) == 2
+    assert {root.source_record_id for root in roots} == set(raw_record_ids)
+    for root in roots:
+        assert root.canonicalization_run_id == result.canonicalization_run_id
+        assert root.ingestion_validation_result_id == valid_ids[root.source_record_id]
+
+    assert len(outcomes) == 2
+    assert {outcome.source_record_id for outcome in outcomes} == set(raw_record_ids)
+    assert {outcome.canonical_record_id for outcome in outcomes} == {
+        root.canonical_record_id for root in roots
+    }
+
+    assert len(orders) == 2
+    assert {order.order_id for order in orders} == {"ORD-SAME"}
+    assert len({order.canonical_record_id for order in orders}) == 2
+    assert {order.canonical_record_id for order in orders} == {
+        root.canonical_record_id for root in roots
+    }
+
+
 def test_partial_success_keeps_successful_records_and_explicit_failure_outcome(
     session_factory: sessionmaker[Session],
     ingestion_repository: IngestionRepository,
