@@ -59,6 +59,7 @@ EXPECTED_MATCHING_COLUMNS = {
         "run_status",
         "started_at",
         "finalized_at",
+        "limitation_context",
     },
     "comparison_unit": {
         "comparison_unit_id",
@@ -173,6 +174,7 @@ def test_repository_exposes_no_update_or_delete_operation() -> None:
     assert public == {
         "create_comparison_unit",
         "create_run",
+        "finalize_run",
         "get_run",
         "record_boundary_evaluation",
         "record_comparison_units",

@@ -20,7 +20,9 @@ enforced here, inside one transaction, before any row is written:
 * an evidence packet belongs to exactly one outcome, and each reference resolves
   to exactly one existing target inside the run context.
 
-No update or delete operation is exposed for any structure here.
+The only update path is matching run finalization. It changes `run_status`,
+`finalized_at`, and `limitation_context` on the parent run and nothing else. No
+other update or delete operation is exposed for any structure here.
 """
 
 from __future__ import annotations
@@ -117,6 +119,23 @@ class MatchingRunRecord:
     run_status: str
     started_at: datetime
     finalized_at: datetime | None
+    limitation_context: dict[str, object] | None = None
+
+
+@dataclass(frozen=True)
+class FinalizedMatchingRunRecord:
+    """Identity, terminal status, limitation context, and coverage after finalization."""
+
+    matching_run_id: uuid.UUID
+    run_status: str
+    finalized_at: datetime
+    limitation_context: dict[str, object] | None
+    outcome_ids: tuple[uuid.UUID, ...]
+    total_units: int
+    eligible_units: int
+    undetermined_units: int
+    engine_evaluated_eligible_units: int
+    caller_declared_outcomes: int
 
 
 @dataclass(frozen=True)
@@ -158,6 +177,7 @@ def _to_run_record(row: MatchingRun, rule_version: RuleConfigurationVersion) -> 
         run_status=row.run_status,
         started_at=row.started_at,
         finalized_at=row.finalized_at,
+        limitation_context=row.limitation_context,
     )
 
 
@@ -263,8 +283,11 @@ def _insert_unit(
     session.flush()
 
 
-def _get_run(session: Session, matching_run_id: uuid.UUID) -> MatchingRun:
-    run = session.get(MatchingRun, matching_run_id)
+def _get_run_for_update(session: Session, matching_run_id: uuid.UUID) -> MatchingRun:
+    """Lock the parent matching run row before any writability check or child write."""
+    run = session.scalars(
+        select(MatchingRun).where(MatchingRun.matching_run_id == matching_run_id).with_for_update()
+    ).one_or_none()
     if run is None:
         raise MatchingRunStateError(f"matching run not found: {matching_run_id}")
     return run
@@ -371,6 +394,94 @@ def _check_timezone(value: datetime, field_name: str) -> None:
     _require(value.tzinfo is not None, f"{field_name} must carry a time zone")
 
 
+def _finalization_coverage(
+    units: tuple[ComparisonUnitModel, ...],
+    outcomes: tuple[BoundaryOutcome, ...],
+) -> dict[str, object]:
+    """Summarize declared structure only; caller-declared never counts as evaluation."""
+    eligible = [unit for unit in units if unit.eligibility_state == UnitEligibility.ELIGIBLE.value]
+    undetermined = [
+        unit for unit in units if unit.eligibility_state == UnitEligibility.UNDETERMINED.value
+    ]
+    engine_evaluated_unit_ids = {
+        outcome.comparison_unit_id
+        for outcome in outcomes
+        if outcome.disposition_provenance == ProvenanceSource.ENGINE_EVALUATED.value
+    }
+    engine_evaluated_eligible = [
+        unit for unit in eligible if unit.comparison_unit_id in engine_evaluated_unit_ids
+    ]
+    caller_declared = sum(
+        1
+        for outcome in outcomes
+        if outcome.disposition_provenance == ProvenanceSource.CALLER_DECLARED.value
+    )
+    return {
+        "total_units": len(units),
+        "eligible_units": len(eligible),
+        "undetermined_units": len(undetermined),
+        "engine_evaluated_eligible_units": len(engine_evaluated_eligible),
+        "caller_declared_outcomes": caller_declared,
+    }
+
+
+def _derive_final_status(
+    *,
+    units: tuple[ComparisonUnitModel, ...],
+    outcomes: tuple[BoundaryOutcome, ...],
+    execution_failure: str | None,
+) -> tuple[str, dict[str, object] | None]:
+    """Derive the approved terminal status and its structural limitation context."""
+    coverage = _finalization_coverage(units, outcomes)
+
+    if execution_failure is not None:
+        return "FAILED", {
+            "status": "FAILED",
+            "structural_reasons": [{"code": "explicit_execution_failure"}],
+            "execution_failure": {"message": execution_failure},
+            "coverage": coverage,
+        }
+
+    undetermined_units = [
+        unit for unit in units if unit.eligibility_state == UnitEligibility.UNDETERMINED.value
+    ]
+    eligible_units = [
+        unit for unit in units if unit.eligibility_state == UnitEligibility.ELIGIBLE.value
+    ]
+    engine_evaluated_unit_ids = {
+        outcome.comparison_unit_id
+        for outcome in outcomes
+        if outcome.disposition_provenance == ProvenanceSource.ENGINE_EVALUATED.value
+    }
+    unevaluated_eligible_units = [
+        unit for unit in eligible_units if unit.comparison_unit_id not in engine_evaluated_unit_ids
+    ]
+
+    structural_reasons: list[dict[str, object]] = []
+    if undetermined_units:
+        structural_reasons.append(
+            {
+                "code": "undetermined_units_present",
+                "unit_ids": [str(unit.comparison_unit_id) for unit in undetermined_units],
+            }
+        )
+    if unevaluated_eligible_units:
+        structural_reasons.append(
+            {
+                "code": "eligible_units_without_engine_evaluated_outcome",
+                "unit_ids": [str(unit.comparison_unit_id) for unit in unevaluated_eligible_units],
+            }
+        )
+
+    if structural_reasons:
+        return "PARTIALLY_COMPLETED", {
+            "status": "PARTIALLY_COMPLETED",
+            "structural_reasons": structural_reasons,
+            "coverage": coverage,
+        }
+    return "COMPLETED", None
+
+
 def _owns_outcome(session: Session, model: type[object], boundary_outcome_id: uuid.UUID) -> bool:
     """Return True when the composition table already owns the given outcome."""
     rows = session.scalars(
@@ -382,7 +493,7 @@ def _owns_outcome(session: Session, model: type[object], boundary_outcome_id: uu
 
 
 class MatchingRepository:
-    """Persist declared matching structure atomically. Insert and read only."""
+    """Persist declared matching structure atomically. Insert, read, and finalize."""
 
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
@@ -508,7 +619,7 @@ class MatchingRepository:
             members_by_unit[unit.comparison_unit_id] = members
 
         with session_scope(self._session_factory) as session:
-            run = _get_run(session, next(iter(run_ids)))
+            run = _get_run_for_update(session, next(iter(run_ids)))
             _require_writable(run)
 
             records = _load_canonical_records(
@@ -575,7 +686,7 @@ class MatchingRepository:
         )
 
         with session_scope(self._session_factory) as session:
-            run = _get_run(session, next(iter(run_ids)))
+            run = _get_run_for_update(session, next(iter(run_ids)))
             _require_writable(run)
 
             stored_units = {
@@ -726,7 +837,7 @@ class MatchingRepository:
         )
 
         with session_scope(self._session_factory) as session:
-            run = _get_run(session, unit.run_id)
+            run = _get_run_for_update(session, unit.run_id)
             _require_writable(run)
 
             stored_unit = session.get(ComparisonUnitModel, unit.comparison_unit_id)
@@ -871,12 +982,121 @@ class MatchingRepository:
             )
         session.flush()
 
+    def finalize_run(
+        self,
+        matching_run_id: uuid.UUID,
+        *,
+        finalized_at: datetime,
+        execution_failure: str | None = None,
+    ) -> FinalizedMatchingRunRecord:
+        """Finalize one RUNNING matching run atomically under its parent-row lock.
+
+        The approved status matrix decides the terminal status. Every recorded
+        outcome, including a caller-declared outcome, needs an evidence packet
+        row before the transition. An empty packet counts as present. Missing
+        packets reject the attempt and leave the run RUNNING.
+        """
+        _check_timezone(finalized_at, "finalized_at")
+        if execution_failure is not None:
+            _require(
+                bool(execution_failure.strip()),
+                "execution_failure must not be blank",
+            )
+
+        with session_scope(self._session_factory) as session:
+            run = _get_run_for_update(session, matching_run_id)
+            _require_writable(run)
+
+            units = tuple(
+                session.scalars(
+                    select(ComparisonUnitModel).where(
+                        ComparisonUnitModel.matching_run_id == run.matching_run_id
+                    )
+                ).all()
+            )
+            outcomes = tuple(
+                session.scalars(
+                    select(BoundaryOutcome).where(
+                        BoundaryOutcome.matching_run_id == run.matching_run_id
+                    )
+                ).all()
+            )
+
+            packet_outcome_ids = set(
+                session.scalars(
+                    select(EvidencePacketModel.boundary_outcome_id).where(
+                        EvidencePacketModel.matching_run_id == run.matching_run_id
+                    )
+                ).all()
+            )
+            missing_packet_outcome_ids = [
+                outcome.boundary_outcome_id
+                for outcome in outcomes
+                if outcome.boundary_outcome_id not in packet_outcome_ids
+            ]
+            _require(
+                not missing_packet_outcome_ids,
+                "every recorded boundary outcome requires an evidence packet before "
+                "finalization; outcome ids without a packet: "
+                f"{[str(value) for value in missing_packet_outcome_ids]}",
+            )
+
+            if not units and execution_failure is None:
+                raise MatchingRunStateError(
+                    f"matching run {run.matching_run_id} has zero comparison units and "
+                    "no explicit execution failure; finalization is rejected"
+                )
+
+            status, limitation_context = _derive_final_status(
+                units=units,
+                outcomes=outcomes,
+                execution_failure=execution_failure,
+            )
+
+            run.run_status = status
+            run.finalized_at = finalized_at
+            run.limitation_context = limitation_context
+            session.flush()
+
+            return FinalizedMatchingRunRecord(
+                matching_run_id=run.matching_run_id,
+                run_status=status,
+                finalized_at=finalized_at,
+                limitation_context=limitation_context,
+                outcome_ids=tuple(outcome.boundary_outcome_id for outcome in outcomes),
+                total_units=len(units),
+                eligible_units=sum(
+                    1 for unit in units if unit.eligibility_state == UnitEligibility.ELIGIBLE.value
+                ),
+                undetermined_units=sum(
+                    1
+                    for unit in units
+                    if unit.eligibility_state == UnitEligibility.UNDETERMINED.value
+                ),
+                engine_evaluated_eligible_units=sum(
+                    1
+                    for unit in units
+                    if unit.eligibility_state == UnitEligibility.ELIGIBLE.value
+                    and unit.comparison_unit_id
+                    in {
+                        outcome.comparison_unit_id
+                        for outcome in outcomes
+                        if outcome.disposition_provenance == ProvenanceSource.ENGINE_EVALUATED.value
+                    }
+                ),
+                caller_declared_outcomes=sum(
+                    1
+                    for outcome in outcomes
+                    if outcome.disposition_provenance == ProvenanceSource.CALLER_DECLARED.value
+                ),
+            )
+
     def record_evidence_packet(self, packet: EvidencePacket) -> None:
         """Insert one evidence packet with its references, targets, and markers."""
         _check_timezone(packet.assembled_at, "assembled_at")
 
         with session_scope(self._session_factory) as session:
-            run = _get_run(session, packet.run_id)
+            run = _get_run_for_update(session, packet.run_id)
             _require_writable(run)
 
             outcome = session.get(BoundaryOutcome, packet.boundary_outcome_id)
@@ -1017,6 +1237,7 @@ class MatchingRepository:
 
 
 __all__ = [
+    "FinalizedMatchingRunRecord",
     "MatchingIntegrityError",
     "MatchingPersistenceError",
     "MatchingRepository",

@@ -99,7 +99,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 CANONICAL_REVISION = "20261227_0003"
 MATCHING_REVISION = "20261228_0004"
-HEAD_REVISION = "20261229_0005"
+PROVENANCE_REVISION = "20261229_0005"
+HEAD_REVISION = "20261229_0006"
 
 EXISTING_TABLES = {
     "input_snapshot",
@@ -1737,3 +1738,98 @@ def test_matching_migration_downgrade_and_reupgrade_are_additive(
 
     assert applied == HEAD_REVISION
     assert tables_after_upgrade == ALL_TABLES
+
+
+def test_finalization_migration_adds_nullable_limitation_context(migrated_engine) -> None:
+    inspector = inspect(migrated_engine)
+    columns = {column["name"]: column for column in inspector.get_columns("matching_run")}
+
+    column = columns["limitation_context"]
+    assert column["nullable"] is True
+    assert column["default"] is None
+    assert "JSONB" in str(column["type"]).upper()
+    assert "run_stage_outcome" not in set(inspector.get_table_names())
+    assert "technical_processing_condition" not in set(inspector.get_table_names())
+
+
+def test_finalization_migration_downgrade_removes_column_and_reupgrade_restores(
+    migrated_engine,
+    prepared_database: DatabaseSettings,
+) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.attributes["database_url"] = prepared_database.sqlalchemy_url()
+
+    try:
+        command.downgrade(config, PROVENANCE_REVISION)
+        with migrated_engine.connect() as connection:
+            applied = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+        columns = {
+            column["name"] for column in inspect(migrated_engine).get_columns("matching_run")
+        }
+        assert applied == PROVENANCE_REVISION
+        assert "limitation_context" not in columns
+    finally:
+        command.upgrade(config, "head")
+
+    with migrated_engine.connect() as connection:
+        applied = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    columns = {column["name"] for column in inspect(migrated_engine).get_columns("matching_run")}
+    assert applied == HEAD_REVISION
+    assert "limitation_context" in columns
+
+
+def test_finalization_migration_stops_on_historical_limited_run(
+    migrated_engine,
+    prepared_database: DatabaseSettings,
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.attributes["database_url"] = prepared_database.sqlalchemy_url()
+    repository = MatchingRepository(session_factory)
+    run = _new_run(parents)
+    repository.register_run(run)
+
+    try:
+        command.downgrade(config, PROVENANCE_REVISION)
+        with migrated_engine.begin() as connection:
+            connection.execute(
+                text(
+                    "UPDATE matching_run SET run_status = 'PARTIALLY_COMPLETED', "
+                    "finalized_at = :finalized_at WHERE matching_run_id = :run_id"
+                ),
+                {"finalized_at": NOW, "run_id": run.matching_run_id},
+            )
+
+        with pytest.raises(RuntimeError) as excinfo:
+            command.upgrade(config, "head")
+
+        message = str(excinfo.value)
+        assert "found_set" in message
+        assert "found_set_ids" in message
+        assert str(run.matching_run_id) in message
+        with migrated_engine.connect() as connection:
+            applied = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+        columns = {
+            column["name"] for column in inspect(migrated_engine).get_columns("matching_run")
+        }
+        assert applied == PROVENANCE_REVISION
+        assert "limitation_context" not in columns
+    finally:
+        with migrated_engine.begin() as connection:
+            connection.execute(
+                text(
+                    "UPDATE matching_run SET run_status = 'RUNNING', finalized_at = NULL "
+                    "WHERE matching_run_id = :run_id"
+                ),
+                {"run_id": run.matching_run_id},
+            )
+        command.upgrade(config, "head")
+
+    with migrated_engine.connect() as connection:
+        applied = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    assert applied == HEAD_REVISION

@@ -183,6 +183,7 @@ class MatchingRun(Base):
     run_status: Mapped[str] = mapped_column(Text, nullable=False)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    limitation_context: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
 
 
 class ComparisonUnit(Base):

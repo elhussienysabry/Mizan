@@ -442,6 +442,7 @@ def test_repository_exposes_no_way_to_change_a_stored_run() -> None:
     assert public_names == {
         "create_run",
         "create_comparison_unit",
+        "finalize_run",
         "get_run",
         "record_boundary_evaluation",
         "record_comparison_units",
