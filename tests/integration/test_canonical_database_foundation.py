@@ -55,7 +55,7 @@ pytestmark = pytest.mark.integration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 INGESTION_REVISION = "20261226_0002"
-HEAD_REVISION = "20261228_0004"
+HEAD_REVISION = "20261229_0005"
 
 INGESTION_TABLES = {
     "input_snapshot",

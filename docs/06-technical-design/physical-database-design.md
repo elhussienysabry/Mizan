@@ -481,16 +481,12 @@ Proposed migration discipline:
 
 `[Verified Fact]` The inspected local databases hold no `boundary_outcome` rows. `mizan` and `mizan_test` each contain only `alembic_version`, both at `20261222_0001`, which is behind the current migration head. The matching relations are created and dropped by the integration tests. No backfill is required in these inspected environments.
 
-`[Project Decision]` The following policy applies to any environment that holds outcome rows when provenance is introduced:
+`[Project Decision]` When `disposition_provenance` is added as `NOT NULL` with no server default, every existing row must already have a permitted value before the constraint is enforced. The migration therefore does one of the following for any pre-existing outcome row whose origin cannot be established from an establishing record:
 
-| Situation | Safe Handling |
-| :--- | :--- |
-| Any evaluated outcome with an establishing evaluation record | Label `engine_evaluated` from that record, not from the disposition. |
-| Any outcome with an establishing declaration record | Label `caller_declared` from that record. |
-| Any outcome whose origin cannot be established | Do not label it and do not guess. Retain the row unlabeled with an explicit marker, or stop the migration and report. The Project Owner reviews before any backfill. |
-| An environment with no outcome rows | Add the column as `NOT NULL` with no default; no backfill is needed. |
+- stop before enforcing the `NOT NULL` constraint, report the affected rows, and defer labeling to the Project Owner; or
+- establish provenance for each affected row from an establishing record where one exists, and stop-and-report for the remainder.
 
-`[Open Question]` No historical provenance is invented, and the choice between "retain unlabeled with a marker" and "stop and report" for unestablished rows is a Project Owner decision at the time such rows exist. This document records both as safe and selects neither in advance.
+`[Project Decision]` Do not infer provenance, do not add a third value, and do not silently backfill. If an environment holds no outcome rows, no backfill is needed; the column is added `NOT NULL` with no default. An existing row cannot remain unlabeled after the migration completes; retaining an unlabeled row is only a controlled pre-migration state.
 
 ### 9.2 Upstream Traceability
 

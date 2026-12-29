@@ -445,6 +445,7 @@ def test_repository_exposes_no_way_to_change_a_stored_run() -> None:
         "get_run",
         "record_boundary_evaluation",
         "record_comparison_units",
+        "record_declared_boundary_outcomes",
         "record_evidence_packet",
         "register_run",
     }

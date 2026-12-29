@@ -57,6 +57,14 @@ def _require_text(value: str | None, field_name: str) -> None:
     _require(value is None or bool(value.strip()), f"{field_name} must not be blank")
 
 
+def _require_provenance(value: ProvenanceSource) -> None:
+    _require(
+        isinstance(value, ProvenanceSource),
+        "disposition_provenance must be one of "
+        f"{', '.join(source.value for source in ProvenanceSource)}; got {value!r}",
+    )
+
+
 class ReconciliationBoundary(StrEnum):
     """One of the three adjacent reconciliation boundaries."""
 
@@ -114,6 +122,18 @@ class BoundaryDisposition(StrEnum):
     CONFIRMED_MATCH = "Confirmed Match"
     AMBIGUOUS_CANDIDATE = "Ambiguous Candidate"
     UNMATCHED_EXCEPTION = "Unmatched / Exception"
+
+
+class ProvenanceSource(StrEnum):
+    """The producing code path recorded with every boundary outcome.
+
+    The values are fixed by `ADR-011`: `caller_declared` states an explicit
+    caller-supplied disposition that implies no evaluation, while
+    `engine_evaluated` states a disposition produced by matching evaluation.
+    """
+
+    CALLER_DECLARED = "caller_declared"
+    ENGINE_EVALUATED = "engine_evaluated"
 
 
 class RelationshipComposition(StrEnum):
@@ -234,21 +254,24 @@ class ComparisonUnit:
 
 @dataclass(frozen=True)
 class BoundaryOutcome:
-    """One boundary-level disposition for one evaluated comparison unit.
+    """One boundary-level disposition for one comparison unit.
 
-    The outcome needs a reason category or an explicit unresolved marker. The
-    contract has no rank, score, confidence, priority, or selected-candidate
-    field, so arbitrary candidate selection cannot be recorded.
+    The outcome needs a mandatory provenance source and a reason category or an
+    explicit unresolved marker. The contract has no rank, score, confidence,
+    priority, or selected-candidate field, so arbitrary candidate selection
+    cannot be recorded.
     """
 
     boundary_outcome_id: uuid.UUID
     run_id: uuid.UUID
     boundary: ReconciliationBoundary
     disposition: BoundaryDisposition
+    disposition_provenance: ProvenanceSource
     reason_code: str | None = None
     unresolved_marker: str | None = None
 
     def __post_init__(self) -> None:
+        _require_provenance(self.disposition_provenance)
         _require_text(self.reason_code, "reason_code")
         _require_text(self.unresolved_marker, "unresolved_marker")
         _require(
@@ -316,6 +339,30 @@ class CandidateSet:
         )
 
 
+def _validate_disposition_composition(
+    *,
+    disposition: BoundaryDisposition,
+    match_group: MatchGroup | None,
+    candidate_set: CandidateSet | None,
+) -> None:
+    """Validate that composition matches the declared disposition."""
+    _require(
+        isinstance(disposition, BoundaryDisposition),
+        f"unsupported boundary disposition: {disposition!r}",
+    )
+    if disposition is BoundaryDisposition.CONFIRMED_MATCH:
+        _require(match_group is not None, "a Confirmed Match requires a match group")
+        _require(candidate_set is None, "a Confirmed Match must not carry a candidate set")
+    elif disposition is BoundaryDisposition.AMBIGUOUS_CANDIDATE:
+        _require(candidate_set is not None, "an Ambiguous Candidate requires a candidate set")
+        _require(match_group is None, "an Ambiguous Candidate must not carry a match group")
+    else:
+        _require(
+            match_group is None and candidate_set is None,
+            "an Unmatched / Exception outcome carries neither a match group nor a candidate set",
+        )
+
+
 @dataclass(frozen=True)
 class BoundaryEvaluation:
     """One unit, its outcome, and the composition that the disposition allows.
@@ -341,28 +388,11 @@ class BoundaryEvaluation:
             "the outcome boundary must match the comparison unit boundary",
         )
 
-        disposition = self.outcome.disposition
-        if disposition is BoundaryDisposition.CONFIRMED_MATCH:
-            _require(self.match_group is not None, "a Confirmed Match requires a match group")
-            _require(
-                self.candidate_set is None,
-                "a Confirmed Match must not carry a candidate set",
-            )
-        elif disposition is BoundaryDisposition.AMBIGUOUS_CANDIDATE:
-            _require(
-                self.candidate_set is not None,
-                "an Ambiguous Candidate requires a candidate set",
-            )
-            _require(
-                self.match_group is None,
-                "an Ambiguous Candidate must not carry a match group",
-            )
-        else:
-            _require(
-                self.match_group is None and self.candidate_set is None,
-                "an Unmatched / Exception outcome carries neither a match group "
-                "nor a candidate set",
-            )
+        _validate_disposition_composition(
+            disposition=self.outcome.disposition,
+            match_group=self.match_group,
+            candidate_set=self.candidate_set,
+        )
 
         for owner_label, owner in (
             ("match group", self.match_group),
@@ -381,6 +411,55 @@ class BoundaryEvaluation:
             _require(
                 set(owner.member_record_ids) <= self.unit.member_record_ids,
                 f"every {owner_label} member must belong to the evaluated comparison unit",
+            )
+
+
+@dataclass(frozen=True)
+class BoundaryOutcomeDraft:
+    """One provenance-bearing outcome declaration awaiting persistence.
+
+    The draft carries the explicit provenance source and optional
+    disposition-aligned composition. It does not know the stored comparison
+    unit boundary or its member set; the repository validates those against the
+    stored unit before inserting the outcome.
+    """
+
+    boundary_outcome_id: uuid.UUID
+    run_id: uuid.UUID
+    comparison_unit_id: uuid.UUID
+    disposition: BoundaryDisposition
+    disposition_provenance: ProvenanceSource
+    reason_code: str | None = None
+    unresolved_marker: str | None = None
+    match_group: MatchGroup | None = None
+    candidate_set: CandidateSet | None = None
+
+    def __post_init__(self) -> None:
+        _require_provenance(self.disposition_provenance)
+        _require_text(self.reason_code, "reason_code")
+        _require_text(self.unresolved_marker, "unresolved_marker")
+        _require(
+            self.reason_code is not None or self.unresolved_marker is not None,
+            "a boundary outcome requires a reason_code or an unresolved_marker",
+        )
+        _validate_disposition_composition(
+            disposition=self.disposition,
+            match_group=self.match_group,
+            candidate_set=self.candidate_set,
+        )
+        for owner_label, owner in (
+            ("match group", self.match_group),
+            ("candidate set", self.candidate_set),
+        ):
+            if owner is None:
+                continue
+            _require(
+                owner.run_id == self.run_id,
+                f"the {owner_label} must belong to the outcome run",
+            )
+            _require(
+                owner.boundary_outcome_id == self.boundary_outcome_id,
+                f"the {owner_label} must belong to the recorded boundary outcome",
             )
 
 
@@ -551,6 +630,7 @@ __all__ = [
     "BoundaryDisposition",
     "BoundaryEvaluation",
     "BoundaryOutcome",
+    "BoundaryOutcomeDraft",
     "CandidateSet",
     "ComparisonUnit",
     "ComparisonUnitMember",
@@ -564,6 +644,7 @@ __all__ = [
     "MatchingError",
     "MatchingRunContext",
     "MemberSide",
+    "ProvenanceSource",
     "ReconciliationBoundary",
     "RelationshipComposition",
     "UnitEligibility",

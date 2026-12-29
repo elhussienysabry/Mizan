@@ -26,6 +26,7 @@ from mizan.domain.matching.contracts import (
     BoundaryDisposition,
     BoundaryEvaluation,
     BoundaryOutcome,
+    BoundaryOutcomeDraft,
     CandidateSet,
     ComparisonUnit,
     ComparisonUnitMember,
@@ -37,6 +38,7 @@ from mizan.domain.matching.contracts import (
     MatchGroup,
     MatchingContractError,
     MemberSide,
+    ProvenanceSource,
     ReconciliationBoundary,
     RelationshipComposition,
     UnitEligibility,
@@ -96,7 +98,8 @@ pytestmark = pytest.mark.integration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 CANONICAL_REVISION = "20261227_0003"
-HEAD_REVISION = "20261228_0004"
+MATCHING_REVISION = "20261228_0004"
+HEAD_REVISION = "20261229_0005"
 
 EXISTING_TABLES = {
     "input_snapshot",
@@ -463,12 +466,14 @@ def _evaluation(
     disposition: BoundaryDisposition,
     *,
     members: tuple[uuid.UUID, ...] = (),
+    provenance: ProvenanceSource = ProvenanceSource.ENGINE_EVALUATED,
 ) -> BoundaryEvaluation:
     outcome = BoundaryOutcome(
         boundary_outcome_id=uuid.uuid4(),
         run_id=unit.run_id,
         boundary=unit.boundary,
         disposition=disposition,
+        disposition_provenance=provenance,
         reason_code=None,
         unresolved_marker="OQ-004 rules remain unresolved",
     )
@@ -495,6 +500,47 @@ def _evaluation(
             ),
         )
     return BoundaryEvaluation(unit=unit, outcome=outcome)
+
+
+def _declared_draft(
+    run_id: uuid.UUID,
+    unit: ComparisonUnit,
+    disposition: BoundaryDisposition,
+    *,
+    provenance: ProvenanceSource = ProvenanceSource.CALLER_DECLARED,
+    members: tuple[uuid.UUID, ...] = (),
+    reason_code: str | None = "declared by the caller",
+    unresolved_marker: str | None = None,
+) -> BoundaryOutcomeDraft:
+    outcome_id = uuid.uuid4()
+    composition_members = members or unit.member_record_ids
+    match_group: MatchGroup | None = None
+    candidate_set: CandidateSet | None = None
+    if disposition is BoundaryDisposition.CONFIRMED_MATCH:
+        match_group = MatchGroup(
+            match_group_id=uuid.uuid4(),
+            run_id=run_id,
+            boundary_outcome_id=outcome_id,
+            member_record_ids=composition_members,
+        )
+    elif disposition is BoundaryDisposition.AMBIGUOUS_CANDIDATE:
+        candidate_set = CandidateSet(
+            candidate_set_id=uuid.uuid4(),
+            run_id=run_id,
+            boundary_outcome_id=outcome_id,
+            member_record_ids=composition_members,
+        )
+    return BoundaryOutcomeDraft(
+        boundary_outcome_id=outcome_id,
+        run_id=run_id,
+        comparison_unit_id=unit.comparison_unit_id,
+        disposition=disposition,
+        disposition_provenance=provenance,
+        reason_code=reason_code,
+        unresolved_marker=unresolved_marker,
+        match_group=match_group,
+        candidate_set=candidate_set,
+    )
 
 
 def _expect_integrity_error(
@@ -786,6 +832,7 @@ def test_at_most_one_boundary_outcome_per_unit(
             comparison_unit_id=unit.comparison_unit_id,
             boundary="orders_to_payments",
             disposition="Unmatched / Exception",
+            disposition_provenance="engine_evaluated",
             reason_code=None,
             unresolved_marker="second outcome",
             recorded_at=NOW,
@@ -835,6 +882,7 @@ def test_outcomes_require_an_eligible_unit_and_a_reason_or_marker(
             comparison_unit_id=ineligible.comparison_unit_id,
             boundary="orders_to_payments",
             disposition="Unmatched / Exception",
+            disposition_provenance="engine_evaluated",
             reason_code=None,
             unresolved_marker=None,
             recorded_at=NOW,
@@ -848,6 +896,7 @@ def test_outcomes_require_an_eligible_unit_and_a_reason_or_marker(
             comparison_unit_id=ineligible.comparison_unit_id,
             boundary="orders_to_payments",
             disposition="Matched",
+            disposition_provenance="engine_evaluated",
             reason_code="code",
             unresolved_marker=None,
             recorded_at=NOW,
@@ -1206,6 +1255,459 @@ def test_append_only_history_is_protected_by_restrict_foreign_keys(
         assert len(session.scalars(select(MatchGroupMember)).all()) == 2
         assert len(session.scalars(select(CandidateSetMember)).all()) == 0
         assert len(session.scalars(select(CanonicalRecord)).all()) == 10
+
+
+def test_record_boundary_evaluation_persists_the_explicit_outcome_provenance(
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    repository = MatchingRepository(session_factory)
+    run = _new_run(parents)
+    repository.register_run(run)
+    evaluated_unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[:1], payment_ids=parents.payment_ids[:1]
+    )
+    declared_provenance_unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[1:2], payment_ids=parents.payment_ids[1:2]
+    )
+    repository.create_comparison_unit(evaluated_unit, recorded_at=NOW)
+    repository.create_comparison_unit(declared_provenance_unit, recorded_at=NOW)
+
+    evaluated = _evaluation(evaluated_unit, BoundaryDisposition.UNMATCHED_EXCEPTION)
+    explicitly_declared = _evaluation(
+        declared_provenance_unit,
+        BoundaryDisposition.UNMATCHED_EXCEPTION,
+        provenance=ProvenanceSource.CALLER_DECLARED,
+    )
+    repository.record_boundary_evaluation(evaluated, recorded_at=NOW)
+    repository.record_boundary_evaluation(explicitly_declared, recorded_at=NOW)
+
+    with session_factory() as session:
+        stored = {
+            row.boundary_outcome_id: row
+            for row in session.scalars(select(BoundaryOutcomeModel)).all()
+        }
+    assert (
+        stored[evaluated.outcome.boundary_outcome_id].disposition_provenance == "engine_evaluated"
+    )
+    assert (
+        stored[explicitly_declared.outcome.boundary_outcome_id].disposition_provenance
+        == "caller_declared"
+    )
+
+
+def test_record_declared_boundary_outcomes_persists_provenance_and_composition(
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    repository = MatchingRepository(session_factory)
+    run = _new_run(parents)
+    repository.register_run(run)
+    confirmed = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[:1], payment_ids=parents.payment_ids[:1]
+    )
+    ambiguous = _unit(
+        run.matching_run_id,
+        order_ids=parents.order_ids[1:2],
+        payment_ids=parents.payment_ids[1:3],
+        composition=RelationshipComposition.ONE_TO_MANY,
+    )
+    unmatched = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[2:3], payment_ids=parents.payment_ids[3:4]
+    )
+    for unit in (confirmed, ambiguous, unmatched):
+        repository.create_comparison_unit(unit, recorded_at=NOW)
+
+    drafts = (
+        _declared_draft(run.matching_run_id, confirmed, BoundaryDisposition.CONFIRMED_MATCH),
+        _declared_draft(run.matching_run_id, ambiguous, BoundaryDisposition.AMBIGUOUS_CANDIDATE),
+        _declared_draft(
+            run.matching_run_id,
+            unmatched,
+            BoundaryDisposition.UNMATCHED_EXCEPTION,
+            reason_code=None,
+            unresolved_marker="caller supplied no reason category",
+        ),
+    )
+
+    recorded = repository.record_declared_boundary_outcomes(drafts, recorded_at=NOW)
+
+    assert len(recorded) == 3
+    assert [record.boundary_outcome_id for record in recorded] == [
+        draft.boundary_outcome_id for draft in drafts
+    ]
+    assert [record.comparison_unit_id for record in recorded] == [
+        draft.comparison_unit_id for draft in drafts
+    ]
+    assert {record.disposition_provenance for record in recorded} == {"caller_declared"}
+    assert {record.recorded_at for record in recorded} == {NOW}
+    assert recorded[0].match_group_id == drafts[0].match_group.match_group_id  # type: ignore[union-attr]
+    assert recorded[1].candidate_set_id == drafts[1].candidate_set.candidate_set_id  # type: ignore[union-attr]
+    assert recorded[2].match_group_id is None
+    assert recorded[2].candidate_set_id is None
+
+    with session_factory() as session:
+        outcomes = {
+            row.boundary_outcome_id: row
+            for row in session.scalars(select(BoundaryOutcomeModel)).all()
+        }
+        groups = session.scalars(select(MatchGroupModel)).all()
+        candidate_sets = session.scalars(select(CandidateSetModel)).all()
+        group_members = session.scalars(select(MatchGroupMember)).all()
+        candidate_members = session.scalars(select(CandidateSetMember)).all()
+
+    assert set(outcomes) == {draft.boundary_outcome_id for draft in drafts}
+    for draft in drafts:
+        row = outcomes[draft.boundary_outcome_id]
+        assert row.matching_run_id == run.matching_run_id
+        assert row.comparison_unit_id == draft.comparison_unit_id
+        assert row.boundary == "orders_to_payments"
+        assert row.disposition == draft.disposition.value
+        assert row.disposition_provenance == "caller_declared"
+        assert row.reason_code == draft.reason_code
+        assert row.unresolved_marker == draft.unresolved_marker
+        assert row.recorded_at == NOW
+    assert [group.boundary_outcome_id for group in groups] == [drafts[0].boundary_outcome_id]
+    assert [candidate_set.boundary_outcome_id for candidate_set in candidate_sets] == [
+        drafts[1].boundary_outcome_id
+    ]
+    assert {member.canonical_record_id for member in group_members} == confirmed.member_record_ids
+    assert {member.canonical_record_id for member in candidate_members} == (
+        ambiguous.member_record_ids
+    )
+
+
+def test_declared_and_evaluated_outcomes_coexist_in_one_run(
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    repository = MatchingRepository(session_factory)
+    run = _new_run(parents)
+    repository.register_run(run)
+    declared_unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[:1], payment_ids=parents.payment_ids[:1]
+    )
+    evaluated_unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[1:2], payment_ids=parents.payment_ids[1:2]
+    )
+    repository.create_comparison_unit(declared_unit, recorded_at=NOW)
+    repository.create_comparison_unit(evaluated_unit, recorded_at=NOW)
+
+    repository.record_declared_boundary_outcomes(
+        (
+            _declared_draft(
+                run.matching_run_id, declared_unit, BoundaryDisposition.UNMATCHED_EXCEPTION
+            ),
+        ),
+        recorded_at=NOW,
+    )
+    repository.record_boundary_evaluation(
+        _evaluation(evaluated_unit, BoundaryDisposition.UNMATCHED_EXCEPTION),
+        recorded_at=NOW,
+    )
+
+    with session_factory() as session:
+        outcomes = session.scalars(
+            select(BoundaryOutcomeModel).where(
+                BoundaryOutcomeModel.matching_run_id == run.matching_run_id
+            )
+        ).all()
+    assert {
+        (outcome.comparison_unit_id, outcome.disposition_provenance) for outcome in outcomes
+    } == {
+        (declared_unit.comparison_unit_id, "caller_declared"),
+        (evaluated_unit.comparison_unit_id, "engine_evaluated"),
+    }
+
+
+def test_declared_path_rejects_non_caller_provenance_and_foreign_unit_members(
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    repository = MatchingRepository(session_factory)
+    run = _new_run(parents)
+    repository.register_run(run)
+    unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[:1], payment_ids=parents.payment_ids[:1]
+    )
+    repository.create_comparison_unit(unit, recorded_at=NOW)
+
+    with pytest.raises(MatchingIntegrityError, match="caller_declared"):
+        repository.record_declared_boundary_outcomes(
+            (
+                _declared_draft(
+                    run.matching_run_id,
+                    unit,
+                    BoundaryDisposition.UNMATCHED_EXCEPTION,
+                    provenance=ProvenanceSource.ENGINE_EVALUATED,
+                ),
+            ),
+            recorded_at=NOW,
+        )
+
+    with pytest.raises(MatchingIntegrityError, match="belong to the evaluated unit"):
+        repository.record_declared_boundary_outcomes(
+            (
+                _declared_draft(
+                    run.matching_run_id,
+                    unit,
+                    BoundaryDisposition.CONFIRMED_MATCH,
+                    members=(parents.order_ids[1],),
+                ),
+            ),
+            recorded_at=NOW,
+        )
+
+    with session_factory() as session:
+        assert len(session.scalars(select(BoundaryOutcomeModel)).all()) == 0
+        assert len(session.scalars(select(MatchGroupModel)).all()) == 0
+
+
+def test_declared_outcome_rejects_duplicate_unit_and_other_run_membership(
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    repository = MatchingRepository(session_factory)
+    first_run = _new_run(parents)
+    second_run = _new_run(parents)
+    repository.register_run(first_run)
+    repository.register_run(second_run)
+    first_unit = _unit(
+        first_run.matching_run_id,
+        order_ids=parents.order_ids[:1],
+        payment_ids=parents.payment_ids[:1],
+    )
+    second_unit = _unit(
+        second_run.matching_run_id,
+        order_ids=parents.order_ids[1:2],
+        payment_ids=parents.payment_ids[1:2],
+    )
+    repository.create_comparison_unit(first_unit, recorded_at=NOW)
+    repository.create_comparison_unit(second_unit, recorded_at=NOW)
+
+    repository.record_declared_boundary_outcomes(
+        (
+            _declared_draft(
+                first_run.matching_run_id, first_unit, BoundaryDisposition.UNMATCHED_EXCEPTION
+            ),
+        ),
+        recorded_at=NOW,
+    )
+
+    with pytest.raises(MatchingIntegrityError, match="already holds a boundary outcome"):
+        repository.record_declared_boundary_outcomes(
+            (
+                _declared_draft(
+                    first_run.matching_run_id,
+                    first_unit,
+                    BoundaryDisposition.UNMATCHED_EXCEPTION,
+                ),
+            ),
+            recorded_at=NOW,
+        )
+    with pytest.raises(MatchingIntegrityError, match="another matching run"):
+        repository.record_declared_boundary_outcomes(
+            (
+                _declared_draft(
+                    first_run.matching_run_id,
+                    second_unit,
+                    BoundaryDisposition.UNMATCHED_EXCEPTION,
+                ),
+            ),
+            recorded_at=NOW,
+        )
+
+    with session_factory() as session:
+        outcomes = session.scalars(select(BoundaryOutcomeModel)).all()
+    assert len(outcomes) == 1
+    assert outcomes[0].matching_run_id == first_run.matching_run_id
+    assert outcomes[0].comparison_unit_id == first_unit.comparison_unit_id
+    assert outcomes[0].disposition_provenance == "caller_declared"
+
+
+def test_declared_outcome_batch_rolls_back_on_later_write_failure(
+    monkeypatch: pytest.MonkeyPatch,
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    import mizan.infrastructure.database.repositories.matching as matching_repository_module
+
+    repository = MatchingRepository(session_factory)
+    run = _new_run(parents)
+    repository.register_run(run)
+    first_unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[:1], payment_ids=parents.payment_ids[:1]
+    )
+    second_unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[1:2], payment_ids=parents.payment_ids[1:2]
+    )
+    repository.create_comparison_unit(first_unit, recorded_at=NOW)
+    repository.create_comparison_unit(second_unit, recorded_at=NOW)
+    original = matching_repository_module.MatchingRepository._insert_owner
+    calls: list[int] = []
+
+    def _fail_on_second(session: Session, **kwargs: object) -> None:
+        calls.append(1)
+        if len(calls) == 2:
+            raise RuntimeError("simulated failure while writing the second outcome")
+        original(session, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(
+        matching_repository_module.MatchingRepository,
+        "_insert_owner",
+        staticmethod(_fail_on_second),
+    )
+
+    with pytest.raises(RuntimeError, match="simulated failure"):
+        repository.record_declared_boundary_outcomes(
+            (
+                _declared_draft(
+                    run.matching_run_id, first_unit, BoundaryDisposition.CONFIRMED_MATCH
+                ),
+                _declared_draft(
+                    run.matching_run_id, second_unit, BoundaryDisposition.AMBIGUOUS_CANDIDATE
+                ),
+            ),
+            recorded_at=NOW,
+        )
+
+    assert len(calls) == 2
+    with session_factory() as session:
+        assert len(session.scalars(select(BoundaryOutcomeModel)).all()) == 0
+        assert len(session.scalars(select(MatchGroupModel)).all()) == 0
+        assert len(session.scalars(select(CandidateSetModel)).all()) == 0
+
+
+def test_boundary_outcome_database_rejects_unknown_provenance(
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    repository = MatchingRepository(session_factory)
+    run = _new_run(parents)
+    repository.register_run(run)
+    unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[:1], payment_ids=parents.payment_ids[:1]
+    )
+    repository.create_comparison_unit(unit, recorded_at=NOW)
+
+    _expect_integrity_error(
+        session_factory,
+        BoundaryOutcomeModel(
+            boundary_outcome_id=uuid.uuid4(),
+            matching_run_id=run.matching_run_id,
+            comparison_unit_id=unit.comparison_unit_id,
+            boundary="orders_to_payments",
+            disposition="Unmatched / Exception",
+            disposition_provenance="assumed",
+            reason_code=None,
+            unresolved_marker="invalid provenance",
+            recorded_at=NOW,
+        ),
+    )
+
+
+def test_provenance_migration_adds_not_null_defaultless_checked_column(
+    migrated_engine,
+) -> None:
+    inspector = inspect(migrated_engine)
+    columns = {column["name"]: column for column in inspector.get_columns("boundary_outcome")}
+    column = columns["disposition_provenance"]
+    assert column["nullable"] is False
+    assert column["default"] is None
+
+    checks = {check["name"]: check for check in inspector.get_check_constraints("boundary_outcome")}
+    check_sql = checks["ck_boundary_outcome_disposition_provenance_allowed"]["sqltext"]
+    assert "caller_declared" in check_sql
+    assert "engine_evaluated" in check_sql
+
+
+def test_provenance_migration_downgrade_removes_column_and_check(
+    migrated_engine,
+    prepared_database: DatabaseSettings,
+) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.attributes["database_url"] = prepared_database.sqlalchemy_url()
+
+    try:
+        command.downgrade(config, MATCHING_REVISION)
+        with migrated_engine.connect() as connection:
+            applied = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+        inspector = inspect(migrated_engine)
+        columns = {column["name"] for column in inspector.get_columns("boundary_outcome")}
+        checks = {check["name"] for check in inspector.get_check_constraints("boundary_outcome")}
+        assert applied == MATCHING_REVISION
+        assert "disposition_provenance" not in columns
+        assert "ck_boundary_outcome_disposition_provenance_allowed" not in checks
+        assert "boundary_outcome" in set(inspector.get_table_names())
+    finally:
+        command.upgrade(config, "head")
+
+
+def test_provenance_migration_stops_on_historical_outcome_rows(
+    migrated_engine,
+    prepared_database: DatabaseSettings,
+    session_factory: sessionmaker[Session],
+    parents: Parents,
+) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.attributes["database_url"] = prepared_database.sqlalchemy_url()
+    repository = MatchingRepository(session_factory)
+    run = _new_run(parents)
+    repository.register_run(run)
+    unit = _unit(
+        run.matching_run_id, order_ids=parents.order_ids[:1], payment_ids=parents.payment_ids[:1]
+    )
+    repository.create_comparison_unit(unit, recorded_at=NOW)
+    legacy_outcome_id = uuid.uuid4()
+
+    try:
+        command.downgrade(config, MATCHING_REVISION)
+        with migrated_engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO boundary_outcome ("
+                    "boundary_outcome_id, matching_run_id, comparison_unit_id, boundary, "
+                    "disposition, reason_code, unresolved_marker, recorded_at"
+                    ") VALUES (:outcome_id, :run_id, :unit_id, 'orders_to_payments', "
+                    "'Unmatched / Exception', 'historical outcome', NULL, :recorded_at)"
+                ),
+                {
+                    "outcome_id": legacy_outcome_id,
+                    "run_id": run.matching_run_id,
+                    "unit_id": unit.comparison_unit_id,
+                    "recorded_at": NOW,
+                },
+            )
+
+        with pytest.raises(RuntimeError) as excinfo:
+            command.upgrade(config, "head")
+
+        message = str(excinfo.value)
+        assert "found_set" in message
+        assert "found_set_ids" in message
+        assert str(legacy_outcome_id) in message
+        with migrated_engine.connect() as connection:
+            applied = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+        columns = {
+            column["name"] for column in inspect(migrated_engine).get_columns("boundary_outcome")
+        }
+        assert applied == MATCHING_REVISION
+        assert "disposition_provenance" not in columns
+    finally:
+        with migrated_engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM boundary_outcome WHERE boundary_outcome_id = :outcome_id"),
+                {"outcome_id": legacy_outcome_id},
+            )
+        command.upgrade(config, "head")
+
+    with migrated_engine.connect() as connection:
+        applied = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    assert applied == HEAD_REVISION
 
 
 def test_matching_migration_downgrade_and_reupgrade_are_additive(

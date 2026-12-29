@@ -63,6 +63,8 @@ DISPOSITION_VALUES = (
     "Unmatched / Exception",
 )
 
+PROVENANCE_SOURCES = ("caller_declared", "engine_evaluated")
+
 EVIDENCE_MARKER_KINDS = (
     "available",
     "missing",
@@ -279,6 +281,10 @@ class BoundaryOutcome(Base):
         CheckConstraint(_in_list("boundary", BOUNDARY_VALUES), name="boundary_allowed"),
         CheckConstraint(_in_list("disposition", DISPOSITION_VALUES), name="disposition_allowed"),
         CheckConstraint(
+            _in_list("disposition_provenance", PROVENANCE_SOURCES),
+            name="disposition_provenance_allowed",
+        ),
+        CheckConstraint(
             "reason_code IS NOT NULL OR unresolved_marker IS NOT NULL",
             name="reason_or_unresolved_marker",
         ),
@@ -292,6 +298,7 @@ class BoundaryOutcome(Base):
     comparison_unit_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     boundary: Mapped[str] = mapped_column(Text, nullable=False)
     disposition: Mapped[str] = mapped_column(Text, nullable=False)
+    disposition_provenance: Mapped[str] = mapped_column(Text, nullable=False)
     reason_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     unresolved_marker: Mapped[str | None] = mapped_column(Text, nullable=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -615,6 +622,7 @@ __all__ = [
     "EVIDENCE_MARKER_KINDS",
     "EVIDENCE_TARGET_KINDS",
     "MATCHING_RUN_STATUSES",
+    "PROVENANCE_SOURCES",
     "BoundaryOutcome",
     "CandidateSet",
     "CandidateSetMember",

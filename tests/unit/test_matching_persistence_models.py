@@ -16,6 +16,7 @@ from mizan.domain.matching.contracts import (
     EvidenceMarkerKind,
     EvidenceTargetKind,
     MemberSide,
+    ProvenanceSource,
     ReconciliationBoundary,
     RelationshipComposition,
     UnitEligibility,
@@ -80,6 +81,7 @@ EXPECTED_MATCHING_COLUMNS = {
         "comparison_unit_id",
         "boundary",
         "disposition",
+        "disposition_provenance",
         "reason_code",
         "unresolved_marker",
         "recorded_at",
@@ -140,6 +142,7 @@ def test_stored_vocabularies_match_the_domain_contracts() -> None:
     assert matching_models.DISPOSITION_VALUES == tuple(
         disposition.value for disposition in BoundaryDisposition
     )
+    assert matching_models.PROVENANCE_SOURCES == tuple(source.value for source in ProvenanceSource)
     assert matching_models.COMPOSITION_VALUES == tuple(
         composition.value for composition in RelationshipComposition
     )
@@ -173,6 +176,7 @@ def test_repository_exposes_no_update_or_delete_operation() -> None:
         "get_run",
         "record_boundary_evaluation",
         "record_comparison_units",
+        "record_declared_boundary_outcomes",
         "record_evidence_packet",
         "register_run",
     }

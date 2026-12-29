@@ -36,11 +36,13 @@ from sqlalchemy.orm import Session, sessionmaker
 from mizan.domain.matching.contracts import (
     BoundaryDisposition,
     BoundaryEvaluation,
+    BoundaryOutcomeDraft,
     ComparisonUnit,
     EvidencePacket,
     EvidenceReference,
     EvidenceTargetKind,
     MemberSide,
+    ProvenanceSource,
     ReconciliationBoundary,
     RelationshipComposition,
     UnitEligibility,
@@ -115,6 +117,24 @@ class MatchingRunRecord:
     run_status: str
     started_at: datetime
     finalized_at: datetime | None
+
+
+@dataclass(frozen=True)
+class RecordedBoundaryOutcomeRecord:
+    """Identity, explicit provenance, and timestamp returned after outcome insertion."""
+
+    boundary_outcome_id: uuid.UUID
+    matching_run_id: uuid.UUID
+    comparison_unit_id: uuid.UUID
+    boundary: str
+    disposition: str
+    disposition_provenance: str
+    reason_code: str | None
+    unresolved_marker: str | None
+    recorded_at: datetime
+    match_group_id: uuid.UUID | None = None
+    candidate_set_id: uuid.UUID | None = None
+    composition_member_record_ids: tuple[uuid.UUID, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -513,6 +533,182 @@ class MatchingRepository:
             for unit in batch:
                 _insert_unit(session, run=run, unit=unit, recorded_at=recorded_at)
 
+    def record_declared_boundary_outcomes(
+        self,
+        outcomes: Sequence[BoundaryOutcomeDraft],
+        *,
+        recorded_at: datetime,
+    ) -> tuple[RecordedBoundaryOutcomeRecord, ...]:
+        """Persist explicit provenance-bearing declared outcomes in one transaction.
+
+        Each draft already carries its mandatory provenance source and any
+        disposition-aligned composition. The repository validates the stored
+        comparison unit, eligibility, unit membership of composition members,
+        and one-outcome-per-unit before writing. It never infers or defaults
+        provenance.
+        """
+        _check_timezone(recorded_at, "recorded_at")
+        batch = tuple(outcomes)
+        if not batch:
+            return ()
+
+        run_ids = {draft.run_id for draft in batch}
+        _require(
+            len(run_ids) == 1,
+            "every declared boundary outcome in one batch must belong to the same " "matching run",
+        )
+        unit_ids = [draft.comparison_unit_id for draft in batch]
+        _require(
+            len(unit_ids) == len(set(unit_ids)),
+            "a declared outcome batch must not repeat a comparison unit",
+        )
+        outcome_ids = [draft.boundary_outcome_id for draft in batch]
+        _require(
+            len(outcome_ids) == len(set(outcome_ids)),
+            "a declared outcome batch must not repeat a boundary outcome identity",
+        )
+        _require(
+            all(
+                draft.disposition_provenance is ProvenanceSource.CALLER_DECLARED for draft in batch
+            ),
+            "the caller-declared recording path accepts only caller_declared provenance",
+        )
+
+        with session_scope(self._session_factory) as session:
+            run = _get_run(session, next(iter(run_ids)))
+            _require_writable(run)
+
+            stored_units = {
+                stored.comparison_unit_id: stored
+                for stored in session.scalars(
+                    select(ComparisonUnitModel).where(
+                        ComparisonUnitModel.comparison_unit_id.in_(tuple(unit_ids))
+                    )
+                ).all()
+            }
+            existing_unit_ids = set(
+                session.scalars(
+                    select(BoundaryOutcome.comparison_unit_id).where(
+                        BoundaryOutcome.matching_run_id == run.matching_run_id,
+                        BoundaryOutcome.comparison_unit_id.in_(tuple(unit_ids)),
+                    )
+                ).all()
+            )
+            unit_members: dict[uuid.UUID, set[uuid.UUID]] = {}
+            for unit_id in unit_ids:
+                unit_members[unit_id] = set(
+                    session.scalars(
+                        select(ComparisonUnitMember.canonical_record_id).where(
+                            ComparisonUnitMember.comparison_unit_id == unit_id
+                        )
+                    ).all()
+                )
+
+            for draft in batch:
+                stored_unit = stored_units.get(draft.comparison_unit_id)
+                if stored_unit is None:
+                    raise MatchingIntegrityError(
+                        f"comparison unit not found: {draft.comparison_unit_id}"
+                    )
+                _require(
+                    stored_unit.matching_run_id == run.matching_run_id,
+                    "the comparison unit belongs to another matching run",
+                )
+                _require(
+                    stored_unit.eligibility_state == UnitEligibility.ELIGIBLE.value,
+                    "a boundary outcome is recorded only for an eligible comparison unit",
+                )
+                _require(
+                    draft.comparison_unit_id not in existing_unit_ids,
+                    f"comparison unit {draft.comparison_unit_id} already holds a "
+                    "boundary outcome",
+                )
+                _require(
+                    not _owns_outcome(session, MatchGroup, draft.boundary_outcome_id)
+                    and not _owns_outcome(session, CandidateSet, draft.boundary_outcome_id),
+                    "a match group and a candidate set cannot both own the same outcome",
+                )
+
+                unit_member_ids = unit_members[draft.comparison_unit_id]
+                _require(bool(unit_member_ids), "a stored comparison unit requires members")
+                for owner_label, owner in (
+                    ("match group", draft.match_group),
+                    ("candidate set", draft.candidate_set),
+                ):
+                    if owner is None:
+                        continue
+                    _require(
+                        set(owner.member_record_ids) <= unit_member_ids,
+                        f"every {owner_label} member must belong to the evaluated unit",
+                    )
+
+            recorded: list[RecordedBoundaryOutcomeRecord] = []
+            for draft in batch:
+                stored_unit = stored_units[draft.comparison_unit_id]
+                session.add(
+                    BoundaryOutcome(
+                        boundary_outcome_id=draft.boundary_outcome_id,
+                        matching_run_id=run.matching_run_id,
+                        comparison_unit_id=draft.comparison_unit_id,
+                        boundary=stored_unit.boundary,
+                        disposition=draft.disposition.value,
+                        disposition_provenance=draft.disposition_provenance.value,
+                        reason_code=draft.reason_code,
+                        unresolved_marker=draft.unresolved_marker,
+                        recorded_at=recorded_at,
+                    )
+                )
+                session.flush()
+
+                unit_member_ids = unit_members[draft.comparison_unit_id]
+                match_group_id: uuid.UUID | None = None
+                candidate_set_id: uuid.UUID | None = None
+                composition_member_record_ids: tuple[uuid.UUID, ...] = ()
+                if draft.disposition is BoundaryDisposition.CONFIRMED_MATCH:
+                    assert draft.match_group is not None  # validated by the domain draft
+                    match_group_id = draft.match_group.match_group_id
+                    composition_member_record_ids = draft.match_group.member_record_ids
+                    self._insert_owner(
+                        session,
+                        run=run,
+                        outcome_id=draft.boundary_outcome_id,
+                        owner_id=match_group_id,
+                        member_record_ids=composition_member_record_ids,
+                        unit_member_ids=unit_member_ids,
+                        is_match_group=True,
+                    )
+                elif draft.disposition is BoundaryDisposition.AMBIGUOUS_CANDIDATE:
+                    assert draft.candidate_set is not None  # validated by the domain draft
+                    candidate_set_id = draft.candidate_set.candidate_set_id
+                    composition_member_record_ids = draft.candidate_set.member_record_ids
+                    self._insert_owner(
+                        session,
+                        run=run,
+                        outcome_id=draft.boundary_outcome_id,
+                        owner_id=candidate_set_id,
+                        member_record_ids=composition_member_record_ids,
+                        unit_member_ids=unit_member_ids,
+                        is_match_group=False,
+                    )
+
+                recorded.append(
+                    RecordedBoundaryOutcomeRecord(
+                        boundary_outcome_id=draft.boundary_outcome_id,
+                        matching_run_id=run.matching_run_id,
+                        comparison_unit_id=draft.comparison_unit_id,
+                        boundary=stored_unit.boundary,
+                        disposition=draft.disposition.value,
+                        disposition_provenance=draft.disposition_provenance.value,
+                        reason_code=draft.reason_code,
+                        unresolved_marker=draft.unresolved_marker,
+                        recorded_at=recorded_at,
+                        match_group_id=match_group_id,
+                        candidate_set_id=candidate_set_id,
+                        composition_member_record_ids=composition_member_record_ids,
+                    )
+                )
+            return tuple(recorded)
+
     def record_boundary_evaluation(
         self,
         evaluation: BoundaryEvaluation,
@@ -584,6 +780,7 @@ class MatchingRepository:
                     comparison_unit_id=unit.comparison_unit_id,
                     boundary=outcome.boundary.value,
                     disposition=outcome.disposition.value,
+                    disposition_provenance=outcome.disposition_provenance.value,
                     reason_code=outcome.reason_code,
                     unresolved_marker=outcome.unresolved_marker,
                     recorded_at=recorded_at,
@@ -825,4 +1022,5 @@ __all__ = [
     "MatchingRepository",
     "MatchingRunStateError",
     "NewMatchingRun",
+    "RecordedBoundaryOutcomeRecord",
 ]

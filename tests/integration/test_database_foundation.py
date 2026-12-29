@@ -27,7 +27,8 @@ ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 BASELINE_REVISION = "20261222_0001"
 INGESTION_REVISION = "20261226_0002"
 CANONICAL_REVISION = "20261227_0003"
-HEAD_REVISION = "20261228_0004"
+MATCHING_REVISION = "20261228_0004"
+HEAD_REVISION = "20261229_0005"
 EXPECTED_TABLES = {
     "input_snapshot",
     "source_file",
@@ -132,7 +133,8 @@ def test_alembic_loads_expected_metadata(engine, prepared_database: DatabaseSett
     script = ScriptDirectory.from_config(config)
     assert Path(script.env_py_location).is_file()
     assert script.get_current_head() == HEAD_REVISION
-    assert script.get_revision(HEAD_REVISION).down_revision == CANONICAL_REVISION
+    assert script.get_revision(HEAD_REVISION).down_revision == MATCHING_REVISION
+    assert script.get_revision(MATCHING_REVISION).down_revision == CANONICAL_REVISION
     assert script.get_revision(CANONICAL_REVISION).down_revision == INGESTION_REVISION
     assert script.get_revision(INGESTION_REVISION).down_revision == BASELINE_REVISION
 

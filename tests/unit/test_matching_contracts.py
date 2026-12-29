@@ -22,6 +22,7 @@ from mizan.domain.matching import (
     BoundaryDisposition,
     BoundaryEvaluation,
     BoundaryOutcome,
+    BoundaryOutcomeDraft,
     CandidateSet,
     ComparisonUnit,
     ComparisonUnitMember,
@@ -34,6 +35,7 @@ from mizan.domain.matching import (
     MatchingContractError,
     MatchingRunContext,
     MemberSide,
+    ProvenanceSource,
     ReconciliationBoundary,
     RelationshipComposition,
     UnitEligibility,
@@ -113,6 +115,7 @@ def _outcome(
     unit: ComparisonUnit,
     *,
     disposition: BoundaryDisposition = BoundaryDisposition.CONFIRMED_MATCH,
+    disposition_provenance: ProvenanceSource = ProvenanceSource.ENGINE_EVALUATED,
     reason_code: str | None = "declared_rule_supported",
     unresolved_marker: str | None = None,
     run_id: uuid.UUID | None = None,
@@ -123,6 +126,7 @@ def _outcome(
         run_id=run_id or unit.run_id,
         boundary=boundary or unit.boundary,
         disposition=disposition,
+        disposition_provenance=disposition_provenance,
         reason_code=reason_code,
         unresolved_marker=unresolved_marker,
     )
@@ -253,6 +257,48 @@ class TestComparisonUnitComposition:
 
 
 class TestBoundaryOutcome:
+    def test_provenance_sources_are_exactly_caller_declared_and_engine_evaluated(self) -> None:
+        assert [source.value for source in ProvenanceSource] == [
+            "caller_declared",
+            "engine_evaluated",
+        ]
+        assert len(ProvenanceSource) == 2
+
+    @pytest.mark.parametrize(
+        "provenance",
+        [ProvenanceSource.CALLER_DECLARED, ProvenanceSource.ENGINE_EVALUATED],
+    )
+    def test_outcome_accepts_each_approved_provenance_source(
+        self,
+        provenance: ProvenanceSource,
+    ) -> None:
+        outcome = _outcome(_unit(), disposition_provenance=provenance)
+        assert outcome.disposition_provenance is provenance
+
+    def test_outcome_requires_provenance(self) -> None:
+        unit = _unit()
+        with pytest.raises(TypeError, match="disposition_provenance"):
+            BoundaryOutcome(
+                boundary_outcome_id=uuid.uuid4(),
+                run_id=unit.run_id,
+                boundary=unit.boundary,
+                disposition=BoundaryDisposition.UNMATCHED_EXCEPTION,
+                reason_code="missing provenance",
+            )
+
+    @pytest.mark.parametrize("value", ["unsupported", "", None, "engine_evaluated", 1])
+    def test_outcome_rejects_unsupported_provenance(self, value: object) -> None:
+        unit = _unit()
+        with pytest.raises(MatchingContractError, match="disposition_provenance"):
+            BoundaryOutcome(
+                boundary_outcome_id=uuid.uuid4(),
+                run_id=unit.run_id,
+                boundary=unit.boundary,
+                disposition=BoundaryDisposition.UNMATCHED_EXCEPTION,
+                disposition_provenance=value,  # type: ignore[arg-type]
+                reason_code="unsupported provenance",
+            )
+
     def test_outcome_requires_a_reason_or_an_unresolved_marker(self) -> None:
         unit = _unit()
         with pytest.raises(MatchingContractError, match="reason_code or an unresolved_marker"):
@@ -278,9 +324,109 @@ class TestBoundaryOutcome:
             "run_id",
             "boundary",
             "disposition",
+            "disposition_provenance",
             "reason_code",
             "unresolved_marker",
         }
+
+
+class TestBoundaryOutcomeDraft:
+    def test_draft_requires_explicit_provenance_and_preserves_it(self) -> None:
+        unit = _unit()
+        draft = BoundaryOutcomeDraft(
+            boundary_outcome_id=uuid.uuid4(),
+            run_id=unit.run_id,
+            comparison_unit_id=unit.comparison_unit_id,
+            disposition=BoundaryDisposition.UNMATCHED_EXCEPTION,
+            disposition_provenance=ProvenanceSource.CALLER_DECLARED,
+            reason_code="declared by caller",
+        )
+        assert draft.disposition_provenance is ProvenanceSource.CALLER_DECLARED
+
+        with pytest.raises(TypeError, match="disposition_provenance"):
+            BoundaryOutcomeDraft(
+                boundary_outcome_id=uuid.uuid4(),
+                run_id=unit.run_id,
+                comparison_unit_id=unit.comparison_unit_id,
+                disposition=BoundaryDisposition.UNMATCHED_EXCEPTION,
+                reason_code="missing provenance",
+            )  # type: ignore[call-arg]
+
+    @pytest.mark.parametrize("value", ["unsupported", "", None, 1])
+    def test_draft_rejects_unsupported_provenance(self, value: object) -> None:
+        unit = _unit()
+        with pytest.raises(MatchingContractError, match="disposition_provenance"):
+            BoundaryOutcomeDraft(
+                boundary_outcome_id=uuid.uuid4(),
+                run_id=unit.run_id,
+                comparison_unit_id=unit.comparison_unit_id,
+                disposition=BoundaryDisposition.UNMATCHED_EXCEPTION,
+                disposition_provenance=value,  # type: ignore[arg-type]
+                reason_code="declared by caller",
+            )
+
+    def test_confirmed_draft_requires_a_match_group(self) -> None:
+        unit = _unit()
+        with pytest.raises(MatchingContractError, match="requires a match group"):
+            BoundaryOutcomeDraft(
+                boundary_outcome_id=uuid.uuid4(),
+                run_id=unit.run_id,
+                comparison_unit_id=unit.comparison_unit_id,
+                disposition=BoundaryDisposition.CONFIRMED_MATCH,
+                disposition_provenance=ProvenanceSource.CALLER_DECLARED,
+                reason_code="declared by caller",
+            )
+
+    def test_ambiguous_draft_rejects_a_match_group(self) -> None:
+        unit = _unit()
+        outcome_id = uuid.uuid4()
+        members = tuple(member.canonical_record_id for member in unit.members)
+        offset = MatchGroup(
+            match_group_id=uuid.uuid4(),
+            run_id=unit.run_id,
+            boundary_outcome_id=outcome_id,
+            member_record_ids=members,
+        )
+        candidate_set = CandidateSet(
+            candidate_set_id=uuid.uuid4(),
+            run_id=unit.run_id,
+            boundary_outcome_id=outcome_id,
+            member_record_ids=members,
+        )
+        with pytest.raises(MatchingContractError, match="must not carry a match group"):
+            BoundaryOutcomeDraft(
+                boundary_outcome_id=outcome_id,
+                run_id=unit.run_id,
+                comparison_unit_id=unit.comparison_unit_id,
+                disposition=BoundaryDisposition.AMBIGUOUS_CANDIDATE,
+                disposition_provenance=ProvenanceSource.CALLER_DECLARED,
+                reason_code="declared by caller",
+                match_group=offset,
+                candidate_set=candidate_set,
+            )
+
+    def test_draft_composition_must_belong_to_its_own_outcome(self) -> None:
+        unit = _unit()
+        outcome_id = uuid.uuid4()
+        group = MatchGroup(
+            match_group_id=uuid.uuid4(),
+            run_id=unit.run_id,
+            boundary_outcome_id=uuid.uuid4(),
+            member_record_ids=tuple(member.canonical_record_id for member in unit.members),
+        )
+        with pytest.raises(
+            MatchingContractError,
+            match="must belong to the recorded boundary outcome",
+        ):
+            BoundaryOutcomeDraft(
+                boundary_outcome_id=outcome_id,
+                run_id=unit.run_id,
+                comparison_unit_id=unit.comparison_unit_id,
+                disposition=BoundaryDisposition.CONFIRMED_MATCH,
+                disposition_provenance=ProvenanceSource.CALLER_DECLARED,
+                reason_code="declared by caller",
+                match_group=group,
+            )
 
 
 class TestBoundaryEvaluationAlignment:
