@@ -154,6 +154,26 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 
 ---
 
+### 6.2 Local Verification Route: Approved First Phase 8.8 Deliverable
+
+`[Project Decision]` On `2026-12-29`, the Project Owner approved the local verification route as the first Phase 8.8 deliverable. Phase 8.8 must begin, once separately authorized, by establishing the route before implementing matching evaluation logic. The route belongs to Phase 8.8 implementation, not to a later verification phase. The route is approved but not built or executed. This approval does not authorize Phase 8.8 start.
+
+**Rationale.** Phase 8.8 will implement the two supported matching boundaries. Each implementation claim must rest on a check that ran. The route supplies the minimum way to run that check: synthetic inputs, expected outcomes, and a result record. If the route waits for a later phase, Phase 8.8 code would be accepted without evidence. A full verification phase still owns the complete catalogue, independent re-runs, failure scenarios, property-based checks, and benchmarks.
+
+**Required acceptance criteria:**
+
+1. Synthetic CSV inputs cover Orders↔Payments with and without `merchant_order_reference`, and Payments↔Gateway Settlements with and without line detail.
+2. Inputs cover excluded events and batches, and multiple independent scopes per run. Each scope has trusted, validated gateway and bank-account metadata.
+3. Expected outcomes cover `Confirmed Match`, `Ambiguous Candidate`, `Unmatched / Exception`, and `Undetermined`. They show no cross-scope candidate, no fallback key, and no free-text matching.
+4. Each run records a fixed rule version and run context. Repeated execution with the same declared inputs and rule version is reproducible.
+5. The route runs locally with the approved stack. It writes no source-system data and requires no network service. Polars remains optional.
+6. A missing key or missing line detail gives `Undetermined`, not `Ineligible`. Excluded records stay preserved and are reported as outside scope.
+7. Each result record states the command, date, commit, rule version, input checksums, expected result, actual result, pass or fail, and limits or excluded scope.
+8. The route exists before the first Phase 8.8 implementation claim is accepted. It does not assert real-world correctness or performance.
+9. A later verification phase can re-run the route, add cases from the catalogue, and report independent results.
+
+---
+
 ## 7. Dependencies and Open Questions
 
 `[Open Question]` No existing Open Question is resolved by this document.
@@ -211,3 +231,5 @@ Product, domain, architecture, and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Distinguished deterministic behavior within a controlled implementation/dependency context from reproducibility using declared inputs and versions, without asserting cross-environment or identical-output guarantees; removed added/dropped/changed/regrouped comparison and reprocessing-inconsistency claims, keeping comparison provisional under `OQ-004` and verifying only run identity, preserved history/outcomes, bindings, prior-result preservation, and retained comparison context; distinguished eligible units with completed evaluation from unevaluated units that receive no fabricated outcome; aligned retry/recovery verification with no assumed automatic mechanisms; separated structural invariants, business-dependent behavior, and performance/operational targets; and aligned test-data expectations with `synthetic-data-generator-design.md`. No Open Question, ADR status, or document status changed. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Replaced the eight-row invariant summary with explicit coverage of all twelve domain invariants from `reconciliation-domain-model.md` §9, including invariant 1 (no universal cross-system identifier), invariant 9 (repeatability is not correctness), and invariant 10 (packet completeness is not evidence sufficiency); added the Run Comparison verification area and scenario class; narrowed the `OQ-004` effect to the identity component list. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Added §6.2: the local verification route is a Phase 8.8 implementation deliverable, with rationale and acceptance criteria. Updated active ADR status text for `ADR-006` and `ADR-007`. No approval, decision, Open Question, or implementation status changed. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the Project Owner decision on `2026-12-29`: the local verification route is approved as the first Phase 8.8 deliverable. Once separately authorized, Phase 8.8 begins by establishing the route before matching evaluation logic. The route is approved but not built or executed; the acceptance criteria are preserved. |

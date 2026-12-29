@@ -47,7 +47,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 
 ## 4. Context
 
-`[Verified Fact]` MIZAN is a Local Developer Tool (`ADR-002`, `PD-09`). It runs locally, uses synthetic CSV inputs, uses `EGP` only, covers Online Card Payments only, and is read-only toward source systems (`ADR-003`, `ADR-004`, `PD-06`, `PD-07`, `PD-11`). The intended stack is Python, PostgreSQL, Polars, FastAPI, Typer, Docker, Pytest, and Hypothesis (`PD-13`, `ADR-006` Proposed, `ADR-007` Proposed). No production deployment, availability commitment, or service level exists, and none is proposed here.
+`[Verified Fact]` MIZAN is a Local Developer Tool (`ADR-002`, `PD-09`). It runs locally, uses synthetic CSV inputs, uses `EGP` only, covers Online Card Payments only, and is read-only toward source systems (`ADR-003`, `ADR-004`, `PD-06`, `PD-07`, `PD-11`). The intended stack is Python, PostgreSQL, Polars, FastAPI, Typer, Docker, Pytest, and Hypothesis (`PD-13`, `ADR-006` Accepted, `ADR-007` Accepted). No production deployment, availability commitment, or service level exists, and none is proposed here.
 
 `[Verified Fact]` Product scope excludes production deployment and service-level guarantees, and excludes enterprise user management and permissions (non-goals 12 and 13 in [product-requirements.md](../03-product/product-requirements.md) §7). Reliability work therefore stays at the level of local execution integrity, not operational uptime.
 
@@ -105,7 +105,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | :--- | :--- | :--- |
 | Request identity format | Decides whether two submissions are recognised as the same request. | `OQ-001`, `OQ-006` |
 | Duplicate-request handling | Decides whether a repeated request returns the existing run, is recorded as a repeat, or requires a new explicit run. | `OQ-006` |
-| Uniqueness enforcement mechanism | Decides whether duplicate protection is enforced by a key, a check, or a convention. | `OQ-001`, `OQ-006`; `ADR-006` Proposed |
+| Uniqueness enforcement mechanism | Decides whether duplicate protection is enforced by a key, a check, or a convention. | `OQ-001`, `OQ-006`; `ADR-006` Accepted |
 | Concurrency behavior | Decides what happens when two operations run at the same time. | `OQ-006`; [persistence-and-run-management-design.md](../06-technical-design/persistence-and-run-management-design.md) §5 |
 
 `[Verified Fact]` No idempotency key, request-identity format, uniqueness constraint, or conflict-resolution rule is defined by this document.
@@ -252,7 +252,7 @@ This document is `Approved`. Approval applies to the document only: it approves 
 | `OQ-025` | Blocks retention of investigation context and any retention duration. | Preservation of run history and evidence without a retention period. |
 | `OQ-004` | Blocks final matching rules, and therefore which outcomes are determinable after a partial execution. | Preservation of whatever was evaluated, with explicit exclusion markers. |
 
-`[Verified Fact]` `ADR-006`, `ADR-007`, and `ADR-010` remain **Proposed**. This document does not approve them, and it does not change any ADR status.
+`[Verified Fact]` `ADR-006` and `ADR-007` are **Accepted** on `2026-12-29`. `ADR-010` remains **Proposed**. This document does not change any ADR status.
 
 ### 6.1 Upstream Traceability
 
@@ -261,7 +261,7 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 | This Document | Product Requirement | Business Requirement | Capability | Decision |
 | :--- | :--- | :--- | :--- | :--- |
 | §5.1 Objectives and non-objectives | `PR-058`, `PR-062` | `BR-018`, `BR-020` | `CAP-037` | `ADR-002`, `ADR-010` (Proposed) |
-| §5.2 Idempotency guarantees | `PR-056`, `PR-058` | `BR-018` | `CAP-036`, `CAP-037` | `ADR-006`, `ADR-010` (Proposed) |
+| §5.2 Idempotency guarantees | `PR-056`, `PR-058` | `BR-018` | `CAP-036`, `CAP-037` | `ADR-006` (Accepted), `ADR-010` (Proposed) |
 | §5.3 Retry, resume, recovery, reprocessing | `PR-057`, `PR-059` | `BR-018` | `CAP-035`, `CAP-038` | `OQ-006` open |
 | §5.4 Partial execution and isolation | `PR-045`, `PR-064` | `BR-001`, `BR-015` | `CAP-024`, `CAP-032` | `ADR-008` (Proposed) |
 | §5.5 Failure scenarios | `PR-044`, `PR-045`, `PR-067` | `BR-015`, `BR-022` | `CAP-024`, `CAP-028` | `ADR-008` (Proposed) |
@@ -311,3 +311,4 @@ Peer in this folder:
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Review remediation. Qualified reliability objective 2 so a failure report is durable only where persistence is available, and added §5.8 to separate a durable failure record from temporary diagnostic feedback, to forbid claiming a durable record when the store was unreachable, and to add no new logging or persistence infrastructure. Added §5.9 to separate detecting an interrupted run from recovering or resuming it, to state that no detection mechanism is assumed or approved, and to keep the mechanism open. Aligned failure scenarios 6, 7, and 8 and the closing paragraph of §5.7 with both sections. Failure Scenario 1 in §5.5 now states that a durable failure record is written only where persistence is available, and that temporary diagnostic feedback per §5.8 applies otherwise. The principle that a failure is never presented as success is preserved. |
 | `2026-12-20` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the Reliability and Recovery Design. Defines six reliability objectives and seven explicit non-objectives; separates structural idempotency guarantees from four unresolved choices; distinguishes repeat request, retry, resume, intentional reprocessing, and recovery; defines six failure-isolation levels and the unconfirmed-evidence-packet crossover; states twelve failure scenarios across ingestion, processing, matching, persistence, and comparison; states five recovery limitations and the behavior expected after an interruption. References the existing error-handling, persistence, execution, and comparison designs instead of repeating them. No Open Question, ADR status, or document status changed. |
 | `2026-12-20` | `Approved` | Project Owner | Project Owner approval recorded for this document on `2026-12-20`. `Document Status` changed from `Draft / Pending Review` to `Approved`, and `Approval State` from `Pending Review` to `Approved`. No technical content, requirement, decision, assumption, Open Question, or ADR status changed. The `[Proposed Decision]` entries remain proposed and are not approved by this act. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

@@ -41,7 +41,7 @@ This document explains how financial source records move through MIZAN from synt
 
 - `[Out of Scope]` Application code, package structure, class or function design, database schemas, tables, columns, migrations, API contracts, CLI commands, and UI design (`OQ-006`; `DOCUMENTATION_STANDARDS.md`).
 - `[Out of Scope]` Matching algorithms, scoring formulas, numerical thresholds, tolerance values, timing windows, fee rates, settlement schedules, and operational SLAs (`OQ-004`, `OQ-014`, `OQ-022`; `CN-08`).
-- `[Out of Scope]` Exact run states, persistence mechanisms, retention periods, retry policies, or recovery guarantees (`OQ-025`; `ADR-006` is Proposed).
+- `[Out of Scope]` Exact run states, persistence mechanisms, retention periods, retry policies, or recovery guarantees (`OQ-025`; `ADR-006` is Accepted).
 - `[Out of Scope]` Production integrations, live source connections, and production performance targets (`PD-08`, `PD-09`, `CN-04`; `CN-09`).
 - `[Out of Scope]` Resolving, renumbering, or reinterpreting any identifier or Open Question.
 - `[Out of Scope]` New business requirements, product requirements, capabilities, or architectural decisions.
@@ -207,7 +207,7 @@ Source Data Preservation occurs before or independently of validation outcomes a
 - `[Verified Fact]` Source Data Preservation receives categorized raw supplied records from Input Management and preserves them before validation. Data Validation then evaluates the preserved source input (`PR-003`, `PR-005`; `BR-002`, `BR-020`; `ADR-009`).
 - `[Verified Fact]` Preservation is not conditional on validation outcomes. Valid, invalid, and rejected supplied records remain preserved in their original form.
 - `[Verified Fact]` Valid preserved records may proceed to Canonical Domain Representation after validation. Invalid or rejected records remain traceable through their original source values, file/snapshot reference, and source location; they are not silently removed.
-- `[Out of Scope]` No physical storage mechanism, database schema, or retention period is defined here (`ADR-006` Proposed; `OQ-025`).
+- `[Out of Scope]` No physical storage mechanism, database schema, or retention period is defined here (`ADR-006` Accepted; `OQ-025`).
 
 **Raw source evidence versus normalized representation:**
 
@@ -218,7 +218,7 @@ Source Data Preservation occurs before or independently of validation outcomes a
 
 **Role of immutable source evidence at a conceptual level:**
 
-`[Assumption]` Source evidence is treated conceptually as an immutable reference for a declared run snapshot. It remains unchanged while derived representations, comparison units, outcomes, and evidence packets are produced. Reprocessing the same snapshot uses the same preserved evidence; a new input snapshot is a new declared run input with its own run identity (`PR-056`, `PR-057`, `PR-059`; `ADR-010`). Exact persistence technology and storage design are not defined here (`ADR-006` is Proposed).
+`[Assumption]` Source evidence is treated conceptually as an immutable reference for a declared run snapshot. It remains unchanged while derived representations, comparison units, outcomes, and evidence packets are produced. Reprocessing the same snapshot uses the same preserved evidence; a new input snapshot is a new declared run input with its own run identity (`PR-056`, `PR-057`, `PR-059`; `ADR-010`). Exact persistence technology and storage design are not defined here (`ADR-006` is Accepted).
 
 **Guardrails:**
 
@@ -434,7 +434,7 @@ Source Data Preservation occurs before or independently of validation outcomes a
 - `[Verified Fact]` Repeatable processing on the same snapshot and rule version creates distinct runs with comparable outcomes (`PR-057`).
 - `[Verified Fact]` A reprocessing inconsistency on identical snapshot and rules is reported as a run-level exception with the difference set visible; it is not presented as a financial discrepancy (`PR-061`; `BR-022`). The comparison is a separate declared operation after both runs complete ([run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.5).
 - `[Verified Fact]` Repeatability or consistency does not prove correctness (`BR-022`, `PR-070`).
-- `[Out of Scope]` Exact run states, persistence mechanisms, and retention periods are not defined here (`OQ-025`; `ADR-006` Proposed).
+- `[Out of Scope]` Exact run states, persistence mechanisms, and retention periods are not defined here (`OQ-025`; `ADR-006` Accepted).
 - `[Open Question]` Period cutoff and in-flight handling affect a run's declared scope and period context (`OQ-023`, `PR-038`).
 
 **Primary components:** Run Management; Reprocessing and Comparison; Persistence.
@@ -588,7 +588,7 @@ flowchart TB
 - `[Verified Fact]` Validation results go from Data Validation to Reporting and User Consumption for the Data Team. Technical input conditions go to Technical Exception Management; they do not pass through Discrepancy Classification as financial outcomes (`BR-021`; `ADR-008`).
 - `[Verified Fact]` Every recorded boundary outcome goes to Evidence Management. Only outcomes with applicable observable financial conditions go to Discrepancy Classification. `Confirmed Match` is not automatically a discrepancy, `Ambiguous Candidate` is not automatically a confirmed financial error, and `Unmatched / Exception` does not prove loss, fraud, or root cause (`BR-001`, `BR-014`, `BR-017`; `ADR-008`).
 - `[Verified Fact]` Run Management supplies run context; it is distinct from Boundary Outcome Management and from Reprocessing and Comparison (`PR-056`–`PR-062`; `ADR-010`).
-- `[Verified Fact]` Persistence is shown as a supporting component receiving retained context from durable-state consumers. The links point from consuming stages to Persistence, matching the dependency direction in component architecture §6.4. Persistence owns no business rules; no schema or persistence design is defined (`ADR-006` is Proposed).
+- `[Verified Fact]` Persistence is shown as a supporting component receiving retained context from durable-state consumers. The links point from consuming stages to Persistence, matching the dependency direction in component architecture §6.4. Persistence owns no business rules; no schema or persistence design is defined (`ADR-006` is Accepted).
 - `[Open Question]` The interaction surface is unresolved (`OQ-006`); the diagram does not choose a dashboard, web UI, CLI, or API.
 - `[Verified Fact]` The diagram does not imply automatic financial resolution, automatic closure, source correction, or root-cause assertion (`PR-052`, `PR-070`; `BR-019`, `BR-022`).
 
@@ -882,7 +882,7 @@ flowchart TB
 | **12. Investigation Support** | J | Present investigation context and support human review without automatic decisions. |
 | **13. Run Management** | K | Own run identity, snapshot/period/rule binding, and run lifecycle coordination. |
 | **14. Reprocessing and Comparison** | K | Compare runs and report added, dropped, changed, and regrouped outcomes. |
-| **15. Persistence** | Supporting stages C, D, H, J, K | Supporting component for conceptual durable context; durable-state consumers depend on Persistence; no schema defined here (`ADR-006` Proposed). |
+| **15. Persistence** | Supporting stages C, D, H, J, K | Supporting component for conceptual durable context; durable-state consumers depend on Persistence; no schema defined here (`ADR-006` Accepted). |
 | **16. User Interaction Boundary** | A (input submission where defined); L (consumption) | Submit permitted input and requests to relevant components; present separated validation results, technical outputs, business outcomes/evidence, and run context/comparison results; interface remains unresolved (`OQ-006`). |
 
 ### 9.4 Architecture Decisions to Processing Flow
@@ -894,13 +894,13 @@ flowchart TB
 | `ADR-003` | Synthetic CSV input boundary defines stage A and the input basis for stages B–L. | Recorded — Established Project Decision (`PD-08`). |
 | `ADR-004` | Read-only source integrity defines stage C and the no-write guardrail across the entire flow and diagram. | Recorded — Established Project Decision (`PD-11`). |
 | `ADR-005` | Conservative Matching defines stage G and the matching evidence for the three boundary outcomes in stage H; timing-exception classification remains separate (`OQ-022`). | Recorded — Established Project Decision (`PD-10`). |
-| `ADR-006` | Conceptual persistence support for preserved records, outcomes, evidence, and run history; no schema is defined here. | Proposed. |
-| `ADR-007` | Proposed tabular processing support for CSV intake and comparison preparation; not mandatory for every stage and no algorithm defined. | Proposed. |
+| `ADR-006` | Conceptual persistence support for preserved records, outcomes, evidence, and run history; no schema is defined here. | Accepted (`2026-12-29`). |
+| `ADR-007` | Accepted tabular processing support for CSV intake and comparison preparation; not mandatory for every stage and no algorithm defined. | Accepted (`2026-12-29`). |
 | `ADR-008` | Separation of business reconciliation outcomes and technical processing outcomes shapes stages B, H, I, and L. | Proposed. |
 | `ADR-009` | Evidence and provenance as first-class concerns shape stages C, D, H, J, and lineage. | Proposed. |
 | `ADR-010` | Run identity and controlled reprocessing shape stage K and run context supplied to stages F–H and J. | Proposed. |
 
-`[Verified Fact]` No ADR status is changed by this document. `ADR-001`–`ADR-005` record existing Project Decisions; `ADR-006`–`ADR-010` remain Proposed in [architecture-decisions.md](./architecture-decisions.md).
+`[Verified Fact]` No ADR status is changed by this document. `ADR-001`–`ADR-005` record existing Project Decisions; `ADR-006` and `ADR-007` are Accepted; `ADR-008`–`ADR-010` remain Proposed in [architecture-decisions.md](./architecture-decisions.md).
 
 ---
 
@@ -1051,3 +1051,4 @@ flowchart TB
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: pointed the stage K and §7 reprocessing statements at the defined Run Comparison operation, and separated the identity structure (defined) from the identity component list (open under `OQ-004`). No Open Question resolved and no status changed. |
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Refined raw source preservation before validation and invalid/rejected-record traceability, qualified boundary outcomes for financial classification, separated `OQ-004` matching criteria from `OQ-022` timing classification, aligned `OQ-023` narrative with the register classification, and aligned Persistence supporting direction. No identifiers or statuses changed. |
 | `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model in stage H and its separate-dimensions table: each disposition records `engine_evaluated` or `caller_declared`, and a declared outcome is never an evaluated result. No stage, guardrail, Open Question, or status changed. |
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

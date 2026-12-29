@@ -21,7 +21,7 @@
 | **Governing Technical Design Document** | [technical-design-overview.md](./technical-design-overview.md) (`Approved`) |
 | **Primary Upstream Sources** | Data Architecture, Architecture, Domain, Product, and Business documents listed in §11 |
 
-This document is `Approved`. It is a **proposed** PostgreSQL physical design direction. All relation names, keys, column specifications, constraints, indexes, and storage choices are proposals pending Project Owner review, not final schema or executable DDL. The column specifications in §3.2 are implementation-planning proposals; unresolved source-specific fields remain marked provisional. `ADR-006` (PostgreSQL as intended persistence) remains **Proposed**.
+This document is `Approved`. It defines a PostgreSQL physical design direction. All relation names, keys, column specifications, constraints, indexes, and storage choices are proposals, not final schema or executable DDL. The column specifications in §3.2 are implementation-planning proposals; unresolved source-specific fields remain marked provisional. `ADR-006` (PostgreSQL persistence) is **Accepted** on `2026-12-29`.
 
 ### 1.2 Approval Scope: Design Document Versus Technology Decision
 
@@ -29,10 +29,10 @@ This document is `Approved`. It is a **proposed** PostgreSQL physical design dir
 
 | Approval | Scope | Current State | What It Does Not Do |
 | :--- | :--- | :--- | :--- |
-| **Approval of this document** | The structure, relations, keys, constraints, and reasoning recorded here. | `Approved` by the Project Owner on `2026-12-19`. | Does not approve PostgreSQL as the persistence decision, does not approve Python/Polars processing, and does not approve explicit run identity with controlled reprocessing. |
-| **Approval of a proposed technology decision** | The decision records that authorize the technology and the operating model. | `ADR-006` (PostgreSQL), `ADR-007` (Python and Polars), `ADR-008` (business/technical separation), `ADR-009` (evidence and provenance), and `ADR-010` (run identity and controlled reprocessing) all remain **Proposed**. | Cannot be granted by a design document, by an implementation choice, or by this remediation. Only the Project Owner can record an ADR decision. |
+| **Approval of this document** | The structure, relations, keys, constraints, and reasoning recorded here. | `Approved` by the Project Owner on `2026-12-19`. | Does not approve schema changes or migrations. |
+| **Approval of a technology decision** | The decision records that authorize the technology and the operating model. | `ADR-006` and `ADR-007` are **Accepted** on `2026-12-29`. `ADR-008`, `ADR-009`, and `ADR-010` remain **Proposed**. | A design document cannot record an ADR decision. Only the Project Owner can record it. |
 
-`[Project Decision]` This document is therefore **approved as a design proposal that depends on unapproved decisions**. Every physical structure here is conditional on `ADR-006`; the amount-handling and processing structures are conditional on `ADR-007`; the separation structures are conditional on `ADR-008`; the evidence and provenance structures are conditional on `ADR-009`; and the run and comparison structures are conditional on `ADR-010`. If any of those decisions is rejected, this document must be revised before implementation. No ADR status is changed here.
+`[Project Decision]` This document is **approved as a design proposal**. The persistence structure rests on accepted `ADR-006`, and processing rests on accepted `ADR-007`. The separation, evidence, and run structures remain conditional on proposed `ADR-008`, `ADR-009`, and `ADR-010`. If any remaining proposal is rejected, this document must be revised before implementation. Schema and migration changes remain separately unauthorized.
 
 `[Project Decision]` One dependency is settled. `ADR-011` (Boundary Outcome Provenance) is `Accepted`, approved by the Project Owner on `2026-12-28`. It adds `boundary_outcome.disposition_provenance` with the values `caller_declared` and `engine_evaluated`. That single decision is approved; the persistence structure that stores it remains conditional on `ADR-006`.
 
@@ -60,7 +60,7 @@ The physical model must preserve the following upstream decisions. Details that 
 | **Ambiguity remains ambiguous** | Candidate sets exist only for `Ambiguous Candidate`; match groups only for `Confirmed Match`. Store no rank, score, or automatic selection column (`PD-10`, `CN-07`, `BR-013`). |
 | **Constraints enforce structure, not business logic** | Use primary keys, foreign keys, uniqueness, checks, and schema shape for integrity. Do not encode matching rules, eligibility, thresholds, fee formulas, or cutoff logic in constraints or triggers. |
 | **Traceability is structural and explicit** | Use real references and run context; mark missing, unavailable, contradictory, or unresolved evidence explicitly rather than fabricating links. |
-| **Proposals do not imply approval** | PostgreSQL (`ADR-006`), namespaces, precise data types, precision/scale/rounding, and retention remain proposals until approved. |
+| **Proposals do not imply approval** | The PostgreSQL store is accepted (`ADR-006`). Namespaces, precise data types, precision/scale/rounding, and retention remain proposals until approved. |
 
 ---
 
@@ -495,7 +495,7 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 | This Document | Product Requirement | Business Requirement | Capability | Decision |
 | :--- | :--- | :--- | :--- | :--- |
 | §3.2.1 Input, preservation, and validation | `PR-001`–`PR-006`, `PR-044` | `BR-002`, `BR-015`, `BR-020` | `CAP-005`–`CAP-010` | `ADR-003`, `ADR-004` (Recorded) |
-| §3.2.2 Canonical data, run context, and comparisons | `PR-051`, `PR-056`, `PR-060`, `PR-068` | `BR-018` | `CAP-036`, `CAP-039` | `ADR-006`, `ADR-010` (Proposed) |
+| §3.2.2 Canonical data, run context, and comparisons | `PR-051`, `PR-056`, `PR-060`, `PR-068` | `BR-018` | `CAP-036`, `CAP-039` | `ADR-006` (Accepted), `ADR-010` (Proposed) |
 | §3.2.3 Comparison units, outcomes, and composition | `PR-023`, `PR-028`, `PR-030` | `BR-001`, `BR-010`, `BR-013`, `BR-023` | `CAP-018`, `CAP-021` | `ADR-005` (Recorded) |
 | §3.2.4 Conditions, evidence, and shared reference targets | `PR-041`, `PR-045`, `PR-047`, `PR-054` | `BR-008`, `BR-017`, `BR-021` | `CAP-023`, `CAP-027`, `CAP-032` | `ADR-008`, `ADR-009` (Proposed) |
 | §3.2.3 `disposition_provenance` | `PR-021`, `PR-028`, `PR-062` | `BR-001`, `BR-013` | `CAP-018`, `CAP-019` | `ADR-008` (Proposed), `ADR-011` (Accepted) |
@@ -517,7 +517,7 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 | `OQ-022` | Timing tolerances and delay thresholds remain open and do not define matching criteria. | Record observations where supplied; no timing threshold constraints. |
 | `OQ-023` | Period cutoff and in-flight treatment remain open. | Nullable declared period context; no cutoff or eligibility constraints. |
 | `OQ-025` | Investigation status/notes retention scope remains open. | Evidence packets, references, and explicit unresolved markers. |
-| `ADR-006`; precision/scale/rounding | PostgreSQL role, namespaces, exact column precision, rounding rules, and storage choices are proposals. | Structural PostgreSQL design pending review. |
+| `ADR-006`; precision/scale/rounding | PostgreSQL persistence is accepted. Namespaces, exact column precision, rounding rules, and storage choices remain proposals. | Structural PostgreSQL design pending review. |
 | Historical outcome provenance | No inspected environment holds outcome rows, so no backfill is required there. Any environment that does hold them needs a Project Owner review before labeling (§9.1). | Add the column `NOT NULL` with no default, and label nothing without an establishing record. |
 
 `[Open Question]` `OQ-001` leaves domain-rule identifiers unresolved, so no new domain-rule prefix is introduced. `OQ-016`–`OQ-021` leave governance and investigation authorities open, so no approval, closure, or root-cause fields are invented. `OQ-026` keeps `BG`/`KPI` labels provisional; `OQ-027` leaves path alignment unresolved. This document makes no directory or index change.
@@ -565,3 +565,4 @@ Architecture, domain, product, and business:
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Added comparison comparability state, completion state, limitations, per-run identity definition references, identity key, identity state, boundary, and difference detail to the existing comparison structures; added `unchanged` to the classification check; corrected §7.2 to reference the defined comparison behavior and to scope the open part to the identity component list. Added §1.2 stating the distinction between approval of this design document and approval of the Proposed ADRs it depends on (`ADR-006`–`ADR-010`). No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
 | `2026-12-28` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Added `boundary_outcome.disposition_provenance` (`TEXT`, non-null, no default, `CHECK` in `caller_declared`/`engine_evaluated`) per `ADR-011`; split the outcome-existence and completion rules by provenance; added one-outcome-per-unit immutability, constraint-table entries, a new §9.1 historical data policy, and an upstream traceability row. No matching rule, eligibility rule, Open Question, or other approved decision changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

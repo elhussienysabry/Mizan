@@ -21,7 +21,7 @@
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [physical-database-design.md](./physical-database-design.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md) (`Approved`) |
 | **Primary Upstream Sources** | Data Architecture, Architecture, Domain, Product, and Business documents listed in §7 |
 
-This document is `Approved`. It defines a proposed ingestion and validation approach, not final CSV schemas, parser code, database DDL, or interface behavior. PostgreSQL persistence and Python/Polars processing remain proposed directions (`ADR-006`, `ADR-007`).
+This document is `Approved`. It defines a proposed ingestion and validation approach, not final CSV schemas, parser code, database DDL, or interface behavior. PostgreSQL persistence and Python/Polars processing are accepted directions (`ADR-006`, `ADR-007`, `2026-12-29`).
 
 ### 1.2 Purpose and Scope
 
@@ -180,3 +180,4 @@ Domain, product, and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed ingestion and validation design. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added §6.1 upstream traceability to existing `PR`/`BR`/`CAP`/`ADR` identifiers. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

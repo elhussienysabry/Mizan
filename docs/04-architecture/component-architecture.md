@@ -200,7 +200,7 @@ This document defines the internal logical component architecture of MIZAN. It e
 #### 15. Persistence
 
 - **Owns:** Durable storage support required by the application.
-- **Responsible for:** Supporting source provenance, reconciliation outcomes, evidence, run history, and reprocessing context as a supporting component; durable-state consumers depend on Persistence. Detailed schema and persistence design remain subject to `ADR-006` (Proposed) and later technical design.
+- **Responsible for:** Supporting source provenance, reconciliation outcomes, evidence, run history, and reprocessing context as a supporting component; durable-state consumers depend on Persistence. Detailed schema and persistence design remain subject to `ADR-006` (Accepted) and later technical design.
 - **Explicitly does not own:** Business rule decisions; initiating or owning business flow; schema definition in this document; source-system writes.
 - **Source:** `BR-002`, `BR-017`, `BR-018`; `PR-005`, `PR-051`, `PR-056`–`PR-060`; `ADR-006`.
 
@@ -256,7 +256,7 @@ Specific libraries and configurations are out of scope (§9).
 
 ## 6. Component Interaction and Dependency Rules
 
-`[Assumption]` The rules below are proposed logical dependency rules. They do not define concrete interfaces, calls, events, or methods.
+`[Assumption]` The flow rules below are proposed logical rules. The dependency-direction principles in §6.4 and §11.3 are approved in principle on `2026-12-29`; package and module mapping is deferred. These rules do not define concrete interfaces, calls, events, or methods.
 
 ### 6.1 Allowed Logical Data and Request Flows (Data-Flow Direction)
 
@@ -308,7 +308,7 @@ Specific libraries and configurations are out of scope (§9).
 
 ### 6.4 Component Dependency Direction
 
-`[Assumption]` Component dependency direction is separate from the data/request flow in §6.1. In the table below, `dependent → provider` means the dependent component needs a capability or retained context owned by the provider. The component diagram in §7 shows data/request interaction direction; durable-state links point from consumers to Persistence so handoff and dependency direction are both explicit.
+`[Project Decision]` Component dependency direction is approved in principle on `2026-12-29` (§11.3). It is separate from the data/request flow in §6.1. In the table below, `dependent → provider` means the dependent component needs a capability or retained context owned by the provider. The component diagram in §7 shows data/request interaction direction; durable-state links point from consumers to Persistence so handoff and dependency direction are both explicit. Package and module mapping is deferred.
 
 | Dependent Component | Depends On | Reason |
 | :--- | :--- | :--- |
@@ -439,7 +439,7 @@ flowchart TB
 - User Interaction Boundary submits permitted input and requests to relevant components. Data Validation sends validation results to User Interaction Boundary; Technical Exception Management exposes technical outputs; Evidence Management and Investigation Support provide business outcomes and evidence; Run Management and Reprocessing and Comparison provide run context, history, and comparison results.
 - Every eligible comparison unit receives its boundary disposition, and every recorded outcome is preserved in Evidence Management. Only outcomes with applicable observable financial conditions go to Discrepancy Classification. `Confirmed Match` is not automatically a discrepancy, `Ambiguous Candidate` is not automatically a confirmed financial error, and `Unmatched / Exception` does not prove loss, fraud, or root cause.
 - Boundary outcomes go to Discrepancy Classification only when qualified and to Evidence Management for all outcomes; classification and evidence remain separately owned.
-- Persistence is a supporting component. Durable-state consumers depend on Persistence; it owns no business rules. No schema or storage design is defined (`ADR-006` Proposed).
+- Persistence is a supporting component. Durable-state consumers depend on Persistence; it owns no business rules. No schema or storage design is defined (`ADR-006` Accepted).
 - User Interaction Boundary separates business-facing investigation information from technical validation/run information (`BR-021`).
 - No component path writes to source systems or performs a financial action (`PD-11`, `CN-05`, `CN-06`).
 - The diagram does not decide the interaction surface (`OQ-006`).
@@ -525,13 +525,43 @@ Other Open Questions (`OQ-001`–`OQ-003`, `OQ-007`–`OQ-011`, `OQ-013`, `OQ-01
 
 - Exact module/package structure.
 - Component interfaces and contracts.
-- Database schema and migrations (subject to `ADR-006` Proposed status and later technical design).
+- Database schema and migrations (subject to later technical design; `ADR-006` is Accepted).
 - Transaction boundaries.
 - Dependency injection strategy.
 - Detailed error contracts.
 - Exact processing flow and orchestration sequencing (`data-flow-and-processing-architecture.md`).
 
 `[Verified Fact]` No Open Question is resolved by this document.
+
+### 11.3 Module Boundaries and Dependency Direction (Approved in Principle; Package Mapping Deferred)
+
+`[Project Decision]` On `2026-12-29`, the Project Owner approved the dependency-direction principles in this subsection in principle. Persistence remains the lowest-level supporting component and owns no business rules. Durable-state consumers depend on Persistence, never the reverse. Domain components must not depend on User Interaction Boundary. Dependencies must not form cycles. The documented component relationships and expected orchestration flow are preserved.
+
+`[Verified Fact]` The detailed mapping of the 16 logical components into Python packages or modules is deferred. This document does not approve a package structure. Implementation-level dependency choices stay visible and open.
+
+**Accepted dependency direction:**
+
+- Persistence is the lowest-level supporting component. It depends on no business component and owns no business rules.
+- Durable-state consumers depend on Persistence, not the reverse: Source Data Preservation, Canonical Domain Model, Boundary Outcome Management, Evidence Management, Run Management, and Reprocessing and Comparison.
+- Input Management depends on Source Data Preservation. Data Validation depends on Source Data Preservation and Technical Exception Management. Canonical Domain Model depends on Source Data Preservation and Data Validation.
+- Evidence Management depends on Source Data Preservation and Persistence. Discrepancy Classification depends on Boundary Outcome Management and Evidence Management.
+- Run Management depends on Persistence. Reprocessing and Comparison depends on Run Management and Persistence.
+- The expected call flow is Reconciliation Orchestration -> Matching Policy -> Boundary Outcome Management. This flow is preserved as the documented orchestration direction.
+- User Interaction Boundary may depend on domain capabilities. Domain components must not depend on a selected interaction surface (`OQ-006`).
+- Dependencies must not form cycles. A business component must not import Persistence internals or bypass an owning component.
+
+**Remaining unresolved architecture choices:**
+
+1. The exact package or module boundaries in code, and the mapping from the 16 logical components to code modules. This mapping is deferred.
+2. Dependency rows missing from §6.4 for Reconciliation Orchestration, Matching Policy, Technical Exception Management, and Investigation Support.
+3. Whether the Data Validation -> Technical Exception Management direction is intended as a dependency or as a report flow.
+4. Ownership of shared contracts, types, and domain objects, and the import rules that prevent cycles and duplicate models.
+5. Whether enforcement uses package layout, an import rule, an architecture test, or review only.
+6. Whether User Interaction Boundary is one adapter module or several modules.
+7. Whether to register this gap as an Open Question. Assigning a new identifier is a Project Owner decision; no identifier is invented here.
+8. How the Phase 8.8 matching implementation fits inside Matching Policy and which components it may depend on.
+
+`[Verified Fact]` The approval is in principle only. It does not approve a Python package structure, implementation-level dependency choices, or Phase 8.8 start.
 
 ---
 
@@ -613,3 +643,5 @@ Other Open Questions (`OQ-001`–`OQ-003`, `OQ-007`–`OQ-011`, `OQ-013`, `OQ-01
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: component 14 (Reprocessing and Comparison) now points at the defined comparison design, declares its inputs and outputs, and adds identity guessing and exception resolution to its prohibited behavior. No Open Question resolved and no status changed. |
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Corrected raw source preservation before validation, invalid/rejected-record traceability, User Interaction output directions, Persistence dependency direction, and qualification of boundary outcomes for financial classification. Aligned component responsibilities, matrix, interaction table, diagram, and notes. No identifiers or statuses changed. |
 | `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model for Boundary Outcome Management: component §8, the responsibility matrix row, §6.5, the separation table, and the traceability row. Declared outcomes are kept apart from evaluated coverage. No component, dependency rule, Open Question, or status changed. |
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Registered the unregistered module-boundary and dependency-direction gap in §11.3, with expected dependency direction and unresolved choices. Updated active ADR status references to `ADR-006` and `ADR-007` as Accepted. No `OQ` identifier, dependency rule, or approval status was created. |
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Project Owner decision on `2026-12-29`: dependency-direction principles approved in principle, including Persistence as lowest supporting component, consumer-to-Persistence direction, no domain dependency on User Interaction Boundary, and no cycles. Detailed mapping of the 16 logical components into Python packages or modules is deferred; no package structure is approved. |

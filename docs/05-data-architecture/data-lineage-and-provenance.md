@@ -59,7 +59,7 @@ Lineage and provenance are essential because:
 | [persistence-and-storage-design.md](./persistence-and-storage-design.md) | Defines conceptual retention of source evidence, validation and canonical data, runs, reconciliation results, and investigation evidence. This document defines the traceability meaning of those retained relationships. |
 | [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md) | Defines conceptual processing stages A–L, the three boundaries, and flow guardrails. This document maps lineage to those stages and does not redefine their ownership. |
 | [component-architecture.md](../04-architecture/component-architecture.md) | Defines 16 logical components, including Source Data Preservation, Evidence Management, Persistence, and others. This document references their ownership without assigning new components. |
-| [architecture-decisions.md](../04-architecture/architecture-decisions.md) | Records `ADR-001`–`ADR-010`. This document reflects those decisions and does not change their status. `ADR-006`, `ADR-008`, `ADR-009`, and `ADR-010` remain Proposed. |
+| [architecture-decisions.md](../04-architecture/architecture-decisions.md) | Records `ADR-001`–`ADR-010`. This document reflects those decisions and does not change their status. `ADR-006` is Accepted on `2026-12-29`; `ADR-008`, `ADR-009`, and `ADR-010` remain Proposed. |
 | Domain and Business documentation | Define invariants, matching semantics, taxonomy concepts, and requirements. This document references them without changing their status or resolving any Open Question. |
 | Product documentation | Provides the pending-review Product baseline. This document assumes no additional product decisions beyond documented sources. |
 
@@ -617,7 +617,7 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 
 | Proposed ADR | Dependency | Current Status |
 | :--- | :--- | :--- |
-| `ADR-006` — PostgreSQL as the Intended Persistence Technology | Defines the intended relational persistence direction for retained lineage and provenance context. No schema, tables, or lineage tool are defined here. | **Proposed** — not treated as approved |
+| `ADR-006` — PostgreSQL as the Intended Persistence Technology | Defines the accepted relational persistence direction for retained lineage and provenance context. No schema, tables, or lineage tool are defined here. | **Accepted** (`2026-12-29`) |
 | `ADR-008` — Separation of Business Reconciliation Outcomes and Technical Processing Outcomes | Defines the separate technical and financial lineage paths retained between technical conditions and financial discrepancy conditions. | **Proposed** — not treated as approved |
 | `ADR-009` — Evidence and Provenance as First-Class Architectural Concerns | Defines provenance and evidence as retained concerns with every outcome. This document details the conceptual lineage and provenance model. | **Proposed** — not treated as approved |
 | `ADR-010` — Explicit Run Identity and Controlled Reprocessing | Defines run identity, history preservation, and controlled reprocessing that historical lineage depends on. | **Proposed** — not treated as approved |
@@ -692,4 +692,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added the boundary-evaluation row in §6.1 citing `PR-018` and `PR-030`; referenced the defined Run Comparison operation in §11.2. No Open Question resolved and no status changed. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation: corrected the stale §1.6 path note and §14.3 local path row to state that `DOCUMENTATION_INDEX.md` §5.B lists the approved ten-folder structure, including `05-data-architecture/` and `06-technical-design/`. No lineage rule, identifier, Open Question, or status changed. |
 | `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model in §4.1, §4.2, §6.1, §6.2, §9.1, and the §14.2 decision dependency table. Declared outcomes are separated from evaluated results, and provenance is never inferred. No lineage rule, Open Question, or status changed. |
-
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

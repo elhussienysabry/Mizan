@@ -46,7 +46,7 @@ Persistence therefore cannot be treated as an incidental save step. MIZAN needs 
 | [source-data-and-ingestion-model.md](./source-data-and-ingestion-model.md) | Defines source file intake, preservation, validation, valid-record release, and ingestion context. This document describes the persistence of that preserved source evidence, validation results, and canonical records. |
 | [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md) | Defines conceptual processing stages A–L, the three boundaries, and flow guardrails. This document stays consistent with those stages and does not redefine them. |
 | [component-architecture.md](../04-architecture/component-architecture.md) | Defines 16 logical components, including Persistence as a supporting component. This document describes conceptual persistence responsibilities and does not assign new components or business rules. |
-| [architecture-decisions.md](../04-architecture/architecture-decisions.md) | Records `ADR-001`–`ADR-010`. This document reflects those decisions and does not change their status. `ADR-006` remains Proposed. |
+| [architecture-decisions.md](../04-architecture/architecture-decisions.md) | Records `ADR-001`–`ADR-010`. This document reflects those decisions and does not change their status. `ADR-006` is Accepted on `2026-12-29`. |
 | [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md) and [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md) | Define domain entities, invariants, and classification concepts. This document references them without changing their status or resolving any Open Question. |
 | Business and Product documentation | Provide the approved Business baseline and the pending-review Product baseline. This document assumes no additional product decisions beyond documented sources. |
 
@@ -95,7 +95,7 @@ Persistence therefore cannot be treated as an incidental save step. MIZAN needs 
 - Inputs are **synthetic CSV files** (`PD-08`, `CN-03`, `ADR-003` recorded).
 - MIZAN is **read-only** toward source financial records (`PD-11`, `CN-05`, `CN-06`, `ADR-004` recorded).
 - Matching is **Conservative Matching** (`PD-10`, `CN-07`, `ADR-005` recorded).
-- The intended stack includes **PostgreSQL** (`PD-13`). Its detailed persistence role is proposed in `ADR-006` (Proposed).
+- The intended stack includes **PostgreSQL** (`PD-13`). Its persistence role is recorded in `ADR-006` (Accepted).
 - Persistence is a **supporting logical component** that owns no business rules (`component-architecture.md` §4, §6.4).
 
 `[Verified Fact]` No live source integration, production deployment, or cloud storage is assumed (`PD-09`, `CN-04`, `ASM-013`).
@@ -133,7 +133,7 @@ The principles below restate existing business, domain, and architecture rules f
 
 ## 3. Conceptual Storage Responsibilities
 
-`[Assumption]` The categories below are conceptual information groupings. They are not physical tables, columns, schemas, or modules. Exact structures remain deferred to Technical Design (`ADR-006` is Proposed).
+`[Assumption]` The categories below are conceptual information groupings. They are not physical tables, columns, schemas, or modules. Exact structures remain deferred to Technical Design (`ADR-006` is Accepted).
 
 ### 3.1 Information Categories MIZAN Must Retain
 
@@ -490,7 +490,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **No binary floating-point for money** | Financial amounts, totals, differences, gross-to-net comparisons, and evidence amounts must not use binary floating-point representation. | `[Project Decision]` Project Owner requirement; `data-architecture-overview.md` §9; `canonical-data-model.md` §6.3 |
 | **Exact decimal semantics** | Conceptual money values use exact decimal semantics. | `[Project Decision]` Project Owner requirement |
-| **PostgreSQL `NUMERIC` as a possible direction** | PostgreSQL `NUMERIC` is a possible implementation direction for decimal amounts. It is not a finalized schema decision. | `[Assumption]` consistent with `ADR-006` (Proposed); no schema is defined here |
+| **PostgreSQL `NUMERIC` as a possible direction** | PostgreSQL `NUMERIC` is a possible implementation direction for decimal amounts. It is not a finalized schema decision. | `[Assumption]` consistent with `ADR-006` (Accepted); no schema is defined here |
 | **Precision and scale deferred** | Exact decimal precision, scale, and rounding rules remain deferred to Technical Design. | `[Out of Scope]` `data-architecture-overview.md` §9; `canonical-data-model.md` §6.3 |
 | **Currency** | Currency is `EGP` only in current scope. No other currency or FX concept is present. | `[Verified Fact]` `PD-06`, `CN-02`; `OQ-008`, `OQ-009` out of scope |
 
@@ -531,7 +531,7 @@ flowchart LR
 - `[Verified Fact]` No persistence path silently overwrites or deletes original source evidence (`PD-11`, `BR-020`, `PR-005`, `PR-006`).
 - `[Verified Fact]` Prior run history and outcomes remain available and are not overwritten or lost (`PR-058`, `BR-018`).
 - `[Verified Fact]` Recorded boundary outcomes, candidate sets, and unresolved markers are retained as recorded. They are not silently removed when a later run produces different results (`PR-031`, `PR-053`, `PR-058`).
-- `[Verified Fact]` Derived objects are not all assumed immutable. A conceptual distinction exists between immutable source evidence and derived data; detailed versioning and update rules remain for Technical Design where unresolved (`ADR-006` proposed).
+- `[Verified Fact]` Derived objects are not all assumed immutable. A conceptual distinction exists between immutable source evidence and derived data; detailed versioning and update rules remain for Technical Design where unresolved (`ADR-006` is accepted).
 - `[Out of Scope]` A general audit-log implementation, retention period, backup policy, or recovery guarantee is not invented here.
 - `[Open Question]` Retention scope for investigation status and notes remains unresolved (`OQ-025`, `PR-055`).
 
@@ -543,20 +543,20 @@ flowchart LR
 
 | Aspect | Current Direction | Status / References |
 | :--- | :--- | :--- |
-| **Persistence technology** | PostgreSQL is the intended primary relational persistence technology. | `[Project Decision]` intended stack (`PD-13`, `ADR-006` Proposed) |
+| **Persistence technology** | PostgreSQL is the intended primary relational persistence technology. | `[Project Decision]` intended stack (`PD-13`, `ADR-006` Accepted) |
 | **Architecture style** | Modular Monolith: one local application with logically separated internal areas. | `[Project Decision]` `PD-12`; `ADR-001` recorded |
 | **Deployment** | Local Developer Tool. | `[Project Decision]` `PD-09`, `CN-04`; `ADR-002` recorded |
 | **Source inputs** | Synthetic CSV files for the four source categories. | `[Project Decision]` `PD-08`, `CN-03`; `ADR-003` recorded |
-| **Processing technology** | Python and Polars are named in the intended stack. | `[Project Decision]` `PD-13`; `ADR-007` Proposed |
+| **Processing technology** | Python and Polars are named in the intended stack. | `[Project Decision]` `PD-13`; `ADR-007` Accepted |
 
 ### 13.2 What the PostgreSQL Direction Does Not Define
 
-- `[Verified Fact]` PostgreSQL's conceptual role does not define a physical schema, table design, data types, keys, constraints, indexes, or migrations (`ADR-006` Proposed; `data-architecture-overview.md` §7.3).
+- `[Verified Fact]` PostgreSQL's conceptual role does not define a physical schema, table design, data types, keys, constraints, indexes, or migrations (`ADR-006` Accepted; `data-architecture-overview.md` §7.3).
 - `[Assumption]` No separate database or schema per module or logical domain is assumed. The logical persistence domains in §4 are conceptual and may share one local database.
 - `[Verified Fact]` No object-storage service is assumed.
 - `[Verified Fact]` No distributed storage architecture is assumed.
 - `[Verified Fact]` No production-scale, high-availability, or cloud-storage requirement is established (`PD-09`, `CN-04`).
-- `[Verified Fact]` `ADR-006` remains **Proposed**. Its detailed persistence role and rationale await Project Owner review. This document does not change its status.
+- `[Verified Fact]` `ADR-006` is **Accepted** on `2026-12-29`. Schema and migration design remain separate. This document does not change its status.
 - `[Out of Scope]` Backup, recovery, replication, retention periods, archiving, and physical storage mechanisms (`OQ-025`).
 
 ### 13.3 Component Context
@@ -589,8 +589,8 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 
 | Proposed ADR | Dependency | Current Status |
 | :--- | :--- | :--- |
-| `ADR-006` — PostgreSQL as the Intended Persistence Technology | Defines the intended relational persistence role. This document describes conceptual responsibilities within that direction without finalizing schema or rationale. | **Proposed** — not treated as approved |
-| `ADR-007` — Python and Polars for Data Processing | Defines the proposed processing technology. No processing implementation or storage access mechanism is defined here. | **Proposed** — not treated as approved |
+| `ADR-006` — PostgreSQL as the Intended Persistence Technology | Defines the accepted relational persistence role. This document describes conceptual responsibilities within that direction without finalizing schema. | **Accepted** (`2026-12-29`) |
+| `ADR-007` — Python and Polars for Data Processing | Defines the accepted processing technology. No processing implementation or storage access mechanism is defined here. | **Accepted** (`2026-12-29`) |
 | `ADR-008` — Separation of Business Reconciliation Outcomes and Technical Processing Outcomes | Defines the conceptual separation retained between financial and technical conditions. | **Proposed** — not treated as approved |
 | `ADR-009` — Evidence and Provenance as First-Class Architectural Concerns | Defines the retention of evidence packets and provenance with outcomes. | **Proposed** — not treated as approved |
 | `ADR-010` — Explicit Run Identity and Controlled Reprocessing | Defines run identity, run history retention, and controlled reprocessing. | **Proposed** — not treated as approved |
@@ -662,5 +662,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added §7.2 rules covering retained outcome data for KPI evaluation (`PR-069`) and the separation of retained run history from the defined Run Comparison operation. No Open Question resolved and no status changed. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation: corrected the stale §1.5 path note and §14.3 local path row to state that `DOCUMENTATION_INDEX.md` §5.B lists the approved ten-folder structure, including `05-data-architecture/` and `06-technical-design/`. No persistence rule, identifier, Open Question, or status changed. |
 | `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model in §8.1, §8.2, and §10.1 (new integrity requirement 2a). Declared outcomes are kept distinct from evaluated results. No other persistence rule, Open Question, or status changed. |
-
-
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

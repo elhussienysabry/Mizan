@@ -67,8 +67,8 @@ Source ingestion therefore cannot be a simple load-and-clean step. The ingestion
 **Out of Scope:**
 
 - `[Out of Scope]` Actual CSV schemas, column names, delimiter formats, vendor export formats, or file layout specifications (`OQ-003`, `OQ-005`).
-- `[Out of Scope]` A specific CSV library or implementation technology (`ADR-007` is Proposed).
-- `[Out of Scope]` PostgreSQL tables, columns, SQL types, constraints, indexes, migrations, and physical storage structures (`ADR-006` is Proposed).
+- `[Out of Scope]` A specific CSV library or implementation technology (`ADR-007` is Accepted).
+- `[Out of Scope]` PostgreSQL tables, columns, SQL types, constraints, indexes, migrations, and physical storage structures (`ADR-006` is Accepted).
 - `[Out of Scope]` UI screens, CLI commands, API responses, upload mechanisms, and report layouts (`OQ-006`).
 - `[Out of Scope]` Matching algorithms, candidate criteria, eligibility rules, and tolerance values (`OQ-004`, `OQ-010`, `OQ-022`, `OQ-024`).
 - `[Out of Scope]` Exact duplicate-detection policy where not established.
@@ -286,7 +286,7 @@ flowchart TB
 - `[Verified Fact]` Invalid or rejected records remain preserved with original values, file/snapshot reference, and source location. They are not deleted, repaired, or substituted (`PR-003`–`PR-005`; `BR-020`).
 - `[Verified Fact]` A rejected record receives an explicit validation reason and stage-level processing outcome with a reason, and remains traceable through its preserved source evidence (`PR-004`, `PR-045`; `BR-015`).
 - `[Verified Fact]` Preserved raw records are never rewritten to reflect validation outcomes. A validation outcome is recorded in a Validation Result that references the preserved record, not by editing the record (`PR-005`, `PR-004`; `BR-002`).
-- `[Verified Fact]` Exact physical representation of preserved records and original files is deferred (`ADR-006` is Proposed).
+- `[Verified Fact]` Exact physical representation of preserved records and original files is deferred (`ADR-006` is Accepted).
 
 ---
 
@@ -599,3 +599,4 @@ All existing Open Questions remain unresolved. No Open Question is resolved, dow
 | `2026-12-18` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/05-data-architecture/source-data-and-ingestion-model.md` covering purpose and scope, ingestion context and source categories, ingestion principles, conceptual ingestion lifecycle aligned with stages A–D, Source File model, Raw Source Record model, file-level and record-level validation, validation results and technical exceptions, valid and invalid record handling, duplicate and repeated input handling, ingestion summary, reprocessing and snapshot considerations, security and integrity, relevant Open Questions, and references. No existing document was modified, and no identifier was created, renumbered, or resolved. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: aligned §13.1 with the Input Snapshot entity in `canonical-data-model.md` §5.2 (insert-once declaration), and referenced the defined Run Comparison operation in §13.3 instead of an unspecified comparison. No Open Question resolved and no status changed. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation: corrected the stale §1.5 path note and §15.3 local path row to state that `DOCUMENTATION_INDEX.md` §5.B lists the approved ten-folder structure, including `05-data-architecture/` and `06-technical-design/`. No ingestion rule, identifier, Open Question, or status changed. |
+| `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |

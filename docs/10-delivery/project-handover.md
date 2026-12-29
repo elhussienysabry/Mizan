@@ -158,7 +158,7 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 
 `[Verified Fact]` The data flow has twelve stages, labelled `A` to `L`: input acquisition, validation and readiness, source preservation, canonical representation, unit and match group preparation, orchestration, conservative matching, boundary outcome management, discrepancy and exception management, evidence and investigation, run management, and reporting. Stage `L` has no owning technical design area (`AR-05`).
 
-`[Verified Fact]` Component dependency rules are stated in the component document but are not recorded as a decision, and no registered Open Question covers them (`AR-06`). Treat them as unapproved guidance.
+`[Verified Fact]` Component dependency-direction principles are approved in principle on `2026-12-29` and recorded in [component-architecture.md](../04-architecture/component-architecture.md) §11.3. Persistence remains the lowest supporting component, durable-state consumers depend on Persistence, domain components do not depend on User Interaction Boundary, and dependencies must not form cycles. Detailed mapping of the 16 logical components into Python packages or modules is deferred; do not treat a package structure as approved.
 
 ### 5.8 Domain invariants and financial principles
 
@@ -181,7 +181,7 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 
 ### 5.9 Key technical design entry points
 
-`[Verified Fact]` All 14 documents in `06-technical-design/` are approved by the Project Owner. Thirteen record `Approved` in metadata; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) still records `Draft / Pending Review` and its proposed entries `Q-1`–`Q-3` remain pending.
+`[Verified Fact]` All 14 documents in `06-technical-design/` are approved by the Project Owner. Thirteen record `Approved` in metadata; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) still records `Draft / Pending Review` and its metadata conflict is preserved. Its entries `Q-1`–`Q-3` were deferred by the Project Owner on `2026-12-29` and remain pending.
 
 | If you need to know… | Read |
 | :--- | :--- |
@@ -311,6 +311,8 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 - Any user-facing surface waits for `OQ-006`.
 - Delay classification waits for `OQ-022`. Retention waits for `OQ-025`. Gross-to-net explanation remains deferred.
 
+`[Verified Fact]` The Project Owner approved the local verification route on `2026-12-29` as the first Phase 8.8 deliverable. Once Phase 8.8 is separately authorized, establish the route before implementing matching evaluation logic. The route is approved but not built or executed; its acceptance criteria are in [testing-strategy-and-technical-verification.md](../06-technical-design/testing-strategy-and-technical-verification.md) §6.2.
+
 `[Verified Fact]` Record every result you claim. A claim without a recorded check does not count.
 
 ### 5.15 Current documentation state
@@ -338,12 +340,12 @@ This document is `Approved` by the Project Owner. Approval applies to the docume
 - The component count is 16 in the component document and 16 in the index description; the earlier index description of 15 was corrected in this reconciliation (`AR-03`).
 - The technical design overview says "12 primary design areas" and "twelve" in its supporting note; the earlier "eleven" was corrected (`AR-04`).
 - Legacy folder-name references in `DOCUMENTATION_STANDARDS.md`, `technical-design-overview.md`, the `01-business/` references, and the five `05-data-architecture/` path notes were corrected in this reconciliation. `ASM-001` still says nine directories although ten exist, and `OQ-027` remains a register-path question; both are preserved for Project Owner decision (`AR-09`).
-- `run-comparison-design.md` is approved with all 14 technical design documents, but its own metadata and text still read `Draft / Pending Review` / "approval has not been granted"; its proposed entries `Q-1`–`Q-3` remain pending.
+- `run-comparison-design.md` is approved with all 14 technical design documents, but its own metadata and text still read `Draft / Pending Review` / "approval has not been granted"; the metadata conflict is preserved. Its entries `Q-1`–`Q-3` were deferred by the Project Owner on `2026-12-29` and remain pending. The smallest resolution is recorded as a proposal in run-comparison-design §1.1 and §3.9.
 - The complete `08-testing/` folder is approved, while `benchmark-design.md` and `test-evidence/README.md` still record `Draft / Pending Review`. Their approval-history entries conflict: `benchmark-design.md` carries `Approved` / Project Owner rows, and `test-evidence/README.md` states that earlier approval rows were withdrawn because approval had not been granted. The conflict is preserved.
 - The product requirement traceability tables do not compose: §9.1 is not the composition of §9.2 (`TR-01`).
 - Eleven product requirements have no recorded verification link: 7 structural and 4 policy-dependent (`TR-02`). A missing link does not prove missing coverage.
 - `PR-037` has no technical design home (`TR-03`).
-- The module boundary and dependency-direction rules are undocumented as a decision, with no registered Open Question (`AR-06`).
+- Dependency-direction principles are approved in principle on `2026-12-29` and recorded in component-architecture §11.3. Detailed mapping of the 16 logical components into Python packages or modules is deferred, and no registered Open Question covers it (`AR-06`). Do not claim package-level architecture is approved.
 - [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) lists `09-decisions/` (four documents) and `10-delivery/` (three documents) in its inventory, and all ten folders as approved at folder level. Its current revision remains `Draft / Pending Review` awaiting Project Owner review. `OQ-027` still records a path question for the assumptions register, and that question stays open.
 
 ---
@@ -408,3 +410,5 @@ Decision evidence and verification:
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded that the six `OQ-004` matching policy groups are approved and that exact source attributes and link keys remain under `OQ-003`. Updated the Open Questions summary and the work-that-waits list. No risk, `ADR` status, approval metadata, or implementation authorization changed; Project Owner re-review is required. |
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the Project Owner-approved Phase 8.7 final package: `OQ-003` boundary keys and the `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-023`, and `OQ-024` decisions. Updated the Open Questions table and work-that-waits list. External source-contract limitations remain. No risk, `ADR` status, approval metadata, or implementation authorization changed. |
 | `2026-12-29` | `Approved` | Project Owner | Approved the revised Phase 8.7 handover and accepted `ADR-006` and `ADR-007`. Phase 8.8 start remains unauthorized. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Active status and gap references now point to component-architecture §11.3 and the run-comparison proposal. Recorded that the local verification route is a Phase 8.8 first deliverable in testing strategy §6.2. No approval, decision, or authorization changed. |
+| `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the Project Owner decisions on `2026-12-29`: dependency-direction principles approved in principle with package mapping deferred; `Q-1`–`Q-3` deferred and the Run Comparison metadata conflict preserved; local verification route approved as the first Phase 8.8 deliverable. Phase 8.8 start remains unauthorized. No code, schema, migration, or approval status changed. |
