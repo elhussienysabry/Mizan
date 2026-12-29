@@ -15,7 +15,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-17` |
+| **Last Updated** | `2026-12-28` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [architecture-overview.md](./architecture-overview.md); [system-context-and-boundaries.md](./system-context-and-boundaries.md); [architecture-decisions.md](./architecture-decisions.md); [component-architecture.md](./component-architecture.md); [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md); [business-requirements.md](../01-business/business-requirements.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -324,7 +324,7 @@ Source Data Preservation occurs before or independently of validation outcomes a
 
 ### H. Boundary Outcome Management
 
-**Purpose:** Record boundary-level reconciliation dispositions and keep them associated with the evaluated boundary, comparison unit, and run context.
+**Purpose:** Record boundary-level reconciliation dispositions with their provenance, and keep them associated with the boundary, comparison unit, and run context.
 
 **Conceptual behavior:**
 
@@ -332,6 +332,8 @@ Source Data Preservation occurs before or independently of validation outcomes a
 - `[Verified Fact]` Keep the outcome tied to its boundary and comparison unit; outcomes from different boundaries must remain distinguishable (`PR-063`; `BR-001`).
 - `[Verified Fact]` Attach outcome context: boundary, comparison unit, input snapshot, period, run identity, and rule/configuration version (`PR-051`; `BR-018`, `BR-022`).
 - `[Verified Fact]` The outcome is a MIZAN reconciliation assessment, not a replacement for source records and not a financial action (`PD-11`; `PR-052`).
+- `[Project Decision]` Record with each disposition whether the engine evaluated the unit (`engine_evaluated`) or an external caller declared it (`caller_declared`). A repository insertion method never implies `engine_evaluated` (`ADR-011`).
+- `[Verified Fact]` A `caller_declared` outcome is not an evaluated result. It is never converted into an `engine_evaluated` outcome, and it never counts as evaluated coverage or a Confirmed Match (`ADR-011`).
 - `[Verified Fact]` Every recorded boundary outcome is preserved in Evidence Management, whether or not a financial discrepancy condition applies (`PR-047`; `BR-017`).
 - `[Verified Fact]` Only outcomes with applicable observable financial conditions proceed to Discrepancy Classification. A `Confirmed Match` is not automatically a discrepancy; an `Ambiguous Candidate` is not automatically a confirmed financial error; an `Unmatched / Exception` outcome does not prove loss, fraud, or root cause (`PR-021`, `PR-028`; `BR-014`).
 
@@ -340,7 +342,7 @@ Source Data Preservation occurs before or independently of validation outcomes a
 | Dimension | Meaning in the Flow | Must Not Be Used To |
 | :--- | :--- | :--- |
 | **Stage-level processing outcome** | Per eligible in-scope source record: processed successfully, rejected with reason, or marked not applicable under a declared processing rule. | Replace a boundary disposition or create a financial exception from a technical rejection alone. |
-| **Boundary-level reconciliation disposition** | Per eligible comparison unit at one boundary: `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`. | Represent a run status, a technical validation failure, or a stage-level rejection. |
+| **Boundary-level reconciliation disposition** | Per eligible comparison unit at one boundary: `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`, with `disposition_provenance` stating whether the engine evaluated the unit or a caller declared the disposition. | Represent a run status, a technical validation failure, or a stage-level rejection; treat a declared disposition as an evaluated result. |
 | **Run status** | The status of the reconciliation run as a whole. | Change, mask, or replace any boundary disposition (`PR-062`). |
 | **Technical processing condition** | A validation or processing condition with a reason. | Become a financial discrepancy or a boundary disposition (`PR-004`, `PR-045`; `ADR-008`). |
 
@@ -1048,3 +1050,4 @@ flowchart TB
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/04-architecture/data-flow-and-processing-architecture.md` covering metadata, data flow overview, stages A–L, Mermaid end-to-end data flow diagram, boundary-specific data flow, lineage and provenance, failure and exception paths, integrity guardrails, traceability, dependencies/assumptions/open questions, references, and change history. |
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: pointed the stage K and §7 reprocessing statements at the defined Run Comparison operation, and separated the identity structure (defined) from the identity component list (open under `OQ-004`). No Open Question resolved and no status changed. |
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Refined raw source preservation before validation and invalid/rejected-record traceability, qualified boundary outcomes for financial classification, separated `OQ-004` matching criteria from `OQ-022` timing classification, aligned `OQ-023` narrative with the register classification, and aligned Persistence supporting direction. No identifiers or statuses changed. |
+| `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model in stage H and its separate-dimensions table: each disposition records `engine_evaluated` or `caller_declared`, and a declared outcome is never an evaluated result. No stage, guardrail, Open Question, or status changed. |

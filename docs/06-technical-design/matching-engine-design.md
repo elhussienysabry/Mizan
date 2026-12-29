@@ -16,9 +16,10 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-28` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [canonical-processing-design.md](./canonical-processing-design.md) (`Approved`) |
+| **Governing Decision for Provenance** | [ADR-011](../04-architecture/architecture-decisions.md) (`Accepted`) |
 | **Primary Upstream Sources** | Domain, Data Architecture, Architecture, Product, and Business documents listed in §8 |
 
 This document is `Approved`. It defines the proposed technical structure and behavior of the Matching Engine, not an algorithm or implementation. PostgreSQL persistence and Python/Polars processing remain proposed directions (`ADR-006`, `ADR-007`).
@@ -29,20 +30,22 @@ This document is `Approved`. It defines the proposed technical structure and beh
 
 `[Project Decision]` Matching is evidence-based, read-only, and never modifies source records or performs financial actions. Financial and technical conditions remain separate: this engine produces boundary dispositions, not technical validation results or confirmed financial loss conclusions.
 
+`[Project Decision]` This document governs dispositions that the engine produces by evaluation. Every such outcome carries `disposition_provenance = engine_evaluated`. A disposition supplied by an external caller is recorded with `disposition_provenance = caller_declared`; it is not a result of this engine and does not imply that any step in §2 ran (`ADR-011`, §4.1).
+
 `[Out of Scope]` Matching implementation code, scoring systems, machine-learning matching, final matching rules, numerical thresholds, weights, priorities, ranking heuristics, database migrations, API/CLI contracts, and synthetic datasets. Exact rules and parameters remain unresolved under `OQ-004` and related questions (§7).
 
 ---
 
 ## 2. Matching Flow
 
-`[Verified Fact]` Each eligible comparison unit receives exactly one boundary-level disposition for its declared boundary. The engine operates on run-scoped canonical records and declared rule/configuration context.
+`[Verified Fact]` Each eligible comparison unit receives exactly one boundary-level disposition for its declared boundary. Every recorded outcome also states how the disposition came to exist (§4.1). The engine operates on run-scoped canonical records and declared rule/configuration context.
 
 1. **Receive eligible comparison units.** Accept eligible, run-scoped units with their boundary, member canonical-record references and composition (`1:1`, `1:N`, or `N:1`), eligibility basis, and run context. Reject units with broken references or inconsistent run/boundary context as technical contract failures, not financial outcomes.
 2. **Identify the relevant boundary.** Use the unit's declared boundary: Orders ↔ Payments, Payments ↔ Gateway Settlements, or Gateway Settlements ↔ Bank Transactions. The boundary determines which stages, record types, amount concepts, dates, and composition are relevant.
 3. **Evaluate available evidence.** Evaluate the evidence supplied by the member canonical records under the declared rule/configuration version: source references, `EGP` amounts and concepts, event/record types, statuses, relevant dates, batch membership, documented components, and relationship composition. Missing, unavailable, truncated, or conflicting evidence remains explicit.
 4. **Identify possible relationships.** Identify candidate relationships and compositions permitted by the declared rules. Candidates are supporting possibilities, not decisions. No candidate is discarded, merged, ranked, or selected arbitrarily; candidate relationships support `1:1`, `1:N`, and `N:1` composition where applicable.
 5. **Assess evidence sufficiency.** Evaluate whether available evidence establishes a relationship, leaves multiple plausible candidates, or confirms no supported counterpart. Sufficiency requires declared-rule compliance, sufficient disambiguation, supported composition, and no unresolved contradiction or missing required evidence. Equal amounts or similar dates alone do not establish sufficiency.
-6. **Produce the boundary disposition.** Record exactly one of `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`, with a reason category or explicit unresolved marker. Attach a Match Group for a confirmed relationship and a Candidate Set for an ambiguous outcome, as applicable; an unmatched outcome has neither.
+6. **Produce the boundary disposition.** Record exactly one of `Confirmed Match`, `Ambiguous Candidate`, or `Unmatched / Exception`, with a reason category or explicit unresolved marker, and record `disposition_provenance = engine_evaluated` because this engine evaluated the unit. Attach a Match Group for a confirmed relationship and a Candidate Set for an ambiguous outcome, as applicable; an unmatched outcome has neither.
 7. **Preserve supporting evidence.** Assemble the evidence packet for the outcome, linking participating records, compared amounts, provenance, rule version, reasons, candidate or confirmed composition, and explicit missing/conflicting evidence markers. The packet and outcome remain traceable to the run and source evidence.
 
 `[Verified Fact]` Matching uses only evidence preserved or derived in the current run context. It does not repair missing values, infer undocumented components, or convert a technical validation failure into a boundary disposition.
@@ -75,6 +78,30 @@ This document is `Approved`. It defines the proposed technical structure and beh
 | **Unmatched / Exception** | No supported counterpart can be confirmed, and the unit is not ambiguous under declared candidate criteria. | Neither Match Group nor Candidate Set; reason category or explicit unresolved marker and evidence packet. | Missing money, financial loss, failed payment, gateway or bank failure, or a confirmed cause. |
 
 **Use of Candidate Sets and Match Groups.** A Match Group exists only for a `Confirmed Match` and preserves which record(s) correspond to which counterpart(s), including multi-record composition. A Candidate Set exists only for an `Ambiguous Candidate` and preserves all plausible candidates without selecting one; it cannot be edited into a confirmed match. `Unmatched / Exception` has neither. Stage-level processing outcomes and run status remain separate from these boundary dispositions.
+
+### 4.1 Declared and Evaluated Dispositions
+
+`[Project Decision]` Every recorded boundary outcome carries one `disposition_provenance` value (`ADR-011`). The value states how the disposition came to exist. It does not state how much evidence supports it, and it does not state a financial conclusion.
+
+| Value | Meaning | Produced by |
+| :--- | :--- | :--- |
+| `caller_declared` | An external caller supplied this disposition explicitly. No matching evaluation is implied, and no step in §2 is implied. | Only the declared-recording path. |
+| `engine_evaluated` | The MIZAN engine produced this disposition by evaluating the comparison unit under the run's bound rule/configuration version, following §2. | Only the matching evaluation path. |
+
+`[Project Decision]` A caller-declared outcome uses the same three disposition values and the same conditional structure as an evaluated outcome. It may carry a Match Group or a Candidate Set that matches its disposition. That composition is **declared**: it does not establish that a relationship was evaluated, that evidence was sufficient, or that a comparison happened.
+
+`[Project Decision]` Provenance comes from the producing application code path, never from a user role. Writing a row through a repository insertion method never implies `engine_evaluated`; the writing path must state the value. `OQ-006` (interaction surface) remains open, and no user role is invented here.
+
+`[Project Decision]` A declared outcome is not an evaluated result. These reads must check provenance:
+
+| Question | Correct Read |
+| :--- | :--- |
+| Did the engine evaluate this unit? | Only an `engine_evaluated` outcome says yes. |
+| Does this outcome count as evaluated coverage or a confirmed-match count? | Only `engine_evaluated` outcomes count. Declared outcomes are reported in their own group. |
+| Can a declared outcome be replaced by a later evaluation of the same unit? | No. One outcome exists per `(run_id, comparison_unit_id)`. A later evaluation needs a new Matching Run and its own Comparison Unit. |
+| Did the caller's declared composition become an evaluated match? | No. It stays declared. |
+
+`[Verified Fact]` The disposition value alone never establishes provenance. Two outcomes with the same disposition and different provenance are different records with different meanings.
 
 ### Illustrative Applications
 
@@ -112,6 +139,7 @@ Every outcome must be explainable from traceable evidence. The Evidence Packet a
 | **Source provenance** | References through raw source records to files, source locations, and input snapshot; traceability is backward to source evidence and forward to outcomes. |
 | **Rule/configuration version** | The immutable declared rule version applied, including provisional labeling where applicable. |
 | **Reasons supporting the outcome** | Disposition, reason category or explicit unresolved marker, and the declared rule/evidence basis for the decision. |
+| **Disposition provenance** | `caller_declared` or `engine_evaluated`, with the recording path. A declared outcome states no rule/evidence basis for a decision, because no evaluation occurred. |
 | **Missing or conflicting evidence** | Explicit unavailable/missing markers, limited or truncated references, contradictions, and insufficient-evidence state. |
 | **Conditional composition** | Match Group composition for `Confirmed Match`, or the complete unranked Candidate Set for `Ambiguous Candidate`. |
 | **Run context** | Run identity, snapshot, boundary, comparison unit, and period context where supplied. |
@@ -139,7 +167,7 @@ Each part of this design rests on existing identifiers. No new identifier is int
 
 ## 7. Dependencies and Open Questions
 
-`[Open Question]` No existing Open Question is resolved by this document.
+`[Open Question]` No existing Open Question is resolved by this document. `ADR-011` adds provenance values and resolves no rule, tolerance, criterion, or interaction question (`OQ-004`, `OQ-006` stay open).
 
 | Open Question | Structural Design That Can Proceed | Decisions Still Blocked / Provisional |
 | :--- | :--- | :--- |
@@ -182,3 +210,4 @@ Architecture, product, and business:
 | `2026-12-19` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of the proposed Matching Engine design. |
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review. Added §6.1 upstream traceability to existing `PR`/`BR`/`CAP`/`ADR` identifiers and stated the responsibility split with Run Comparison; narrowed the `OQ-004` effect so the comparison mechanism is not presented as blocked. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-28` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Added the `ADR-011` provenance model at the Project Owner's direction: §1.2 scope note, §2 intent and step 6, new §4.1 on declared and evaluated dispositions, and a provenance row in the §6 evidence elements. No matching rule, tolerance, criterion, composition rule, or Open Question changed; `OQ-004` remains unresolved. Project Owner re-review required. |

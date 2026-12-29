@@ -26,6 +26,7 @@ No update or delete operation is exposed for any structure here.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -207,6 +208,39 @@ def _insert_run(
     session.add(row)
     session.flush()
     return row
+
+
+def _insert_unit(
+    session: Session,
+    *,
+    run: MatchingRun,
+    unit: ComparisonUnit,
+    recorded_at: datetime,
+) -> None:
+    session.add(
+        ComparisonUnitModel(
+            comparison_unit_id=unit.comparison_unit_id,
+            matching_run_id=run.matching_run_id,
+            boundary=unit.boundary.value,
+            composition=unit.composition.value,
+            eligibility_state=unit.eligibility.value,
+            eligibility_basis=unit.eligibility_basis,
+            recorded_at=recorded_at,
+        )
+    )
+    session.flush()
+    session.add_all(
+        [
+            ComparisonUnitMember(
+                matching_run_id=run.matching_run_id,
+                canonicalization_run_id=run.canonicalization_run_id,
+                comparison_unit_id=unit.comparison_unit_id,
+                canonical_record_id=member.canonical_record_id,
+            )
+            for member in unit.members
+        ]
+    )
+    session.flush()
 
 
 def _get_run(session: Session, matching_run_id: uuid.UUID) -> MatchingRun:
@@ -400,59 +434,84 @@ class MatchingRepository:
             )
             return _to_run_record(row, rule_version)
 
+    def get_run(self, matching_run_id: uuid.UUID) -> MatchingRunRecord | None:
+        """Read one stored matching run with its resolved context."""
+        with self._session_factory() as session:
+            row = session.get(MatchingRun, matching_run_id)
+            if row is None:
+                return None
+            rule_version = session.get(RuleConfigurationVersion, row.rule_version_id)
+            if rule_version is None:
+                raise MatchingRunStateError(
+                    f"rule configuration version not found: {row.rule_version_id}"
+                )
+            return _to_run_record(row, rule_version)
+
     def create_comparison_unit(self, unit: ComparisonUnit, *, recorded_at: datetime) -> None:
         """Insert one comparison unit with its members in one transaction."""
+        self.record_comparison_units((unit,), recorded_at=recorded_at)
+
+    def record_comparison_units(
+        self,
+        units: Sequence[ComparisonUnit],
+        *,
+        recorded_at: datetime,
+    ) -> None:
+        """Insert declared comparison units with their members in one transaction."""
         _check_timezone(recorded_at, "recorded_at")
-        members = tuple(
-            (member.canonical_record_id, member.canonical_record_type, member.side)
-            for member in unit.members
+        batch = tuple(units)
+        if not batch:
+            return
+
+        run_ids = {unit.run_id for unit in batch}
+        _require(
+            len(run_ids) == 1,
+            "every comparison unit in one batch must belong to the same matching run",
         )
-        _check_composition_counts(
-            boundary=unit.boundary,
-            composition=unit.composition,
-            members=members,
+        unit_ids = [unit.comparison_unit_id for unit in batch]
+        _require(
+            len(unit_ids) == len(set(unit_ids)),
+            "a comparison unit batch must not repeat a comparison unit identity",
         )
+
+        members_by_unit = {}
+        for unit in batch:
+            members = tuple(
+                (member.canonical_record_id, member.canonical_record_type, member.side)
+                for member in unit.members
+            )
+            _check_composition_counts(
+                boundary=unit.boundary,
+                composition=unit.composition,
+                members=members,
+            )
+            members_by_unit[unit.comparison_unit_id] = members
 
         with session_scope(self._session_factory) as session:
-            run = _get_run(session, unit.run_id)
+            run = _get_run(session, next(iter(run_ids)))
             _require_writable(run)
-            _require(
-                unit.boundary.value in run.declared_boundaries,
-                f"the boundary {unit.boundary.label} is not declared for this matching run",
-            )
 
-            records = _load_canonical_records(session, tuple(member[0] for member in members))
-            _check_member_sides(
-                boundary=unit.boundary,
-                members=members,
-                canonicalization_run_id=run.canonicalization_run_id,
-                records=records,
-            )
-
-            session.add(
-                ComparisonUnitModel(
-                    comparison_unit_id=unit.comparison_unit_id,
-                    matching_run_id=run.matching_run_id,
-                    boundary=unit.boundary.value,
-                    composition=unit.composition.value,
-                    eligibility_state=unit.eligibility.value,
-                    eligibility_basis=unit.eligibility_basis,
-                    recorded_at=recorded_at,
-                )
-            )
-            session.flush()
-            session.add_all(
-                [
-                    ComparisonUnitMember(
-                        matching_run_id=run.matching_run_id,
-                        canonicalization_run_id=run.canonicalization_run_id,
-                        comparison_unit_id=unit.comparison_unit_id,
-                        canonical_record_id=canonical_record_id,
-                    )
+            records = _load_canonical_records(
+                session,
+                tuple(
+                    canonical_record_id
+                    for members in members_by_unit.values()
                     for canonical_record_id, _, _ in members
-                ]
+                ),
             )
-            session.flush()
+            for unit in batch:
+                _require(
+                    unit.boundary.value in run.declared_boundaries,
+                    f"the boundary {unit.boundary.label} is not declared for this matching run",
+                )
+                _check_member_sides(
+                    boundary=unit.boundary,
+                    members=members_by_unit[unit.comparison_unit_id],
+                    canonicalization_run_id=run.canonicalization_run_id,
+                    records=records,
+                )
+            for unit in batch:
+                _insert_unit(session, run=run, unit=unit, recorded_at=recorded_at)
 
     def record_boundary_evaluation(
         self,

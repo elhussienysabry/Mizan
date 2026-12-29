@@ -12,13 +12,15 @@
 | **Project Phase** | **`Architecture & System Design`** |
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
-| **Last Updated** | `2026-12-17` |
+| **Last Updated** | `2026-12-28` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Source Documents** | [architecture-overview.md](./architecture-overview.md); [system-context-and-boundaries.md](./system-context-and-boundaries.md); [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md); [business-requirements.md](../01-business/business-requirements.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
 This document is **not** `Approved`. The Coding / Documentation Agent must not mark it `Approved` or approve its contents on behalf of the Project Owner.
+
+`[Project Decision]` Exception recorded on `2026-12-28`: the Project Owner approved `ADR-011` (Boundary Outcome Provenance) directly. That one decision record carries `Accepted` status. The containing document keeps its `Draft / Pending Review` status, and no other ADR status changed.
 
 `[Verified Fact]` MIZAN is not implemented. No application code, deployment, schema, API, or measured result exists at the time of this draft.
 
@@ -34,7 +36,7 @@ Architecture decisions are recorded to make the reasoning, alternatives, consequ
 
 - A consistent ADR methodology and status vocabulary.
 - Summary of the existing architectural baseline (`PD-06`–`PD-13`).
-- Ten ADRs covering architecture style, deployment, input boundary, source integrity, matching philosophy, persistence, processing technology, outcome separation, evidence/provenance, and run identity.
+- Eleven ADRs covering architecture style, deployment, input boundary, source integrity, matching philosophy, persistence, processing technology, outcome separation, evidence/provenance, run identity, and boundary-outcome provenance.
 - A register of deferred architecture decisions linked to existing Open Questions.
 - A decision dependency map, trade-off summary, and preserved Open Questions/constraints.
 
@@ -305,6 +307,25 @@ Every decision record in §5 contains:
 
 ---
 
+### ADR-011: Boundary Outcome Provenance
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-011` (document-local) |
+| **Title** | Boundary Outcome Provenance |
+| **Status** | **Accepted** — approved by the Project Owner on `2026-12-28` |
+| **Context** | A boundary outcome records one of three dispositions for one comparison unit. Two different origins can produce such a row. An explicit external caller can declare a disposition without any matching evaluation. The MIZAN engine can produce a disposition by evaluating the unit under the run's declared rule version. Without a stored marker, these two rows are identical, so a declared disposition could be read as an evaluated result, and could count as reconciliation coverage. The approved Matching Engine design and the approved Physical Database Design currently state that the engine produces the disposition and that an outcome row exists only when evaluation completes. |
+| **Decision** | `[Project Decision]` Every newly persisted boundary outcome records `disposition_provenance`, with exactly one of two values: `caller_declared` (the disposition was supplied explicitly by an external caller; no matching evaluation is implied) or `engine_evaluated` (the disposition was produced by an actual matching evaluation by the MIZAN engine under approved evaluation rules). The column is `NOT NULL`, has no server default, and is restricted by a `CHECK` constraint to these two values. A repository insertion method alone never implies `engine_evaluated`. Provenance is determined by the producing application code path, not by a user role. One outcome per `(run_id, comparison_unit_id)` is preserved: a declared outcome is never replaced, mutated, or converted into an evaluated outcome, and a later evaluation needs a new Matching Run and its own Comparison Unit. `caller_declared` outcomes may carry disposition-aligned Match Groups or Candidate Sets; that composition is declared and does not establish evaluation, evidence sufficiency, or coverage. Run Comparison never classifies different provenance values as `Changed Outcome`. Historical provenance is never inferred. |
+| **Alternatives Considered** | (a) No stored marker; rely on the caller to know how a row was produced. (b) Encode the distinction inside an existing field such as `unresolved_marker`, `reason_code`, the rule version's provisional label, or an evidence-packet marker. (c) A computed constant that is not persisted. (d) A stored, checked `disposition_provenance` column with non-null values and no default. |
+| **Rationale** | Only option (d) states the distinction in storage, where every later reader can check it. Option (a) lets a declared row pass as an evaluated result. Option (b) collides with real uses of those fields: `unresolved_marker` means an unresolved disposition, `reason_code` carries a caller reason category, and the rule version labels rules, not outcomes. Option (c) cannot be checked from stored data. |
+| **Consequences** | Positive: declared and evaluated outcomes stay distinguishable; coverage, completion, and comparison checks can read one explicit value; the audit trail shows which path produced each outcome. Negative: one extra column and constraint; declared outcomes form a separate reporting population; mixed-provenance comparisons are limited. The two approved design statements in Context must now be read together with this decision. |
+| **Trade-offs** | A declared-recording path exists beside evaluation. This adds a second producer of outcome rows, and every consumer must read provenance. The alternative, hiding provenance in another field, misstates the data. `OQ-004` and `OQ-006` stay open. |
+| **Related Requirements and Constraints** | `BR-001`, `BR-002`, `BR-013`, `BR-018`, `BR-022`; `PR-021`, `PR-028`, `PR-047`–`PR-051`, `PR-062`, `PR-068`; `CAP-012`, `CAP-018`, `CAP-019`, `CAP-026`–`CAP-030`, `CAP-036`–`CAP-039`; `KPI-002` |
+| **Related Open Questions** | `OQ-004` (matching rules; provenance creates no rule), `OQ-006` (interaction surface; no user role is invented), `OQ-025` (retention of investigation context), `OQ-010`, `OQ-012`, `OQ-014`, `OQ-022`, `OQ-023`, `OQ-024` (unchanged) |
+| **References** | [matching-engine-design.md](../06-technical-design/matching-engine-design.md) §2, §4; [physical-database-design.md](../06-technical-design/physical-database-design.md) §3.2.3, §4.2; [reconciliation-execution-design.md](../06-technical-design/reconciliation-execution-design.md) §2, §5; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.3; [data-contracts-and-schemas.md](../06-technical-design/data-contracts-and-schemas.md) §3; [data-lineage-and-provenance.md](../05-data-architecture/data-lineage-and-provenance.md) §4, §6 |
+
+---
+
 ## 6. Deferred Architecture Decisions
 
 All items below are `[Open Question]` or deferred design matters. None is resolved here.
@@ -342,6 +363,7 @@ flowchart TB
     H["ADR-008\nBusiness vs Technical Outcomes"]
     I["ADR-009\nEvidence & Provenance"]
     J["ADR-010\nRun Identity & Reprocessing"]
+    K["ADR-011\nBoundary Outcome Provenance"]
 
     B --> A
     C --> B
@@ -352,13 +374,17 @@ flowchart TB
     E --> I
     E --> J
     H --> I
+    H --> K
     I --> J
+    I --> K
     A --> F
     A --> G
     C --> G
     C --> H
     F --> J
+    F --> K
     I --> F
+    J --> K
 ```
 
 ### 7.1 Reading the Map
@@ -367,6 +393,7 @@ flowchart TB
 - `ADR-003` (CSV boundary) supports the local execution direction and the separation of technical input conditions.
 - `ADR-005` (Conservative Matching) depends conceptually on outcome separation (`ADR-008`) and evidence (`ADR-009`).
 - `ADR-009` (Evidence) and `ADR-010` (Run identity) relate to persistence (`ADR-006`).
+- `ADR-011` (Boundary Outcome provenance) rests on outcome separation (`ADR-008`) and on evidence and provenance as first-class concerns (`ADR-009`). It constrains stored outcomes (`ADR-006`) and cross-run comparison (`ADR-010`).
 - These relationships are conceptual, not mandatory technical dependencies. Exact module dependencies remain for `component-architecture.md`.
 
 ---
@@ -416,6 +443,7 @@ All `OQ-001`–`OQ-027` remain unchanged and unresolved. Relevant to this docume
 - `OQ-003`, `OQ-005`, `OQ-007`, `OQ-013` — scenario details, synthetic data, severity, and targets.
 - `OQ-004` — Conservative Matching rules, candidate criteria, ambiguity criteria, and matching tolerance boundaries; `OQ-022` — business-approved timing tolerances and delay thresholds for timing-exception classification only; `OQ-023` — period cutoff and in-flight handling; `OQ-024` — order confirmation versus capture sequence.
 - `OQ-006`, `OQ-025` — interaction and retained investigation context.
+- `OQ-004`, `OQ-006`, `OQ-010`, `OQ-012`, `OQ-014`, `OQ-022`, `OQ-023`, `OQ-024`, `OQ-025` — unchanged by `ADR-011`. Provenance states who produced a disposition. It states no matching rule, tolerance, threshold, or interaction format.
 - `OQ-008`, `OQ-009`, `OQ-010`, `OQ-011`, `OQ-012`, `OQ-014`, `OQ-015` — future channels/currency and scenario scope.
 - `OQ-016`–`OQ-021` — governance, closure, routing, correction, escalation, review, and sign-off authorities.
 
@@ -468,3 +496,4 @@ All `OQ-001`–`OQ-027` remain unchanged and unresolved. Relevant to this docume
 | :--- | :--- | :--- | :--- |
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Initial creation of `docs/04-architecture/architecture-decisions.md` with ADR methodology, existing architectural baseline, ten Architecture Decision Records (`ADR-001`–`ADR-010`), deferred decisions register, decision dependency map, trade-off summary, and preserved Open Questions and constraints. |
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Clarified in ADR-005 and related references that `OQ-004` governs matching rules, candidate/ambiguity criteria, and matching tolerance boundaries, while `OQ-022` separately governs business-approved timing tolerances and delay-exception classification. No decision status changed. |
+| `2026-12-28` | `Draft / Pending Review` *(ADR-011 Accepted)* | Documentation / Coding Agent | Added `ADR-011` (Boundary Outcome Provenance) at the Project Owner's direction, with `Accepted` status for that record only. Updated the in-scope ADR count to eleven, added `ADR-011` to the dependency map and reading notes, and recorded that `ADR-011` resolves no Open Question. The containing document keeps its `Draft / Pending Review` status; no other ADR status, decision, or constraint changed. |

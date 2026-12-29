@@ -170,7 +170,9 @@ def test_repository_exposes_no_update_or_delete_operation() -> None:
     assert public == {
         "create_comparison_unit",
         "create_run",
+        "get_run",
         "record_boundary_evaluation",
+        "record_comparison_units",
         "record_evidence_packet",
         "register_run",
     }

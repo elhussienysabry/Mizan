@@ -41,7 +41,7 @@ The model is a business/domain foundation for later product and technical design
 | **Document Status** | `Draft` |
 | **Approval State** | `Pending Review` |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-28` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (`Pending Review`) |
 
@@ -211,6 +211,7 @@ A settlement batch/report is **not** a Bank Transaction and **not** proof of ban
 - Each eligible Comparison Unit at a boundary receives **one boundary-level reconciliation disposition**: **Confirmed Match**, **Unmatched / Exception**, or **Ambiguous Candidate**.
 - One intermediate source record (for example, a Payment-related record) may have one stage-level processing outcome and participate in zero, one, or multiple boundary-level dispositions across adjacent boundaries without contradiction (`BR-001`).
 - Stage and boundary coverage are reported separately and are never blended into one score (`BR-001`, `KPI-001`). Out-of-scope records are excluded from the eligible population; in-scope rejected or not-applicable records remain eligible with their stage-level processing outcome.
+- A boundary disposition also carries its **provenance**: `engine_evaluated` when MIZAN produced it by evaluating the unit, or `caller_declared` when an external caller supplied it (`ADR-011`). Only an evaluated disposition is a matching result. A declared disposition is recorded, but it is not a reconciliation coverage result and does not count as a Confirmed Match.
 
 #### 6.4.2 Comparison Unit
 
@@ -228,7 +229,7 @@ Every reported rate or outcome must state the boundary and comparison-unit type;
 
 #### 6.4.4 Three Boundary Dispositions
 
-Every eligible Comparison Unit at a declared boundary receives **exactly one** boundary-level disposition, consistent with `BR-001`:
+Every eligible Comparison Unit at a declared boundary receives **exactly one** boundary-level disposition, consistent with `BR-001`. The disposition states what was decided. A separate value, `disposition_provenance`, states who decided it (`ADR-011`). The three dispositions below describe evaluated results. A caller-declared outcome uses the same three values but is not an evaluated result, even when it carries a Match Group or a candidate set.
 
 | Disposition | Meaning | Evidence and Guardrails |
 | :--- | :--- | :--- |
@@ -237,6 +238,8 @@ Every eligible Comparison Unit at a declared boundary receives **exactly one** b
 | **Ambiguous Candidate** | Two or more plausible candidate counterparts satisfy declared candidate criteria and available evidence does not disambiguate them; the candidate set and supporting evidence are preserved. | **Never counted as a Confirmed Match**, never arbitrarily resolved, and remains unconfirmed for human review (`BR-013`). Exact ambiguity criteria remain unresolved (`OQ-004`). |
 
 An **Ambiguous Candidate is never a Confirmed Match**. It counts as boundary coverage because it was explicitly examined, but it is excluded from Confirmed Match counts and must not be forced into an arbitrary link.
+
+**Declared versus evaluated.** A `caller_declared` outcome is not the result of examining evidence. It carries a declared composition when one is supplied, and that composition is not an evaluated relationship. It is never converted into an `engine_evaluated` outcome; a later evaluation needs a new Reconciliation Run and its own Comparison Unit.
 
 #### 6.4.5 Discrepancy and Exception
 
@@ -362,6 +365,7 @@ The following invariants apply across this conceptual model and must not be weak
 10. **Evidence packet completeness does not prove evidence sufficiency.** Packet elements or unavailable markers do not establish evidence sufficiency, correctness, or audit compliance (`BR-017`, `BR-022`).
 11. **Stage-level processing outcomes and boundary-level dispositions remain separate.** Each eligible source record has one stage-level processing outcome; each eligible comparison unit has one boundary-level disposition (`BR-001`).
 12. **Northstar Commerce is fictional and all scenario data is synthetic.** Designed scenario problems, processes, and data are not verified real-world facts or incidents (`ASM-002`, `PD-02`, `PD-08`, `CN-03`).
+13. **Disposition provenance is explicit and never inferred.** A boundary disposition records whether the engine evaluated the unit (`engine_evaluated`) or a caller declared it (`caller_declared`). Only evaluated outcomes count as evaluated coverage or confirmed matches. A declared outcome is never presented as an evaluated result, is never converted into one, and its provenance is never derived from the disposition value (`ADR-011`).
 
 ---
 
@@ -422,3 +426,4 @@ All existing Open Questions remain unresolved and none is downgraded or converte
 | :--- | :--- | :--- | :--- |
 | `2026-12-16` | `Draft` / `Pending Review` | Documentation / Coding Agent | Initial creation of `docs/02-domain/reconciliation-domain-model.md` defining the conceptual reconciliation domain model: four workflow stages and three adjacent boundaries, core business/payment, settlement/banking, reconciliation, evidence/investigation concepts, relationship and cardinality register (including unspecified/source-dependent relationships), lifecycle relationships, twelve domain invariants and guardrails, epistemic distinctions, preserved Open Questions, and the Settlement-to-Bank cardinality wording conflict for Project Owner review. No other files were modified. |
 | `2026-12-19` | `Draft` / `Pending Review` | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review: added §6.4.6 stating the conceptual cross-run comparison activity, the identity-versus-attribute distinction, the four non-overlapping categories, and the guardrails. No invariant, Open Question, or status changed. |
+| `2026-12-28` | `Draft` / `Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model: a provenance bullet in §6.4.1, declared-versus-evaluated wording in §6.4.4, and a new invariant 13 that leaves invariants 1–12 in their existing positions. No existing invariant was weakened, no disposition changed, and no Open Question was resolved. |

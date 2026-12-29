@@ -41,7 +41,7 @@ This index organizes documentation. It does not approve anything. The Project Ow
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-22` |
+| **Last Updated** | `2026-12-28` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (the current revision awaits review) |
 
@@ -172,7 +172,7 @@ Every document is listed in §5.D by folder, with its actual `Document Status` a
 
 #### C.2 Status Counts
 
-`[Verified Fact]` Measured from the files in the workspace on `2026-12-22`, for this revision. The date is the date of the measurement, not the `Last Updated` field:
+`[Verified Fact]` Measured from the files in the workspace on `2026-12-22`, for this revision. The date is the date of the measurement, not the `Last Updated` field. The `2026-12-28` provenance amendment changed document content only: no file was added or removed, and no `Document Status` changed, so the counts below still apply:
 
 | `Document Status` | Count | Meaning |
 | :--- | :---: | :--- |
@@ -215,6 +215,7 @@ Three different things are often confused. They are separated here.
 | **Approved document** | The Project Owner has reviewed the document and accepted it as baseline. | 25 documents record `Approved` in their own metadata, including `DOCUMENTATION_GOVERNANCE.md`; all ten folders are approved at folder level. The Project Owner approved all 14 documents in `06-technical-design/`, including `run-comparison-design.md`, whose file metadata remains `Draft / Pending Review`. The `08-testing/` folder is approved, while two of its files remain `Draft / Pending Review` in metadata. |
 | **Pending document** | The document's own metadata does not record approval. Its content may still change. | 34 documents by file metadata: 11 `Draft` and 23 `Draft / Pending Review`. This count follows the files, not folder-level approval; see §4 and §5.C.2. |
 | **Proposed decision** | A decision is stated inside a document but is **not** accepted, even when the document is approved. | `ADR-006`–`ADR-010` (Proposed); the three proposed entries Q-1, Q-2, Q-3 in `run-comparison-design.md` §3.9; the `[Proposed Decision]` entries in the three `07-reliability-security/` documents and in `08-testing/`; provisional `BG`/`KPI` labels under `OQ-026`. |
+| **Accepted decision** | A single decision record the Project Owner has approved, even when the containing document is not approved. | `ADR-011` (Boundary Outcome Provenance), accepted by the Project Owner on `2026-12-28`. It sits in `architecture-decisions.md`, whose own status stays `Draft / Pending Review`. |
 
 `[Verified Fact]` An approved document can contain a proposed decision. Approval of a document does not approve every proposal inside it, and approval of a proposal is not implied by the document's status.
 
@@ -230,6 +231,22 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | **Under Review** | Submitted to the Project Owner for formal evaluation and feedback. |
 | **Approved** | Explicitly reviewed and approved by the **Project Owner** as authoritative baseline documentation. |
 | **Superseded** | Replaced by a newer approved document or decision record; retained for historical traceability. |
+
+---
+
+#### C.6 Amendment Record — Boundary Outcome Provenance (`2026-12-28`)
+
+`[Project Decision]` The Project Owner approved a documentation-first amendment that separates a caller-declared boundary outcome from an engine-evaluated one. The decision is recorded as `ADR-011` and is `Accepted`.
+
+| Item | Record |
+| :--- | :--- |
+| Decision | `ADR-011` — every newly persisted boundary outcome records `disposition_provenance`, non-null, no default, checked to `caller_declared` or `engine_evaluated`. |
+| Documents amended | `04-architecture/architecture-decisions.md`, `component-architecture.md`, `data-flow-and-processing-architecture.md`; `05-data-architecture/data-lineage-and-provenance.md`, `persistence-and-storage-design.md`; `02-domain/reconciliation-domain-model.md`, `conservative-matching-rules.md`; `06-technical-design/matching-engine-design.md`, `physical-database-design.md`, `reconciliation-execution-design.md`, `data-contracts-and-schemas.md`, `run-comparison-design.md`; `07-reliability-security/audit-and-operational-traceability-design.md`; `08-testing/verification-case-catalogue.md`; `10-delivery/delivery-roadmap-and-milestones.md`; and this index. |
+| Document statuses | Unchanged. No file was approved, superseded, added, or removed by this amendment. |
+| Open Questions | Unchanged. `OQ-004`, `OQ-006`, `OQ-010`, `OQ-012`, `OQ-014`, `OQ-022`, `OQ-023`, `OQ-024`, and `OQ-025` stay open. |
+| Historical data | No inspected environment holds `boundary_outcome` rows, so no backfill is required there. Provenance is never inferred. The policy is in [physical-database-design.md](./06-technical-design/physical-database-design.md) §9.1. |
+| Separate issue recorded, not fixed | [data-contracts-and-schemas.md](./06-technical-design/data-contracts-and-schemas.md) §3.1 maps the Boundary Outcome Contract to a `boundary_outcome_member` relation that does not exist in the design or the migration. |
+| Implementation | Not authorized by this amendment. No code, model, migration, or test changed. |
 
 ---
 
@@ -284,7 +301,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | [system-context-and-boundaries.md](./04-architecture/system-context-and-boundaries.md) | `Draft / Pending Review` | System boundary and in/out-of-scope capabilities. |
 | [component-architecture.md](./04-architecture/component-architecture.md) | `Draft / Pending Review` | 16 logical components across seven groups, numbered 1–16, including Reprocessing and Comparison. |
 | [data-flow-and-processing-architecture.md](./04-architecture/data-flow-and-processing-architecture.md) | `Draft / Pending Review` | Stages A–L, boundary flow, stage K comparison, failure paths. |
-| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006`–`ADR-010` **Proposed**. |
+| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006`–`ADR-010` **Proposed**; `ADR-011` **Accepted** (Project Owner, `2026-12-28`). |
 
 #### D.5 `05-data-architecture` (5 documents)
 
@@ -306,12 +323,12 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Document | Status | Description |
 | :--- | :--- | :--- |
 | [technical-design-overview.md](./06-technical-design/technical-design-overview.md) | `Approved` | Phase framing, 12 design areas, Open Question effects. |
-| [physical-database-design.md](./06-technical-design/physical-database-design.md) | `Approved` | Proposed PostgreSQL structure; depends on Proposed `ADR-006`/`ADR-007`. |
+| [physical-database-design.md](./06-technical-design/physical-database-design.md) | `Approved` | Proposed PostgreSQL structure; depends on Proposed `ADR-006`/`ADR-007`. Stores `disposition_provenance` under `ADR-011`. |
 | [data-contracts-and-schemas.md](./06-technical-design/data-contracts-and-schemas.md) | `Approved` | Internal contracts, including Comparison Result. |
 | [ingestion-and-validation-design.md](./06-technical-design/ingestion-and-validation-design.md) | `Approved` | CSV intake, preservation, validation. |
 | [canonical-processing-design.md](./06-technical-design/canonical-processing-design.md) | `Approved` | Canonical representation, amounts, provenance. |
-| [matching-engine-design.md](./06-technical-design/matching-engine-design.md) | `Approved` | Conservative Matching flow, dispositions, composition. |
-| [reconciliation-execution-design.md](./06-technical-design/reconciliation-execution-design.md) | `Approved` | Boundary orchestration, run results, outcome separation. |
+| [matching-engine-design.md](./06-technical-design/matching-engine-design.md) | `Approved` | Conservative Matching flow, dispositions, composition, and declared versus evaluated dispositions (§4.1). |
+| [reconciliation-execution-design.md](./06-technical-design/reconciliation-execution-design.md) | `Approved` | Boundary orchestration, run results, outcome separation, recorded provenance. |
 | [exception-and-investigation-design.md](./06-technical-design/exception-and-investigation-design.md) | `Approved` | Financial/technical separation, evidence packets, review. |
 | [persistence-and-run-management-design.md](./06-technical-design/persistence-and-run-management-design.md) | `Approved` | Run identity, snapshot/rule binding, history, reprocessing. |
 | [api-and-cli-design.md](./06-technical-design/api-and-cli-design.md) | `Approved` | Interface roles and capabilities; surface open (`OQ-006`). |
@@ -341,7 +358,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
-| [verification-case-catalogue.md](./08-testing/verification-case-catalogue.md) | `Approved` | 49 document-local cases (`VC-01`–`VC-49`), their fields, and the coverage map. |
+| [verification-case-catalogue.md](./08-testing/verification-case-catalogue.md) | `Approved` | 53 document-local cases (`VC-01`–`VC-53`), their fields, and the coverage map. |
 | [failure-scenario-suite.md](./08-testing/failure-scenario-suite.md) | `Approved` | 32 failure scenarios (`FS-01`–`FS-32`), durable evidence, and diagnostic behavior. |
 | [property-based-testing-design.md](./08-testing/property-based-testing-design.md) | `Approved` | 23 properties (`P-01`–`P-23`), input dimensions, and forbidden properties. |
 | [benchmark-design.md](./08-testing/benchmark-design.md) | `Draft / Pending Review` | Objectives, workload dimensions, metrics, 12 scenarios (`BM-01`–`BM-12`), methodology, reporting structure. |
@@ -392,6 +409,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Every unresolved question | [assumptions-and-constraints.md](./01-business/assumptions-and-constraints.md) §9 |
 | Data model and input snapshot | [canonical-data-model.md](./05-data-architecture/canonical-data-model.md) |
 | Run comparison behavior | [run-comparison-design.md](./06-technical-design/run-comparison-design.md) |
+| Declared versus evaluated outcomes | [architecture-decisions.md](./04-architecture/architecture-decisions.md) `ADR-011`; [matching-engine-design.md](./06-technical-design/matching-engine-design.md) §4.1 |
 | Failure and recovery behavior | [reliability-and-recovery-design.md](./07-reliability-security/reliability-and-recovery-design.md) |
 | Audit expectations | [audit-and-operational-traceability-design.md](./07-reliability-security/audit-and-operational-traceability-design.md) |
 | Security boundaries | [security-design.md](./07-reliability-security/security-design.md) |
@@ -487,3 +505,4 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Documentation reconciliation. Updated §5.B.1 to record correction of legacy folder-path references in `DOCUMENTATION_STANDARDS.md`, `technical-design-overview.md`, several `01-business/` documents, and the five `05-data-architecture/` path notes, while preserving `ASM-001` (nine directories) and `OQ-027`. Updated `09-decisions/`, `10-delivery/`, `06-technical-design/`, `01-business/`, and `05-data-architecture/` documents and their Change History records to reflect all ten approved folders, all 14 approved `06-technical-design/` documents with `run-comparison-design.md` metadata preserved, complete-folder approval of `08-testing/` with the `benchmark-design.md` and `test-evidence/README.md` conflicts preserved, and the `07-reliability-security/` approval date of `2026-12-20`. No document metadata, decision, ADR status, Open Question status, identifier, project phase, or historical approval record changed; this index revision remains `Draft / Pending Review`. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Index reconciliation after the Project Owner approved `DOCUMENTATION_GOVERNANCE.md` on `2026-12-22`. Updated the §4 governance-reference statement, the §5.C.2 status counts to 25 `Approved`, 11 `Draft`, and 22 `Draft / Pending Review` of 58 files, and the §5.C.4 approved and pending counts to 25 and 33. This index remains `Draft / Pending Review`, because its own current revision is not approved. Folder-level approval, per-file metadata of every other document, and the historical Project Owner rows of `2026-12-16` and `2026-12-21` are unchanged. No ADR, Open Question, assumption, requirement, Project Decision, or implementation authorization changed. |
 | `2026-12-22` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the new `DOCUMENTATION_STATUS_SNAPSHOT.md` in the inventory and navigation. Updated §3, §4, §5.C.2, §5.C.4, and §5.D.11 to report 59 Markdown files, 25 `Approved`, 11 `Draft`, and 23 `Draft / Pending Review`. The snapshot reads `Draft / Pending Review` in its own metadata and approves nothing. This index remains `Draft / Pending Review`; no approval is recorded for its current revision. Folder-level approval, the metadata of every other document, and the historical Project Owner rows of `2026-12-16` and `2026-12-21` are unchanged. No ADR, Open Question, assumption, constraint, Project Decision, or implementation authorization changed. |
+| `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` boundary-outcome provenance amendment. §5.D.4 and §5.C.4 record `ADR-011` as `Accepted`, distinct from the `ADR-006`–`ADR-010` proposals. Added §5.C.6 with the amendment record, the amended-document list, the unchanged statuses, the preserved Open Questions, the historical-data policy, and the separate `boundary_outcome_member` issue. Updated the §5.D.6 and §5.D.8 descriptions and the `VC-01`–`VC-53` count, and added a §5.D.11 entry point. No file was added or removed, no `Document Status` changed, and the status counts of this revision are unchanged. No code, migration, or test changed, and no Git operation was performed. |
