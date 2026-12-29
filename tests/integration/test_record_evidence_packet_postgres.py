@@ -9,6 +9,7 @@ the developer database.
 from __future__ import annotations
 
 import hashlib
+import threading
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -22,11 +23,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 import mizan.infrastructure.database.repositories.matching as matching_repository_module
 from mizan.application.use_cases import (
+    BoundaryOutcomeRecordingError,
     DeclaredBoundaryOutcome,
     DeclaredBoundaryOutcomeComposition,
     EvidencePacketMarkerInput,
     EvidencePacketRecordingError,
     EvidencePacketReferenceInput,
+    FinalizeMatchingRunRequest,
+    FinalizeMatchingRunUseCase,
+    MatchingRunFinalizationError,
     RecordDeclaredBoundaryOutcomesRequest,
     RecordDeclaredBoundaryOutcomesUseCase,
     RecordEvidencePacketRequest,
@@ -92,7 +97,10 @@ from mizan.infrastructure.database.models.matching import (
 from mizan.infrastructure.database.models.matching import (
     MatchGroup as MatchGroupModel,
 )
-from mizan.infrastructure.database.repositories.matching import MatchingRepository
+from mizan.infrastructure.database.repositories.matching import (
+    MatchingRepository,
+    MatchingRunStateError,
+)
 from mizan.infrastructure.database.settings import DatabaseSettings
 
 pytestmark = pytest.mark.integration
@@ -1268,3 +1276,519 @@ def test_recording_packet_does_not_modify_outcome_composition_or_source_records(
     assert result.evidence_packet_id is not None
     after = _immutable_state(session_factory)
     assert after == before
+
+
+# --- Matching run finalization (Phase 8.5) ---------------------------------
+
+
+def _finalize(
+    session_factory: sessionmaker[Session],
+    run_id: uuid.UUID,
+    *,
+    execution_failure: str | None = None,
+    finalized_at: datetime = NOW,
+):
+    return FinalizeMatchingRunUseCase(
+        session_factory=session_factory,
+        clock=lambda: finalized_at,
+    ).execute(
+        FinalizeMatchingRunRequest(
+            matching_run_id=run_id,
+            execution_failure=execution_failure,
+        )
+    )
+
+
+def _run_row(session_factory: sessionmaker[Session], run_id: uuid.UUID) -> MatchingRun:
+    with session_factory() as session:
+        row = session.get(MatchingRun, run_id)
+        assert row is not None
+        return row
+
+
+def _reason_codes(result) -> set[str]:
+    context = result.limitation_context
+    assert context is not None
+    reasons = context["structural_reasons"]
+    assert isinstance(reasons, list)
+    return {reason["code"] for reason in reasons}
+
+
+def test_all_ineligible_units_finalize_completed(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+    _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[1:2],
+        payment_ids=context.payments[1:2],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+
+    result = _finalize(session_factory, run_id)
+
+    assert result.run_status == "COMPLETED"
+    assert result.limitation_context is None
+    assert result.finalized_at == NOW
+    assert result.total_units == 2
+    assert result.eligible_units == 0
+    assert result.engine_evaluated_eligible_units == 0
+    row = _run_row(session_factory, run_id)
+    assert row.run_status == "COMPLETED"
+    assert row.finalized_at == NOW
+    assert row.limitation_context is None
+
+
+def test_all_eligible_engine_evaluated_units_finalize_completed(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    outcome_id = _record_evaluated_outcome(session_factory, run_id, unit)
+    _record_packet(session_factory, run_id, outcome_id)
+
+    result = _finalize(session_factory, run_id)
+
+    assert result.run_status == "COMPLETED"
+    assert result.limitation_context is None
+    assert result.evaluated_coverage_complete is True
+    assert result.outcome_ids == (outcome_id,)
+
+
+def test_caller_declared_outcome_never_counts_as_evaluated_coverage(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    outcome_id = _record_caller_outcome(session_factory, run_id, unit)
+    _record_packet(session_factory, run_id, outcome_id)
+
+    result = _finalize(session_factory, run_id)
+
+    assert result.run_status == "PARTIALLY_COMPLETED"
+    assert _reason_codes(result) == {"eligible_units_without_engine_evaluated_outcome"}
+    assert result.caller_declared_outcomes == 1
+    assert result.engine_evaluated_eligible_units == 0
+    assert result.evaluated_coverage_complete is False
+    row = _run_row(session_factory, run_id)
+    assert row.run_status == "PARTIALLY_COMPLETED"
+    assert row.limitation_context is not None
+    assert row.limitation_context["status"] == "PARTIALLY_COMPLETED"
+    assert row.limitation_context["coverage"]["caller_declared_outcomes"] == 1
+
+
+def test_any_undetermined_unit_finalizes_partially_completed(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    evaluated_unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    undetermined_unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[1:2],
+        payment_ids=context.payments[1:2],
+        eligibility=UnitEligibility.UNDETERMINED,
+    )
+    outcome_id = _record_evaluated_outcome(session_factory, run_id, evaluated_unit)
+    _record_packet(session_factory, run_id, outcome_id)
+
+    result = _finalize(session_factory, run_id)
+
+    assert result.run_status == "PARTIALLY_COMPLETED"
+    assert _reason_codes(result) == {"undetermined_units_present"}
+    context_value = result.limitation_context
+    assert context_value is not None
+    assert context_value["structural_reasons"][0]["unit_ids"] == [
+        str(undetermined_unit.comparison_unit_id)
+    ]
+    assert result.undetermined_units == 1
+
+
+def test_zero_units_without_failure_is_rejected_and_run_stays_running(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+
+    with pytest.raises(MatchingRunFinalizationError) as excinfo:
+        _finalize(session_factory, run_id)
+
+    assert excinfo.value.stage == "run_state"
+    assert "zero comparison units" in str(excinfo.value)
+    row = _run_row(session_factory, run_id)
+    assert row.run_status == "RUNNING"
+    assert row.finalized_at is None
+    assert row.limitation_context is None
+
+
+def test_zero_units_with_explicit_execution_failure_finalizes_failed(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+
+    result = _finalize(
+        session_factory,
+        run_id,
+        execution_failure="unit preparation failed",
+    )
+
+    assert result.run_status == "FAILED"
+    assert result.total_units == 0
+    assert _reason_codes(result) == {"explicit_execution_failure"}
+    context_value = result.limitation_context
+    assert context_value is not None
+    assert context_value["execution_failure"]["message"] == "unit preparation failed"
+
+
+def test_execution_failure_with_units_finalizes_failed(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+
+    result = _finalize(session_factory, run_id, execution_failure="stage crashed")
+
+    assert result.run_status == "FAILED"
+    assert result.total_units == 1
+    assert _reason_codes(result) == {"explicit_execution_failure"}
+
+
+def test_missing_packet_blocks_finalization_even_with_failure(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    outcome_id = _record_evaluated_outcome(session_factory, run_id, unit)
+
+    with pytest.raises(MatchingRunFinalizationError) as excinfo:
+        _finalize(session_factory, run_id)
+
+    assert excinfo.value.stage == "finalization"
+    assert "evidence packet" in str(excinfo.value)
+    assert str(outcome_id) in str(excinfo.value)
+    row = _run_row(session_factory, run_id)
+    assert row.run_status == "RUNNING"
+    assert row.finalized_at is None
+
+    with pytest.raises(MatchingRunFinalizationError):
+        _finalize(session_factory, run_id, execution_failure="should still need packets")
+    row = _run_row(session_factory, run_id)
+    assert row.run_status == "RUNNING"
+    assert row.finalized_at is None
+
+
+def test_repeated_finalization_is_rejected(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+    first = _finalize(session_factory, run_id)
+
+    with pytest.raises(MatchingRunFinalizationError) as excinfo:
+        _finalize(session_factory, run_id, finalized_at=datetime(2026, 8, 2, tzinfo=UTC))
+
+    assert excinfo.value.stage == "run_state"
+    assert "not RUNNING" in str(excinfo.value)
+    row = _run_row(session_factory, run_id)
+    assert row.run_status == first.run_status
+    assert row.finalized_at == first.finalized_at
+    assert row.limitation_context == first.limitation_context
+
+
+def test_finalization_preserves_bindings_and_child_records(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    outcome_id = _record_caller_outcome(session_factory, run_id, unit)
+    _record_packet(
+        session_factory,
+        run_id,
+        outcome_id,
+        references=(_reference(EvidenceTargetKind.CANONICAL_RECORD, context.orders[0]),),
+    )
+    before_children = _immutable_state(session_factory)
+    before_row = _run_row(session_factory, run_id)
+    before_bindings = (
+        before_row.snapshot_id,
+        before_row.ingestion_run_id,
+        before_row.canonicalization_run_id,
+        before_row.rule_version_id,
+        tuple(before_row.declared_boundaries),
+        before_row.started_at,
+    )
+
+    _finalize(session_factory, run_id)
+
+    after_row = _run_row(session_factory, run_id)
+    after_bindings = (
+        after_row.snapshot_id,
+        after_row.ingestion_run_id,
+        after_row.canonicalization_run_id,
+        after_row.rule_version_id,
+        tuple(after_row.declared_boundaries),
+        after_row.started_at,
+    )
+    assert after_bindings == before_bindings
+    assert _immutable_state(session_factory) == before_children
+
+
+def test_terminal_run_rejects_every_matching_write_path(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    outcome_id = _record_caller_outcome(session_factory, run_id, unit)
+    _record_packet(session_factory, run_id, outcome_id)
+    _finalize(session_factory, run_id)
+
+    repository = MatchingRepository(session_factory)
+    with pytest.raises(MatchingRunStateError):
+        repository.create_comparison_unit(
+            _create_unit_model(run_id, context.orders[1], context.payments[1]),
+            recorded_at=NOW,
+        )
+    with pytest.raises(BoundaryOutcomeRecordingError):
+        _record_caller_outcome(session_factory, run_id, unit)
+    with pytest.raises(MatchingRunStateError):
+        _record_evaluated_outcome(session_factory, run_id, unit)
+    with pytest.raises(EvidencePacketRecordingError):
+        _record_packet(session_factory, run_id, outcome_id)
+
+
+def _create_unit_model(
+    run_id: uuid.UUID,
+    order_id: uuid.UUID,
+    payment_id: uuid.UUID,
+) -> ComparisonUnit:
+    return ComparisonUnit(
+        comparison_unit_id=uuid.uuid4(),
+        run_id=run_id,
+        boundary=ORDERS_TO_PAYMENTS,
+        composition=RelationshipComposition.ONE_TO_ONE,
+        eligibility=UnitEligibility.ELIGIBLE,
+        members=(
+            ComparisonUnitMember(
+                canonical_record_id=order_id,
+                canonical_record_type=ORDER_TYPE,
+                side=MemberSide.FIRST_STAGE,
+            ),
+            ComparisonUnitMember(
+                canonical_record_id=payment_id,
+                canonical_record_type=PAYMENT_TYPE,
+                side=MemberSide.SECOND_STAGE,
+            ),
+        ),
+    )
+
+
+def test_concurrent_finalization_allows_exactly_one_success(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+    barrier = threading.Barrier(2)
+    successes: list[object] = []
+    failures: list[MatchingRunFinalizationError] = []
+
+    def worker() -> None:
+        barrier.wait()
+        try:
+            successes.append(_finalize(session_factory, run_id))
+        except MatchingRunFinalizationError as exc:
+            failures.append(exc)
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert len(successes) == 1
+    assert len(failures) == 1
+    assert failures[0].stage == "run_state"
+    row = _run_row(session_factory, run_id)
+    assert row.run_status == "COMPLETED"
+
+
+def test_concurrent_writer_never_writes_after_finalization(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+    barrier = threading.Barrier(2)
+    writer_outcomes: list[str] = []
+
+    def finalizer() -> None:
+        barrier.wait()
+        _finalize(session_factory, run_id)
+
+    def writer() -> None:
+        barrier.wait()
+        try:
+            MatchingRepository(session_factory).create_comparison_unit(
+                _create_unit_model(run_id, context.orders[2], context.payments[2]),
+                recorded_at=NOW,
+            )
+        except MatchingRunStateError:
+            writer_outcomes.append("rejected")
+        else:
+            writer_outcomes.append("accepted")
+
+    threads = [threading.Thread(target=finalizer), threading.Thread(target=writer)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+        row = _run_row(session_factory, run_id)
+    assert writer_outcomes in (["accepted"], ["rejected"])
+    with session_factory() as session:
+        unit_count = session.scalar(
+            select(func.count())
+            .select_from(ComparisonUnitModel)
+            .where(ComparisonUnitModel.matching_run_id == run_id)
+        )
+    if writer_outcomes == ["accepted"]:
+        # The extra eligible unit has no engine-evaluated outcome yet.
+        assert unit_count == 2
+        assert row.run_status == "PARTIALLY_COMPLETED"
+    else:
+        assert unit_count == 1
+        assert row.run_status == "COMPLETED"
+
+
+def test_finalizing_one_run_does_not_touch_another(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    first_run_id = _create_run(session_factory, context)
+    second_run_id = _create_run(session_factory, context)
+    _create_unit(
+        session_factory,
+        first_run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+    _create_unit(
+        session_factory,
+        second_run_id,
+        order_ids=context.orders[1:2],
+        payment_ids=context.payments[1:2],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+
+    _finalize(session_factory, first_run_id)
+
+    second = _run_row(session_factory, second_run_id)
+    assert second.run_status == "RUNNING"
+    assert second.finalized_at is None
+    assert second.limitation_context is None
+
+    _finalize(session_factory, second_run_id)
+    assert _run_row(session_factory, second_run_id).run_status == "COMPLETED"
+
+
+def test_finalization_failure_rolls_back_under_parent_lock(
+    session_factory: sessionmaker[Session],
+    context: Context,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+        eligibility=UnitEligibility.INELIGIBLE,
+    )
+
+    def failing_derivation(*args: object, **kwargs: object) -> object:
+        raise RuntimeError("simulated status derivation failure")
+
+    monkeypatch.setattr(matching_repository_module, "_derive_final_status", failing_derivation)
+
+    with pytest.raises(MatchingRunFinalizationError) as excinfo:
+        _finalize(session_factory, run_id)
+
+    assert excinfo.value.stage == "finalization"
+    assert "simulated status derivation failure" in str(excinfo.value)
+    row = _run_row(session_factory, run_id)
+    assert row.run_status == "RUNNING"
+    assert row.finalized_at is None
+    assert row.limitation_context is None

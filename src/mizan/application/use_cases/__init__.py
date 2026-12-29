@@ -14,6 +14,13 @@ from mizan.application.use_cases.create_matching_run import (
     MatchingRunCreationResult,
     create_matching_run,
 )
+from mizan.application.use_cases.finalize_matching_run import (
+    FinalizeMatchingRunRequest,
+    FinalizeMatchingRunUseCase,
+    MatchingRunFinalizationError,
+    MatchingRunFinalizationResult,
+    finalize_matching_run,
+)
 from mizan.application.use_cases.ingest_directory import (
     INGESTION_CONFIGURATION_VERSION_LABEL,
     IngestDirectoryRequest,
@@ -73,12 +80,16 @@ __all__ = [
     "EvidencePacketRecordingError",
     "EvidencePacketRecordingResult",
     "EvidencePacketReferenceInput",
+    "FinalizeMatchingRunRequest",
+    "FinalizeMatchingRunUseCase",
     "IngestDirectoryRequest",
     "IngestDirectoryUseCase",
     "IngestionExecutionError",
     "IngestionExecutionResult",
     "MatchingRunCreationError",
     "MatchingRunCreationResult",
+    "MatchingRunFinalizationError",
+    "MatchingRunFinalizationResult",
     "RecordComparisonUnitsRequest",
     "RecordComparisonUnitsUseCase",
     "RecordDeclaredBoundaryOutcomesRequest",
@@ -89,6 +100,7 @@ __all__ = [
     "RecordedBoundaryOutcomeComposition",
     "RecordedComparisonUnit",
     "create_matching_run",
+    "finalize_matching_run",
     "record_declared_boundary_outcomes",
     "record_evidence_packet",
     "record_declared_comparison_units",
