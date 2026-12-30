@@ -1,5 +1,12 @@
 """Application use cases coordinating MIZAN behavior."""
 
+from mizan.application.use_cases.analyze_financial_discrepancies import (
+    AnalyzeFinancialDiscrepanciesRequest,
+    AnalyzeFinancialDiscrepanciesResult,
+    AnalyzeFinancialDiscrepanciesUseCase,
+    DiscrepancyAnalysisError,
+    analyze_financial_discrepancies,
+)
 from mizan.application.use_cases.canonicalize_ingestion_run import (
     CanonicalizationExecutionError,
     CanonicalizationExecutionResult,
@@ -62,6 +69,9 @@ from mizan.application.use_cases.record_evidence_packet import (
 
 __all__ = [
     "INGESTION_CONFIGURATION_VERSION_LABEL",
+    "AnalyzeFinancialDiscrepanciesRequest",
+    "AnalyzeFinancialDiscrepanciesResult",
+    "AnalyzeFinancialDiscrepanciesUseCase",
     "BoundaryOutcomeRecordingError",
     "BoundaryOutcomeRecordingResult",
     "CanonicalizationExecutionError",
@@ -76,6 +86,7 @@ __all__ = [
     "DeclaredBoundaryOutcomeComposition",
     "DeclaredComparisonUnit",
     "DeclaredComparisonUnitMember",
+    "DiscrepancyAnalysisError",
     "EvidencePacketMarkerInput",
     "EvidencePacketRecordingError",
     "EvidencePacketRecordingResult",
@@ -99,6 +110,7 @@ __all__ = [
     "RecordedBoundaryOutcome",
     "RecordedBoundaryOutcomeComposition",
     "RecordedComparisonUnit",
+    "analyze_financial_discrepancies",
     "create_matching_run",
     "finalize_matching_run",
     "record_declared_boundary_outcomes",

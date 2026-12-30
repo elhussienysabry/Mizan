@@ -55,7 +55,7 @@ pytestmark = pytest.mark.integration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 INGESTION_REVISION = "20261226_0002"
-HEAD_REVISION = "20261229_0006"
+HEAD_REVISION = "20261230_0007"
 
 INGESTION_TABLES = {
     "input_snapshot",
@@ -94,6 +94,8 @@ MATCHING_TABLES = {
     "evidence_reference",
     "evidence_marker",
     "reference_target",
+    "financial_discrepancy_condition",
+    "financial_condition_amount",
 }
 
 ALL_TABLES = INGESTION_TABLES | CANONICAL_TABLES | MATCHING_TABLES
@@ -181,6 +183,7 @@ EXPECTED_MONETARY_COLUMNS = {
     },
     "canonical_settlement_line": {"line_amount"},
     "canonical_bank_transaction": {"posted_amount"},
+    "financial_condition_amount": {"amount_value"},
 }
 
 INSERT_ORDER = {

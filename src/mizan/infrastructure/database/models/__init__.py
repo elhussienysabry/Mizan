@@ -11,6 +11,10 @@ from mizan.infrastructure.database.models.canonical import (
     MappingConfigurationVersion,
     TransformationOutcome,
 )
+from mizan.infrastructure.database.models.discrepancy import (
+    FinancialConditionAmount,
+    FinancialDiscrepancyCondition,
+)
 from mizan.infrastructure.database.models.ingestion import (
     InputSnapshot,
     ProcessingRun,
@@ -51,6 +55,8 @@ __all__ = [
     "EvidenceMarker",
     "EvidencePacket",
     "EvidenceReference",
+    "FinancialConditionAmount",
+    "FinancialDiscrepancyCondition",
     "InputSnapshot",
     "MappingConfigurationVersion",
     "MatchGroup",
