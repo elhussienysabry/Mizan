@@ -49,6 +49,7 @@ from mizan.domain.matching.contracts import (
     RelationshipComposition,
     UnitEligibility,
 )
+from mizan.domain.matching.rules import MatchingRuleValidationError
 from mizan.infrastructure.database.engine import session_scope
 from mizan.infrastructure.database.models.canonical import (
     CanonicalizationRun,
@@ -77,6 +78,7 @@ from mizan.infrastructure.database.models.matching import EvidencePacket as Evid
 from mizan.infrastructure.database.models.matching import (
     EvidenceReference as EvidenceReferenceModel,
 )
+from mizan.infrastructure.processing.matching_rules import validate_matching_rule_payload
 
 
 class MatchingPersistenceError(RuntimeError):
@@ -298,6 +300,28 @@ def _require_writable(run: MatchingRun) -> None:
         raise MatchingRunStateError(
             f"matching run {run.matching_run_id} is not RUNNING and accepts no new results"
         )
+
+
+def _reject_legacy_writes_for_validated_matching_rule(
+    session: Session,
+    run: MatchingRun,
+) -> None:
+    """Block legacy recording paths on runs bound to a validated Phase 8.8 rule."""
+    rule_version = session.get(RuleConfigurationVersion, run.rule_version_id)
+    if rule_version is None:
+        raise MatchingRunStateError(f"rule configuration version not found: {run.rule_version_id}")
+    try:
+        validate_matching_rule_payload(
+            rule_version.definition_payload,
+            configuration_format_version=rule_version.configuration_format_version,
+        )
+    except MatchingRuleValidationError:
+        return
+    raise MatchingIntegrityError(
+        f"matching run {run.matching_run_id} uses a validated Phase 8.8 matching rule; "
+        "comparison units, outcomes, and evidence must be recorded through the engine "
+        "persistence path"
+    )
 
 
 def _as_side(side: object) -> MemberSide:
@@ -621,6 +645,7 @@ class MatchingRepository:
         with session_scope(self._session_factory) as session:
             run = _get_run_for_update(session, next(iter(run_ids)))
             _require_writable(run)
+            _reject_legacy_writes_for_validated_matching_rule(session, run)
 
             records = _load_canonical_records(
                 session,
@@ -688,6 +713,7 @@ class MatchingRepository:
         with session_scope(self._session_factory) as session:
             run = _get_run_for_update(session, next(iter(run_ids)))
             _require_writable(run)
+            _reject_legacy_writes_for_validated_matching_rule(session, run)
 
             stored_units = {
                 stored.comparison_unit_id: stored
@@ -839,6 +865,7 @@ class MatchingRepository:
         with session_scope(self._session_factory) as session:
             run = _get_run_for_update(session, unit.run_id)
             _require_writable(run)
+            _reject_legacy_writes_for_validated_matching_rule(session, run)
 
             stored_unit = session.get(ComparisonUnitModel, unit.comparison_unit_id)
             if stored_unit is None:
@@ -1098,6 +1125,7 @@ class MatchingRepository:
         with session_scope(self._session_factory) as session:
             run = _get_run_for_update(session, packet.run_id)
             _require_writable(run)
+            _reject_legacy_writes_for_validated_matching_rule(session, run)
 
             outcome = session.get(BoundaryOutcome, packet.boundary_outcome_id)
             if outcome is None:
