@@ -100,7 +100,7 @@ ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 CANONICAL_REVISION = "20261227_0003"
 MATCHING_REVISION = "20261228_0004"
 PROVENANCE_REVISION = "20261229_0005"
-HEAD_REVISION = "20261229_0006"
+HEAD_REVISION = "20261230_0007"
 
 EXISTING_TABLES = {
     "input_snapshot",
@@ -134,6 +134,8 @@ MATCHING_TABLES = {
     "evidence_reference",
     "evidence_marker",
     "reference_target",
+    "financial_discrepancy_condition",
+    "financial_condition_amount",
 }
 
 ALL_TABLES = EXISTING_TABLES | MATCHING_TABLES
