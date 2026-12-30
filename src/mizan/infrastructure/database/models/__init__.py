@@ -15,6 +15,10 @@ from mizan.infrastructure.database.models.discrepancy import (
     FinancialConditionAmount,
     FinancialDiscrepancyCondition,
 )
+from mizan.infrastructure.database.models.exception_management import (
+    FinancialException,
+    FinancialExceptionHistoryEvent,
+)
 from mizan.infrastructure.database.models.ingestion import (
     InputSnapshot,
     ProcessingRun,
@@ -57,6 +61,8 @@ __all__ = [
     "EvidenceReference",
     "FinancialConditionAmount",
     "FinancialDiscrepancyCondition",
+    "FinancialException",
+    "FinancialExceptionHistoryEvent",
     "InputSnapshot",
     "MappingConfigurationVersion",
     "MatchGroup",

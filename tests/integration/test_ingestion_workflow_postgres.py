@@ -74,14 +74,13 @@ def migrated_engine(engine, prepared_database: DatabaseSettings):
 
 
 @pytest.fixture
-def session_factory(migrated_engine):
+def session_factory(migrated_engine, truncate_test_tables):
     with migrated_engine.begin() as connection:
-        connection.execute(
-            text(
-                "TRUNCATE TABLE technical_condition, validation_result, raw_source_record, "
-                "source_file, processing_run, rule_configuration_version, input_snapshot "
-                "CASCADE"
-            )
+        truncate_test_tables(
+            connection,
+            "technical_condition, validation_result, raw_source_record, "
+            "source_file, processing_run, rule_configuration_version, input_snapshot",
+            restart_identity=False,
         )
     return build_session_factory(migrated_engine)
 

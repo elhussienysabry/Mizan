@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 import mizan.infrastructure.database.repositories.matching as matching_repository_module
@@ -129,11 +129,9 @@ def migrated_engine(engine, prepared_database: DatabaseSettings):
 
 
 @pytest.fixture
-def session_factory(migrated_engine) -> sessionmaker[Session]:
+def session_factory(migrated_engine, truncate_test_tables) -> sessionmaker[Session]:
     with migrated_engine.begin() as connection:
-        connection.execute(
-            text(f"TRUNCATE TABLE {', '.join(TRUNCATE_TABLES)} RESTART IDENTITY CASCADE")
-        )
+        truncate_test_tables(connection, TRUNCATE_TABLES)
     return build_session_factory(migrated_engine)
 
 

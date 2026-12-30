@@ -83,11 +83,7 @@ class IngestionExecutionResult:
 
     @property
     def has_invalid_records(self) -> bool:
-        return (
-            self.files_failed > 0
-            or self.invalid_records > 0
-            or self.rejected_records > 0
-        )
+        return self.files_failed > 0 or self.invalid_records > 0 or self.rejected_records > 0
 
 
 def _ensure_configuration_version(

@@ -76,14 +76,13 @@ def migrated_engine(engine, prepared_database: DatabaseSettings):
 
 
 @pytest.fixture
-def repository(migrated_engine) -> IngestionRepository:
+def repository(migrated_engine, truncate_test_tables) -> IngestionRepository:
     with migrated_engine.begin() as connection:
-        connection.execute(
-            text(
-                "TRUNCATE TABLE technical_condition, validation_result, raw_source_record, "
-                "source_file, processing_run, rule_configuration_version, input_snapshot "
-                "CASCADE"
-            )
+        truncate_test_tables(
+            connection,
+            "technical_condition, validation_result, raw_source_record, "
+            "source_file, processing_run, rule_configuration_version, input_snapshot",
+            restart_identity=False,
         )
     return IngestionRepository(build_session_factory(migrated_engine))
 

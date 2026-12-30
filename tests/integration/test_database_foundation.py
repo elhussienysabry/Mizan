@@ -30,7 +30,8 @@ CANONICAL_REVISION = "20261227_0003"
 MATCHING_REVISION = "20261228_0004"
 PROVENANCE_REVISION = "20261229_0005"
 FINALIZATION_REVISION = "20261229_0006"
-HEAD_REVISION = "20261230_0007"
+DISCREPANCY_REVISION = "20261230_0007"
+HEAD_REVISION = "20261230_0008"
 EXPECTED_TABLES = {
     "input_snapshot",
     "source_file",
@@ -62,6 +63,8 @@ EXPECTED_TABLES = {
     "reference_target",
     "financial_discrepancy_condition",
     "financial_condition_amount",
+    "financial_exception",
+    "financial_exception_history_event",
 }
 
 
@@ -137,7 +140,8 @@ def test_alembic_loads_expected_metadata(engine, prepared_database: DatabaseSett
     script = ScriptDirectory.from_config(config)
     assert Path(script.env_py_location).is_file()
     assert script.get_current_head() == HEAD_REVISION
-    assert script.get_revision(HEAD_REVISION).down_revision == FINALIZATION_REVISION
+    assert script.get_revision(HEAD_REVISION).down_revision == DISCREPANCY_REVISION
+    assert script.get_revision(DISCREPANCY_REVISION).down_revision == FINALIZATION_REVISION
     assert script.get_revision(FINALIZATION_REVISION).down_revision == PROVENANCE_REVISION
     assert script.get_revision(PROVENANCE_REVISION).down_revision == MATCHING_REVISION
     assert script.get_revision(MATCHING_REVISION).down_revision == CANONICAL_REVISION
