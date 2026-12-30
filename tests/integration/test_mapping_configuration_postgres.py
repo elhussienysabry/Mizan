@@ -46,9 +46,13 @@ def migrated_engine(engine, prepared_database: DatabaseSettings):
 
 
 @pytest.fixture
-def session_factory(migrated_engine) -> sessionmaker[Session]:
+def session_factory(migrated_engine, truncate_test_tables) -> sessionmaker[Session]:
     with migrated_engine.begin() as connection:
-        connection.execute(text("TRUNCATE TABLE mapping_configuration_version CASCADE"))
+        truncate_test_tables(
+            connection,
+            "mapping_configuration_version",
+            restart_identity=False,
+        )
     return build_session_factory(migrated_engine)
 
 

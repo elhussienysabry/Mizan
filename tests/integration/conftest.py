@@ -8,10 +8,12 @@ The test database is created when it is missing and kept afterwards.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable, Iterable
 
 import psycopg
 import pytest
-from sqlalchemy.engine import make_url
+from sqlalchemy import text
+from sqlalchemy.engine import Connection, make_url
 
 from mizan.infrastructure.database.engine import create_engine_from_settings
 from mizan.infrastructure.database.settings import DatabaseSettings
@@ -73,3 +75,47 @@ def engine(prepared_database: DatabaseSettings):
         yield created_engine
     finally:
         created_engine.dispose()
+
+
+@pytest.fixture
+def truncate_test_tables() -> Callable[..., None]:
+    """Return a helper that resets test tables without disabling exception guards
+    during the test itself.
+
+    Exception tables protect their rows from TRUNCATE. Integration fixtures need
+    to reset the database between tests, so the helper temporarily disables user
+    triggers on those two tables inside the reset transaction and always
+    re-enables them before commit.
+    """
+
+    def _truncate(
+        connection: Connection,
+        table_names: Iterable[str] | str,
+        *,
+        restart_identity: bool = True,
+    ) -> None:
+        table_list = table_names if isinstance(table_names, str) else ", ".join(table_names)
+        exception_tables_exist = bool(
+            connection.scalar(
+                text(
+                    "SELECT to_regclass('public.financial_exception') IS NOT NULL "
+                    "AND to_regclass('public.financial_exception_history_event') IS NOT NULL"
+                )
+            )
+        )
+        if exception_tables_exist:
+            connection.execute(text("ALTER TABLE financial_exception DISABLE TRIGGER USER"))
+            connection.execute(
+                text("ALTER TABLE financial_exception_history_event " "DISABLE TRIGGER USER")
+            )
+        try:
+            options = "RESTART IDENTITY CASCADE" if restart_identity else "CASCADE"
+            connection.execute(text(f"TRUNCATE TABLE {table_list} {options}"))
+        finally:
+            if exception_tables_exist:
+                connection.execute(text("ALTER TABLE financial_exception ENABLE TRIGGER USER"))
+                connection.execute(
+                    text("ALTER TABLE financial_exception_history_event " "ENABLE TRIGGER USER")
+                )
+
+    return _truncate

@@ -14,6 +14,13 @@ from mizan.application.use_cases.canonicalize_ingestion_run import (
     CanonicalizeIngestionRunUseCase,
     run_canonicalization,
 )
+from mizan.application.use_cases.create_financial_exception import (
+    CreateFinancialExceptionError,
+    CreateFinancialExceptionRequest,
+    CreateFinancialExceptionResult,
+    CreateFinancialExceptionUseCase,
+    create_financial_exception,
+)
 from mizan.application.use_cases.create_matching_run import (
     CreateMatchingRunRequest,
     CreateMatchingRunUseCase,
@@ -35,6 +42,17 @@ from mizan.application.use_cases.ingest_directory import (
     IngestionExecutionError,
     IngestionExecutionResult,
     run_ingestion,
+)
+from mizan.application.use_cases.query_financial_exceptions import (
+    FinancialExceptionDetailResult,
+    FinancialExceptionQueryError,
+    GetFinancialExceptionRequest,
+    GetFinancialExceptionUseCase,
+    ListFinancialExceptionsRequest,
+    ListFinancialExceptionsResult,
+    ListFinancialExceptionsUseCase,
+    get_financial_exception,
+    list_financial_exceptions,
 )
 from mizan.application.use_cases.record_comparison_units import (
     ComparisonUnitRecordingError,
@@ -79,6 +97,17 @@ __all__ = [
     "CanonicalizeIngestionRunRequest",
     "CanonicalizeIngestionRunUseCase",
     "CreateMatchingRunRequest",
+    "CreateFinancialExceptionError",
+    "CreateFinancialExceptionRequest",
+    "CreateFinancialExceptionResult",
+    "CreateFinancialExceptionUseCase",
+    "FinancialExceptionDetailResult",
+    "FinancialExceptionQueryError",
+    "GetFinancialExceptionRequest",
+    "GetFinancialExceptionUseCase",
+    "ListFinancialExceptionsRequest",
+    "ListFinancialExceptionsResult",
+    "ListFinancialExceptionsUseCase",
     "ComparisonUnitRecordingError",
     "ComparisonUnitRecordingResult",
     "CreateMatchingRunUseCase",
@@ -111,8 +140,11 @@ __all__ = [
     "RecordedBoundaryOutcomeComposition",
     "RecordedComparisonUnit",
     "analyze_financial_discrepancies",
+    "create_financial_exception",
     "create_matching_run",
     "finalize_matching_run",
+    "get_financial_exception",
+    "list_financial_exceptions",
     "record_declared_boundary_outcomes",
     "record_evidence_packet",
     "record_declared_comparison_units",

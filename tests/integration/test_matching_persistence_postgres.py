@@ -100,7 +100,7 @@ ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 CANONICAL_REVISION = "20261227_0003"
 MATCHING_REVISION = "20261228_0004"
 PROVENANCE_REVISION = "20261229_0005"
-HEAD_REVISION = "20261230_0007"
+HEAD_REVISION = "20261230_0008"
 
 EXISTING_TABLES = {
     "input_snapshot",
@@ -136,6 +136,8 @@ MATCHING_TABLES = {
     "reference_target",
     "financial_discrepancy_condition",
     "financial_condition_amount",
+    "financial_exception",
+    "financial_exception_history_event",
 }
 
 ALL_TABLES = EXISTING_TABLES | MATCHING_TABLES
@@ -262,11 +264,9 @@ def _commit(session_factory: sessionmaker[Session], *objects: object) -> None:
 
 
 @pytest.fixture
-def session_factory(migrated_engine) -> sessionmaker[Session]:
+def session_factory(migrated_engine, truncate_test_tables) -> sessionmaker[Session]:
     with migrated_engine.begin() as connection:
-        connection.execute(
-            text(f"TRUNCATE TABLE {', '.join(TRUNCATE_TABLES)} RESTART IDENTITY CASCADE")
-        )
+        truncate_test_tables(connection, TRUNCATE_TABLES)
     return build_session_factory(migrated_engine)
 
 
