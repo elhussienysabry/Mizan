@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,6 +34,12 @@ runner = CliRunner()
 INGESTION_RUN_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
 MAPPING_VERSION_ID = uuid.UUID("22222222-2222-2222-2222-222222222222")
 CANONICALIZATION_RUN_ID = uuid.UUID("33333333-3333-3333-3333-333333333333")
+
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(text: str) -> str:
+    return _ANSI_ESCAPE.sub("", text)
 
 
 def _result(**overrides: Any) -> CanonicalizationExecutionResult:
@@ -114,17 +121,17 @@ def test_canonicalize_command_appears_in_help() -> None:
     command_help = runner.invoke(cli_module.app, ["canonicalize", "--help"])
 
     assert top_level.exit_code == 0
-    assert "canonicalize" in top_level.output
+    assert "canonicalize" in _plain(top_level.output)
     assert command_help.exit_code == 0
-    assert "--ingestion-run-id" in command_help.output
-    assert "--mapping-version-id" in command_help.output
+    assert "--ingestion-run-id" in _plain(command_help.output)
+    assert "--mapping-version-id" in _plain(command_help.output)
 
 
 def test_cli_requires_ingestion_run_id_option() -> None:
     result = runner.invoke(cli_module.app, ["canonicalize"])
 
     assert result.exit_code == 2
-    assert "--ingestion-run-id" in result.output
+    assert "--ingestion-run-id" in _plain(result.output)
 
 
 def test_cli_uses_default_baseline_mapping_and_prints_completed_summary(
@@ -190,8 +197,9 @@ def test_cli_rejects_malformed_uuid(option: str) -> None:
     result = runner.invoke(cli_module.app, arguments)
 
     assert result.exit_code == 2
-    assert "Invalid value" in result.output
-    assert option in result.output
+    output = _plain(result.output)
+    assert "Invalid value" in output
+    assert option in output
 
 
 def test_cli_rejects_missing_ingestion_run_with_usage_exit_code(
