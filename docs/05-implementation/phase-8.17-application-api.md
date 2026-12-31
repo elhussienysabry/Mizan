@@ -90,11 +90,14 @@ OpenAPI is available at `/docs` and `/openapi.json`.
 | Method | Path | Behavior |
 | :--- | :--- | :--- |
 | POST | `/ingestion/runs` | Ingest a directory inside `MIZAN_API_INGESTION_ROOT` |
+| GET | `/ingestion/sources` | List permitted directories under `MIZAN_API_INGESTION_ROOT` |
+| GET | `/ingestion/runs` | List ingestion runs with optional search and status filters |
 | GET | `/ingestion/runs/{run_id}` | Retrieve one ingestion run |
 | GET | `/ingestion/snapshots/{snapshot_id}/runs` | List ingestion runs for a snapshot |
 | GET | `/ingestion/runs/{run_id}/validation-results` | Paginated validation results |
 | GET | `/ingestion/runs/{run_id}/technical-conditions` | Paginated ingestion technical conditions |
 | POST | `/canonicalization/runs` | Canonicalize one finalized ingestion run |
+| GET | `/canonicalization/runs` | List canonicalization runs with optional search and ingestion-run filter |
 | GET | `/canonicalization/runs/{canonicalization_run_id}` | Retrieve one canonicalization run |
 
 Ingestion accepts a local directory path. It does not invent file-upload or object-storage behavior.
@@ -104,7 +107,10 @@ Ingestion accepts a local directory path. It does not invent file-upload or obje
 | Method | Path | Behavior |
 | :--- | :--- | :--- |
 | POST | `/matching-rule-versions` | Register a matching rule version |
+| GET | `/matching-rule-versions` | List matching rule versions with optional search |
+| GET | `/matching-rule-versions/{rule_version_id}` | Retrieve one matching rule version and its scopes |
 | POST | `/matching-runs` | Start a matching run |
+| GET | `/matching-runs` | List matching runs with optional search and status filters |
 | GET | `/matching-runs/{matching_run_id}` | Run details and separate provenance counts |
 | GET | `/matching-runs/{matching_run_id}/result` | Coherent result view with separate dimensions |
 | GET | `/matching-runs/{matching_run_id}/outcomes` | Paginated boundary outcomes |
@@ -131,7 +137,7 @@ Ingestion accepts a local directory path. It does not invent file-upload or obje
 | POST | `/matching-runs/{matching_run_id}/comparison-context` | Record declared identity and boundary evaluations |
 | POST | `/comparisons` | Request a comparison |
 | GET | `/comparisons/{comparison_id}` | Retrieve a comparison, including conditions and technical conditions |
-| GET | `/comparisons?input_identity=` | List comparison attempts |
+| GET | `/comparisons` | List stored comparison headers, or attempts when `input_identity` is supplied |
 | GET/POST | `/stage-outcomes` | List, retrieve, or explicitly record stage outcomes |
 | GET/POST | `/technical-conditions` | List, retrieve, or explicitly record technical conditions |
 
