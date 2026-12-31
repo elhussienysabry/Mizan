@@ -88,6 +88,15 @@ npm run dev
 
 Open `http://127.0.0.1:5173`. Leave `VITE_API_BASE_URL` empty so Vite proxies to the API.
 
+The same isolated database can be prepared and executed from the CLI:
+
+```bash
+mizan demo setup
+mizan demo run
+```
+
+`mizan demo run` uses the real application use cases against `mizan_demo`. It does not write the development database.
+
 Load the scenario through the real API:
 
 ```bash
@@ -210,9 +219,33 @@ These screenshots were captured from the live local UI against `mizan_demo`. The
 | Run comparison | [screenshots/07-comparison.png](./screenshots/07-comparison.png) |
 | Technical processing | [screenshots/08-technical.png](./screenshots/08-technical.png) |
 
-No demonstration video was recorded.
+## 8. Operator CLI
 
-## 8. What remains outside the supported scope
+Install the package, then use the same application layer as the API:
+
+```bash
+python -m pip install -e ".[dev]"
+mizan --help
+mizan health
+mizan ingest data/demo/input/northstar-week --snapshot-reference northstar-demo-week
+mizan canonicalize --ingestion-run-id <ingestion-run-id>
+mizan matching start --snapshot-id <snapshot-id> --ingestion-run-id <ingestion-run-id> --canonicalization-run-id <canonicalization-run-id> --rule-version-id <rule-version-id>
+mizan matching execute <matching-run-id> --no-finalize
+mizan matching show <matching-run-id>
+mizan matching finalize <matching-run-id>
+mizan evidence list <matching-run-id>
+mizan analyze <matching-run-id>
+mizan exceptions list --matching-run-id <matching-run-id>
+mizan compare request --baseline-run-id <first-run-id> --target-run-id <second-run-id>
+```
+
+Default output is human-readable. Confirmed matches count engine-evaluated outcomes only. Bank matching remains deferred.
+
+## 9. Product film
+
+The rendered demonstration film is [`demo/video/mizan-demo.mp4`](../../demo/video/mizan-demo.mp4). Production notes are in [video-production.md](./video-production.md).
+
+## 10. What remains outside the supported scope
 
 - Gateway Settlements to Bank Transactions matching
 - authentication and authorization

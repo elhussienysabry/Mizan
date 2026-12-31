@@ -102,8 +102,11 @@ docker compose up -d postgres      # start PostgreSQL
 python -m alembic current          # show the applied revision
 python -m alembic upgrade head     # apply pending migrations
 python -m mizan.interfaces.cli.main db-health
+python -m mizan.interfaces.cli.main health
 python -m mizan.interfaces.cli.main ingest DIRECTORY
 python -m mizan.interfaces.cli.main canonicalize --ingestion-run-id UUID
+python -m mizan.interfaces.cli.main matching --help
+python -m mizan.interfaces.cli.main demo --help
 mizan-api                          # local Application API on 127.0.0.1:8000
 pytest -m integration              # run database integration tests
 ```
@@ -126,7 +129,7 @@ npm run dev
 Open `http://127.0.0.1:5173`. Leave `VITE_API_BASE_URL` empty to use the Vite proxy.
 See [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md), [`docs/05-implementation/phase-8.18-closure-2027-01-01.md`](docs/05-implementation/phase-8.18-closure-2027-01-01.md), and [`docs/05-implementation/phase-8.19-closure-2027-01-01.md`](docs/05-implementation/phase-8.19-closure-2027-01-01.md). Phase 8.19 completes the local API and UI workflows, including stored evidence-packet and comparison-context reads. Authentication is still not implemented.
 
-To run the isolated synthetic demonstration, follow [`docs/demo/README.md`](docs/demo/README.md). Phase 8.20 records open-run visibility and local reliability limits in [`docs/05-implementation/phase-8.20-closure-2027-01-01.md`](docs/05-implementation/phase-8.20-closure-2027-01-01.md).
+To run the isolated synthetic demonstration, follow [`docs/demo/README.md`](docs/demo/README.md). The rendered product film is [`demo/video/mizan-demo.mp4`](demo/video/mizan-demo.mp4). Phase 8.20 records open-run visibility, the operator CLI, and local reliability limits in [`docs/05-implementation/phase-8.20-closure-2027-01-01.md`](docs/05-implementation/phase-8.20-closure-2027-01-01.md).
 
 Settings come from environment variables. The code reads `.env` at the repository root when it
 exists, and the real environment wins. The local development password is a placeholder for this
@@ -152,3 +155,4 @@ Phase 8.14 are draft until the Project Owner reviews them:
 - [`docs/05-implementation/phase-8.19-closure-2027-01-01.md`](docs/05-implementation/phase-8.19-closure-2027-01-01.md) — Phase 8.19 application completion closure record.
 - [`docs/05-implementation/phase-8.20-closure-2027-01-01.md`](docs/05-implementation/phase-8.20-closure-2027-01-01.md) — Phase 8.20 operational reliability closure record.
 - [`docs/demo/README.md`](docs/demo/README.md) — reproducible synthetic Northstar demonstration.
+- [`docs/demo/video-production.md`](docs/demo/video-production.md) — product-film reproduction and delivery notes.
