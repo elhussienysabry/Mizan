@@ -1,6 +1,6 @@
 # Local development stack for MIZAN.
-# PostgreSQL starts by default. The application service is optional and runs only
-# with the "app" profile, because no application logic exists yet.
+# PostgreSQL starts by default and binds to localhost only.
+# The application service is optional and runs only with the "app" profile.
 name: mizan
 
 services:

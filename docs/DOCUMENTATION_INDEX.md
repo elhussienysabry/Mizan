@@ -64,7 +64,7 @@ This index organizes documentation. It does not approve anything. The Project Ow
 | 7 | `07-reliability-security/` | 3 | 3 `Approved` | Approved |
 | 8 | `08-testing/` | 5 | 3 `Approved`, 2 `Draft / Pending Review` | Approved (complete folder) |
 | 9 | `09-decisions/` | 4 | 4 `Draft / Pending Review` | Approved |
-| 10 | `10-delivery/` | 3 | 3 `Approved` | Approved |
+| 10 | `10-delivery/` | 5 | 3 `Approved`, 2 `Draft / Pending Review` | Approved |
 
 `[Verified Fact]` **Folder approval and document metadata are two records.** The column above separates them. A folder can be approved while its files still read `Draft`, and a file can read `Approved` while the folder is not approved. Neither column decides the other, and this index reports both without merging them. `06-technical-design/` is a current example of the first gap: all 14 documents are approved, while `run-comparison-design.md` still records `Draft / Pending Review` in its own metadata. `08-testing/` is another: the complete folder is approved, while `benchmark-design.md` and `test-evidence/README.md` still record `Draft / Pending Review` in their own metadata.
 
@@ -382,20 +382,22 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 
 `[Verified Fact]` **Folder approval is not ADR approval.** The Project Owner approved this folder. `ADR-006` and `ADR-007` were accepted by separate Project Owner decisions on `2026-12-29`. `ADR-011` was accepted on `2026-12-28`. `ADR-012` and `ADR-013` were accepted on `2026-12-31`. `ADR-008` to `ADR-010` stay `Proposed`.
 
-#### D.10 `10-delivery` (3 documents)
+#### D.10 `10-delivery` (5 documents)
 
-- **Purpose:** Implementation readiness, delivery sequencing, and handover material.
-- **Status:** Approved as a folder by the Project Owner, and the three documents also record `Approved` in their own metadata. This folder states readiness; it does not authorize implementation.
+- **Purpose:** Implementation readiness, delivery sequencing, handover material, and local operational procedures.
+- **Status:** Approved as a folder by the Project Owner. The original three documents record `Approved` in their own metadata. The two Phase 8.14 operational documents record `Draft / Pending Review`. This folder states readiness; it does not authorize production operation.
 
 | Document | Status | Description |
 | :--- | :--- | :--- |
 | [delivery-roadmap-and-milestones.md](./10-delivery/delivery-roadmap-and-milestones.md) | `Approved` | Ten proposed stages (`0`–`9`), nine milestones (`A`–`I`), ten decision gates, stage dependencies, and work that can proceed. |
 | [implementation-readiness-assessment.md](./10-delivery/implementation-readiness-assessment.md) | `Approved` | Nine readiness areas, confirmed foundations, blockers, conditional work, nine entry criteria, and the `Ready with Conditions` conclusion. |
 | [project-handover.md](./10-delivery/project-handover.md) | `Approved` | Consolidation and starting point for a new contributor: scope, architecture, design entry points, decision state, risks, and known inconsistencies. |
+| [production-readiness-assessment.md](./10-delivery/production-readiness-assessment.md) | `Draft / Pending Review` | Phase 8.14 operational assessment. Classifies reliability, security, database, observability, backup, and remaining owner decisions. Does not declare production readiness. |
+| [operations-runbook.md](./10-delivery/operations-runbook.md) | `Draft / Pending Review` | Local startup, configuration, health, migrations, logical backup, isolated restore, troubleshooting, and release checklist. |
 
-`[Verified Fact]` **Approval of this folder is not an implementation authorization.** The three documents record that implementation is not authorized and that no start authorization exists. Approving them approves the plan and the assessment, not the start of work.
+`[Verified Fact]` **Approval of this folder is not an implementation authorization.** The three original documents record that implementation is not authorized and that no start authorization exists. Approving them approves the plan and the assessment, not the start of work. The Phase 8.14 documents describe implemented local operations and remain unapproved.
 
-`[Verified Fact]` **The folder is part of the approved ten-folder structure.** Its three documents were authored after the structure was approved and were then approved by the Project Owner. No file was renamed or moved.
+`[Verified Fact]` **The folder is part of the approved ten-folder structure.** Its original three documents were authored after the structure was approved and were then approved by the Project Owner. The Phase 8.14 documents were added later. No file was renamed or moved.
 
 #### C.7 Amendment Record — Phase 8.12 Technical Processing Path (`2026-12-31`)
 
@@ -450,6 +452,8 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Audit expectations | [audit-and-operational-traceability-design.md](./07-reliability-security/audit-and-operational-traceability-design.md) |
 | Security boundaries | [security-design.md](./07-reliability-security/security-design.md) |
 | Verification obligations | [testing-strategy-and-technical-verification.md](./06-technical-design/testing-strategy-and-technical-verification.md) |
+| Local operations, backup, and restore | [operations-runbook.md](./10-delivery/operations-runbook.md) |
+| Production-readiness assessment (Phase 8.14) | [production-readiness-assessment.md](./10-delivery/production-readiness-assessment.md) |
 
 ---
 
@@ -548,3 +552,5 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.12 (Technical Processing Path) and `ADR-012`, including the exact controlled vocabularies and `STAGE_SCOPE_KINDS` compatibility map. Updated §5.C.7 and the ADR descriptions. No file was added or removed, no document status changed, and no Open Question changed. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded Phase 8.13 and `ADR-013` in §5.C.8, the ADR descriptions, and a §5.D.11 entry point. `ADR-008`–`ADR-010` remain `Proposed`. `Q-1`–`Q-3` remain pending. No file was added or removed, no document status changed, and no Open Question changed. |
 | `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.13 (End-to-End Integration) and `ADR-013`. Updated §5.C.8 and the ADR descriptions. No file was added or removed, no document status changed, and no Open Question changed. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the two Phase 8.14 operational documents in §4, §5.D.10, and §5.D.11: `production-readiness-assessment.md` and `operations-runbook.md`. Both read `Draft / Pending Review`. No existing document status, ADR status, Open Question, or `Q-1`–`Q-3` changed. This index revision remains unapproved. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded Phase 8.14 review corrections in the two operational documents. No document status, ADR status, Open Question, or `Q-1`–`Q-3` changed. This index revision remains unapproved. |
