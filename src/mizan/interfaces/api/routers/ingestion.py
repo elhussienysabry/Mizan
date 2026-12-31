@@ -340,4 +340,8 @@ def get_canonicalization_run(
         "started_at": datetime_to_text(run.started_at),
         "run_status": run.run_status,
         "finalized_at": datetime_to_text(run.finalized_at),
+        "eligible_records": result.counts.eligible_records,
+        "successful_records": result.counts.successful_records,
+        "failed_records": result.counts.failed_records,
+        "canonical_records": result.counts.canonical_records,
     }

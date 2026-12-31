@@ -97,6 +97,20 @@ def map_application_error(exc: Exception) -> tuple[int, str, str]:
 
     if "not found" in lowered:
         return 404, "missing_resource", message
+    if stage == "persistence" and any(
+        token in lowered
+        for token in (
+            "not usable",
+            "integrity",
+            "validated",
+            "already",
+            "not running",
+            "finalized",
+            "lifecycle",
+            "belongs to another",
+        )
+    ):
+        return 409, "invalid_lifecycle", message
     if stage in _STAGE_STATUS:
         status_code, code = _STAGE_STATUS[stage]
         if status_code >= 500:

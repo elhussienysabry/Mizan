@@ -723,6 +723,70 @@ class RunComparisonRepository:
             reused_existing=reused,
         )
 
+    def get_context(self, matching_run_id: uuid.UUID) -> RecordedComparisonContext | None:
+        """Read one run's stored identity definition and boundary evaluations.
+
+        Missing declarations return ``None``. The method never infers an identity
+        definition or evaluation status.
+        """
+        _require_uuid(matching_run_id, "matching_run_id")
+        with self._session_factory() as session:
+            run = session.get(MatchingRun, matching_run_id)
+            if run is None:
+                raise RunComparisonStateError(f"matching run not found: {matching_run_id}")
+            definition_row = session.get(MatchingRunIdentityDefinition, matching_run_id)
+            if definition_row is None:
+                return None
+            declaration_rows = list(
+                session.scalars(
+                    select(MatchingRunIdentityBoundaryDeclaration)
+                    .where(
+                        MatchingRunIdentityBoundaryDeclaration.matching_run_id == matching_run_id
+                    )
+                    .order_by(MatchingRunIdentityBoundaryDeclaration.boundary)
+                ).all()
+            )
+            evaluation_rows = list(
+                session.scalars(
+                    select(MatchingRunBoundaryEvaluation)
+                    .where(MatchingRunBoundaryEvaluation.matching_run_id == matching_run_id)
+                    .order_by(MatchingRunBoundaryEvaluation.boundary)
+                ).all()
+            )
+            try:
+                identity_definition = IdentityDefinition(
+                    identity_definition_ref=definition_row.identity_definition_ref,
+                    boundaries=tuple(
+                        BoundaryIdentityDeclaration(
+                            boundary=ReconciliationBoundary(row.boundary),
+                            anchor_side=MemberSide(row.anchor_side),
+                            anchor_member_role=row.anchor_member_role,
+                            anchor_reference_category=AnchorReferenceCategory(
+                                row.anchor_reference_category
+                            ),
+                            anchor_reference_field=row.anchor_reference_field,
+                        )
+                        for row in declaration_rows
+                    ),
+                )
+                evaluations = tuple(
+                    BoundaryEvaluationStatus(
+                        boundary=ReconciliationBoundary(row.boundary),
+                        complete=row.complete,
+                        reason=row.reason,
+                    )
+                    for row in evaluation_rows
+                )
+            except (ComparisonContractError, ValueError) as exc:
+                raise RunComparisonIntegrityError(
+                    f"stored comparison context for run {matching_run_id} is invalid: {exc}"
+                ) from exc
+        return RecordedComparisonContext(
+            identity_definition=identity_definition,
+            boundary_evaluations=evaluations,
+            reused_existing=True,
+        )
+
     def request_comparison(
         self,
         *,

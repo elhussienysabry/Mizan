@@ -15,6 +15,7 @@ from mizan.infrastructure.database.engine import get_session_factory
 from mizan.infrastructure.database.repositories.canonicalization import (
     CanonicalizationPersistenceError,
     CanonicalizationRepository,
+    CanonicalizationRunCounts,
     CanonicalizationRunRecord,
 )
 from mizan.infrastructure.database.repositories.ingestion import (
@@ -166,9 +167,10 @@ class GetCanonicalizationRunRequest:
 
 @dataclass(frozen=True)
 class GetCanonicalizationRunResult:
-    """One canonicalization run."""
+    """One canonicalization run and its stored outcome counts."""
 
     run: CanonicalizationRunRecord
+    counts: CanonicalizationRunCounts
 
 
 class GetCanonicalizationRunUseCase:
@@ -207,7 +209,19 @@ class GetCanonicalizationRunUseCase:
                 f"canonicalization run not found: {request.canonicalization_run_id}",
                 stage="not_found",
             )
-        return GetCanonicalizationRunResult(run=run)
+        try:
+            counts = repository.summarize_run_counts(run)
+        except CanonicalizationPersistenceError as exc:
+            raise IngestionQueryError(
+                f"could not read canonicalization counts: {exc}",
+                stage="query",
+            ) from exc
+        except Exception as exc:
+            raise IngestionQueryError(
+                f"could not read canonicalization counts: {exc}",
+                stage="query",
+            ) from exc
+        return GetCanonicalizationRunResult(run=run, counts=counts)
 
 
 def get_ingestion_run(

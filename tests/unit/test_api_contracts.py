@@ -64,6 +64,17 @@ def test_error_mapping_uses_application_stages() -> None:
     assert map_application_error(_StagedError("db", stage="database_initialization"))[0] == 503
     assert map_application_error(_StagedError("conflict", stage="run_state"))[0] == 409
     assert map_application_error(_StagedError("comparison not found: x", stage="read"))[0] == 404
+    assert (
+        map_application_error(
+            _StagedError(
+                "evidence packet is not usable: matching run uses a validated matching rule",
+                stage="persistence",
+            )
+        )[0]
+        == 409
+    )
+    persistence_failure = _StagedError("could not write packet", stage="persistence")
+    assert map_application_error(persistence_failure)[0] == 503
 
 
 @pytest.mark.unit
@@ -118,6 +129,8 @@ def test_configured_cors_allows_only_listed_origin() -> None:
     client = _client(MIZAN_API_CORS_ORIGINS="http://ui.local")
     allowed = client.get("/health/live", headers={"Origin": "http://ui.local"})
     assert allowed.headers.get("access-control-allow-origin") == "http://ui.local"
+    exposed = allowed.headers.get("access-control-expose-headers", "")
+    assert "X-Request-ID" in exposed
     denied = client.get("/health/live", headers={"Origin": "http://other.local"})
     assert denied.headers.get("access-control-allow-origin") is None
 
@@ -146,6 +159,8 @@ def test_openapi_documents_the_local_adapter() -> None:
     assert "/health/live" in paths
     assert "/ingestion/runs" in paths
     assert "/matching-runs" in paths
+    assert "/matching-runs/{matching_run_id}/evidence-packets" in paths
+    assert "/matching-runs/{matching_run_id}/comparison-context" in paths
     assert "/comparisons" in paths
     docs = client.get("/docs")
     assert docs.status_code == 200

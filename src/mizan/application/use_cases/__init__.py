@@ -36,6 +36,8 @@ from mizan.application.use_cases.finalize_matching_run import (
     finalize_matching_run,
 )
 from mizan.application.use_cases.get_run_comparison import (
+    GetComparisonContextRequest,
+    GetComparisonContextUseCase,
     GetRunComparisonRequest,
     GetRunComparisonUseCase,
     ListRunComparisonAttemptsRequest,
@@ -51,6 +53,15 @@ from mizan.application.use_cases.ingest_directory import (
     IngestionExecutionError,
     IngestionExecutionResult,
     run_ingestion,
+)
+from mizan.application.use_cases.query_evidence_packets import (
+    EvidencePacketQueryError,
+    GetEvidencePacketRequest,
+    GetEvidencePacketUseCase,
+    ListEvidencePacketsRequest,
+    ListEvidencePacketsUseCase,
+    get_evidence_packet,
+    list_evidence_packets,
 )
 from mizan.application.use_cases.query_financial_exceptions import (
     FinancialExceptionDetailResult,
@@ -238,6 +249,8 @@ __all__ = [
     "record_declared_comparison_units",
     "run_canonicalization",
     "run_ingestion",
+    "GetComparisonContextRequest",
+    "GetComparisonContextUseCase",
     "GetRunComparisonRequest",
     "GetRunComparisonUseCase",
     "ListRunComparisonAttemptsRequest",
@@ -310,4 +323,11 @@ __all__ = [
     "get_canonicalization_run",
     "get_ingestion_run",
     "list_ingestion_runs_for_snapshot",
+    "EvidencePacketQueryError",
+    "GetEvidencePacketRequest",
+    "GetEvidencePacketUseCase",
+    "ListEvidencePacketsRequest",
+    "ListEvidencePacketsUseCase",
+    "get_evidence_packet",
+    "list_evidence_packets",
 ]

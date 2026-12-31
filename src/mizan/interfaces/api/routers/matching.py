@@ -16,6 +16,12 @@ from mizan.application.use_cases.finalize_matching_run import (
     FinalizeMatchingRunRequest,
     FinalizeMatchingRunUseCase,
 )
+from mizan.application.use_cases.query_evidence_packets import (
+    GetEvidencePacketRequest,
+    GetEvidencePacketUseCase,
+    ListEvidencePacketsRequest,
+    ListEvidencePacketsUseCase,
+)
 from mizan.application.use_cases.query_matching_run_result import (
     GetMatchingRunResultRequest,
     GetMatchingRunResultUseCase,
@@ -116,6 +122,34 @@ def _outcome_payload(outcome: object) -> dict[str, object]:
         "unresolved_marker": outcome.unresolved_marker,
         "recorded_at": datetime_to_text(outcome.recorded_at),
         "evidence_packet_id": uuid_to_text(outcome.evidence_packet_id),
+    }
+
+
+def _evidence_packet_payload(packet: object) -> dict[str, object]:
+    return {
+        "evidence_packet_id": uuid_to_text(packet.evidence_packet_id),
+        "matching_run_id": uuid_to_text(packet.matching_run_id),
+        "boundary_outcome_id": uuid_to_text(packet.boundary_outcome_id),
+        "assembled_at": datetime_to_text(packet.assembled_at),
+        "references": [
+            {
+                "evidence_reference_id": uuid_to_text(item.evidence_reference_id),
+                "target_kind": item.target_kind,
+                "target_id": uuid_to_text(item.target_id),
+                "cited_location": item.cited_location,
+                "cited_value_context": item.cited_value_context,
+            }
+            for item in packet.references
+        ],
+        "markers": [
+            {
+                "evidence_marker_id": uuid_to_text(item.evidence_marker_id),
+                "marker_kind": item.marker_kind,
+                "marker_context": item.marker_context,
+                "related_reference_id": uuid_to_text(item.related_reference_id),
+            }
+            for item in packet.markers
+        ],
     }
 
 
@@ -410,6 +444,41 @@ def finalize_matching_run(
         "caller_declared_outcomes": result.caller_declared_outcomes,
         "evaluated_coverage_complete": result.evaluated_coverage_complete,
     }
+
+
+@router.get("/matching-runs/{matching_run_id}/evidence-packets")
+def list_evidence_packets(
+    matching_run_id: UUID,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    session_factory=Depends(get_session_factory),
+) -> dict[str, object]:
+    session_factory = require_session_factory(session_factory)
+    packets = ListEvidencePacketsUseCase(session_factory=session_factory).execute(
+        ListEvidencePacketsRequest(matching_run_id=matching_run_id)
+    )
+    page, meta = paginate(packets, limit=limit, offset=offset)
+    return {
+        "matching_run_id": uuid_to_text(matching_run_id),
+        "items": [_evidence_packet_payload(packet) for packet in page],
+        "pagination": meta.model_dump(),
+    }
+
+
+@router.get("/matching-runs/{matching_run_id}/evidence-packets/{evidence_packet_id}")
+def get_evidence_packet(
+    matching_run_id: UUID,
+    evidence_packet_id: UUID,
+    session_factory=Depends(get_session_factory),
+) -> dict[str, object]:
+    session_factory = require_session_factory(session_factory)
+    packet = GetEvidencePacketUseCase(session_factory=session_factory).execute(
+        GetEvidencePacketRequest(
+            matching_run_id=matching_run_id,
+            evidence_packet_id=evidence_packet_id,
+        )
+    )
+    return _evidence_packet_payload(packet)
 
 
 @router.post("/matching-runs/{matching_run_id}/evidence-packets")

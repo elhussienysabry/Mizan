@@ -535,3 +535,130 @@ def test_operator_catalogues_list_searchable_runs_rules_and_sources(
         json={"source_directory": "../outside", "snapshot_reference": "blocked"},
     )
     assert outside.status_code == 400
+
+
+def test_open_matching_run_can_record_and_read_evidence_and_comparison_context(
+    api_client: TestClient,
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "evidence"
+    source.mkdir()
+    _write_valid_directory(source)
+
+    ingestion = api_client.post(
+        "/ingestion/runs",
+        json={"source_directory": "evidence", "snapshot_reference": "api-evidence"},
+    )
+    assert ingestion.status_code == 200, ingestion.text
+    canonical = api_client.post(
+        "/canonicalization/runs",
+        json={"ingestion_run_id": ingestion.json()["run_id"]},
+    )
+    assert canonical.status_code == 200, canonical.text
+    stored_canonical = api_client.get(
+        f"/canonicalization/runs/{canonical.json()['canonicalization_run_id']}"
+    )
+    assert stored_canonical.status_code == 200, stored_canonical.text
+    assert stored_canonical.json()["successful_records"] == canonical.json()["successful_records"]
+    assert stored_canonical.json()["failed_records"] == canonical.json()["failed_records"]
+    assert stored_canonical.json()["run_status"] in {
+        "COMPLETED",
+        "PARTIALLY_COMPLETED",
+        "FAILED",
+    }
+
+    rule = api_client.post(
+        "/matching-rule-versions",
+        json={
+            "version_label": "api-evidence-v1",
+            "scopes": [
+                {
+                    "scope_id": "scope-a",
+                    "gateway_id": "gateway-a",
+                    "bank_account_reference": "bank-account-a",
+                    "source_files": [
+                        {
+                            "supplied_file_name": ORDERS.file_name,
+                            "source_category": ORDERS.source_category.value,
+                        },
+                        {
+                            "supplied_file_name": PAYMENTS.file_name,
+                            "source_category": PAYMENTS.source_category.value,
+                        },
+                    ],
+                }
+            ],
+        },
+    )
+    assert rule.status_code == 200, rule.text
+    started = api_client.post(
+        "/matching-runs",
+        json={
+            "snapshot_id": ingestion.json()["snapshot_id"],
+            "ingestion_run_id": ingestion.json()["run_id"],
+            "canonicalization_run_id": canonical.json()["canonicalization_run_id"],
+            "rule_version_id": rule.json()["rule_version_id"],
+            "boundaries": ["orders_to_payments"],
+        },
+    )
+    assert started.status_code == 200, started.text
+    matching_run_id = started.json()["matching_run_id"]
+
+    executed = api_client.post(
+        f"/matching-runs/{matching_run_id}/execute",
+        json={"finalize": False},
+    )
+    assert executed.status_code == 200, executed.text
+    assert executed.json()["run_status"] == "RUNNING"
+
+    outcomes = api_client.get(f"/matching-runs/{matching_run_id}/outcomes")
+    assert outcomes.status_code == 200, outcomes.text
+    assert outcomes.json()["items"]
+    outcome_id = outcomes.json()["items"][0]["boundary_outcome_id"]
+
+    listed = api_client.get(f"/matching-runs/{matching_run_id}/evidence-packets")
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["pagination"]["total"] >= 1
+    packet_id = listed.json()["items"][0]["evidence_packet_id"]
+    detail = api_client.get(f"/matching-runs/{matching_run_id}/evidence-packets/{packet_id}")
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["matching_run_id"] == matching_run_id
+
+    recorded = api_client.post(
+        f"/matching-runs/{matching_run_id}/evidence-packets",
+        json={"boundary_outcome_id": outcome_id, "references": [], "markers": []},
+    )
+    assert recorded.status_code == 409, recorded.text
+    assert recorded.json()["error"]["code"] == "invalid_lifecycle"
+
+    missing_context = api_client.get(f"/matching-runs/{matching_run_id}/comparison-context")
+    assert missing_context.status_code == 404
+    recorded_context = api_client.post(
+        f"/matching-runs/{matching_run_id}/comparison-context",
+        json={
+            "identity_definition": {
+                "identity_definition_ref": "api-identity-v1",
+                "boundaries": [
+                    {
+                        "boundary": "orders_to_payments",
+                        "anchor_side": "first_stage",
+                        "anchor_member_role": "CanonicalOrder",
+                        "anchor_reference_category": "supplied_reference",
+                        "anchor_reference_field": "order_reference",
+                    }
+                ],
+            },
+            "boundary_evaluations": [
+                {"boundary": "orders_to_payments", "complete": True},
+            ],
+        },
+    )
+    assert recorded_context.status_code == 200, recorded_context.text
+    stored_context = api_client.get(f"/matching-runs/{matching_run_id}/comparison-context")
+    assert stored_context.status_code == 200, stored_context.text
+    identity = stored_context.json()["identity_definition"]
+    assert identity["identity_definition_ref"] == "api-identity-v1"
+
+    invalid_filter = api_client.get("/comparisons", params={"completion_state": "unknown"})
+    assert invalid_filter.status_code == 400
+    assert invalid_filter.json()["error"]["code"] == "invalid_request"

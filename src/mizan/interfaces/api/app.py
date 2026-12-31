@@ -70,6 +70,7 @@ def create_app(
             allow_credentials=False,
             allow_methods=["GET", "POST"],
             allow_headers=["Content-Type", "X-Request-ID"],
+            expose_headers=["X-Request-ID"],
         )
 
     app.add_exception_handler(ApiError, api_error_handler)

@@ -14,7 +14,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from mizan.infrastructure.database.engine import session_scope
@@ -91,6 +91,16 @@ class EligibleRecord:
     record_ordinal: int
     source_row_number: int
     cells: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class CanonicalizationRunCounts:
+    """Stored outcome counts for one canonicalization run."""
+
+    eligible_records: int | None
+    successful_records: int
+    failed_records: int
+    canonical_records: int
 
 
 @dataclass(frozen=True)
@@ -357,6 +367,58 @@ class CanonicalizationRepository:
             ).all()
             return tuple(_to_run_record(row) for row in rows)
 
+    def summarize_run_counts(self, run: CanonicalizationRunRecord) -> CanonicalizationRunCounts:
+        """Count stored transformation outcomes and canonical records for one run.
+
+        Counts come from persisted records. Eligible-record counts are included
+        only when the bound ingestion run is finalized. This method does not
+        infer a complete or partial success beyond those stored counts.
+        """
+        with self._session_factory() as session:
+            successful = (
+                session.scalar(
+                    select(func.count())
+                    .select_from(TransformationOutcome)
+                    .where(
+                        TransformationOutcome.canonicalization_run_id
+                        == run.canonicalization_run_id,
+                        TransformationOutcome.outcome == "CANONICALIZED",
+                    )
+                )
+                or 0
+            )
+            failed = (
+                session.scalar(
+                    select(func.count())
+                    .select_from(TransformationOutcome)
+                    .where(
+                        TransformationOutcome.canonicalization_run_id
+                        == run.canonicalization_run_id,
+                        TransformationOutcome.outcome == "TRANSFORMATION_FAILED",
+                    )
+                )
+                or 0
+            )
+            canonical = (
+                session.scalar(
+                    select(func.count())
+                    .select_from(CanonicalRecord)
+                    .where(CanonicalRecord.canonicalization_run_id == run.canonicalization_run_id)
+                )
+                or 0
+            )
+        eligible: int | None
+        try:
+            eligible = len(self.list_eligible_records(run.ingestion_run_id))
+        except EligibilityQueryError:
+            eligible = None
+        return CanonicalizationRunCounts(
+            eligible_records=eligible,
+            successful_records=int(successful),
+            failed_records=int(failed),
+            canonical_records=int(canonical),
+        )
+
     def list_eligible_records(
         self,
         ingestion_run_id: uuid.UUID,
@@ -598,6 +660,7 @@ __all__ = [
     "CanonicalizationPersistenceError",
     "CanonicalizationRepository",
     "CanonicalizationRunCreationError",
+    "CanonicalizationRunCounts",
     "CanonicalizationRunRecord",
     "EligibilityQueryError",
     "EligibleRecord",

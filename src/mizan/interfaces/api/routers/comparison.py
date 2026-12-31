@@ -4,11 +4,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
 from mizan.application.use_cases.get_run_comparison import (
+    GetComparisonContextRequest,
+    GetComparisonContextUseCase,
     GetRunComparisonRequest,
     GetRunComparisonUseCase,
     ListRunComparisonAttemptsRequest,
@@ -77,6 +80,45 @@ def _parse_anchor_category(value: str) -> AnchorReferenceCategory:
         ) from exc
 
 
+def _comparison_context_payload(
+    matching_run_id: UUID,
+    identity_definition: IdentityDefinition,
+    boundary_evaluations: Sequence[BoundaryEvaluationStatus],
+    *,
+    reused_existing: bool,
+) -> dict[str, object]:
+    return {
+        "matching_run_id": uuid_to_text(matching_run_id),
+        "identity_definition": json_safe(identity_definition.to_payload()),
+        "boundary_evaluations": [
+            {
+                "boundary": item.boundary.value,
+                "complete": item.complete,
+                "reason": item.reason,
+            }
+            for item in boundary_evaluations
+        ],
+        "reused_existing": reused_existing,
+    }
+
+
+@router.get("/matching-runs/{matching_run_id}/comparison-context")
+def get_comparison_context(
+    matching_run_id: UUID,
+    session_factory=Depends(get_session_factory),
+) -> dict[str, object]:
+    session_factory = require_session_factory(session_factory)
+    result = GetComparisonContextUseCase(session_factory=session_factory).execute(
+        GetComparisonContextRequest(matching_run_id=matching_run_id)
+    )
+    return _comparison_context_payload(
+        matching_run_id,
+        result.identity_definition,
+        result.boundary_evaluations,
+        reused_existing=result.reused_existing,
+    )
+
+
 @router.post("/matching-runs/{matching_run_id}/comparison-context")
 def record_comparison_context(
     matching_run_id: UUID,
@@ -122,19 +164,12 @@ def record_comparison_context(
             boundary_evaluations=evaluations,
         )
     )
-    return {
-        "matching_run_id": uuid_to_text(result.matching_run_id),
-        "identity_definition": json_safe(result.identity_definition.to_payload()),
-        "boundary_evaluations": [
-            {
-                "boundary": item.boundary.value,
-                "complete": item.complete,
-                "reason": item.reason,
-            }
-            for item in result.boundary_evaluations
-        ],
-        "reused_existing": result.reused_existing,
-    }
+    return _comparison_context_payload(
+        result.matching_run_id,
+        result.identity_definition,
+        result.boundary_evaluations,
+        reused_existing=result.reused_existing,
+    )
 
 
 @router.get("/comparisons")
