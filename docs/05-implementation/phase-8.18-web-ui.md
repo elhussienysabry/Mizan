@@ -89,6 +89,10 @@ Motion communicates page change, selection, loading, and confirmation. It does n
 
 Reusable variants live in `frontend/src/lib/motion.ts`. `prefers-reduced-motion` sets durations to zero in the React hook and in CSS. Animated metric cards count only integer collection totals. Financial amounts stay as API strings and are not animated as numbers.
 
+The later motion pass adds staggered page content, a collapsible sidebar with an active-route indicator, grouped navigation, premium button variants, interactive workflow cards, chart tooltip and legend interaction, skeleton shimmer, expandable technical details, copy and refresh actions, and persistent error toasts. Chart date selection applies the existing Analytics from/to filters. No chart invents records.
+
+The advanced interaction pass keeps that chalkboard system and deepens the motion language: MotionConfig reduced-motion, nested card stagger, premium button sheen and loading swaps, accessible dialog and drawer focus traps, item-aligned collapsed sidebar tooltips, animated mobile navigation, filter chips, chart legend state, activity-chart date-range controls, keyboard chart filters, and persistent financial error toasts beside the existing inline error states.
+
 ## 3.3 Operator labels
 
 Display labels use stored business fields: rule version label, snapshot reference, gateway and bank-account labels, dates, and status. Sequential references such as `RUN-2026-0012` are not generated. UUID primary keys remain the internal identifiers.
@@ -277,7 +281,7 @@ npm test
 npm run build
 ```
 
-Frontend tests cover the API client, error parsing, decimal display, provenance, lifecycle controls, pagination offsets, empty states, form validation, dashboard states, analytics provenance rules, searchable selectors, human-readable labels, reduced motion, workflow steps, analytics cross-filtering, operator workflows that do not type UUIDs, and navigation. CI runs the frontend tests and production build on Node.js 22.
+Frontend tests cover the API client, error parsing, decimal display, provenance, lifecycle controls, pagination offsets, empty states, form validation, dashboard states, analytics provenance rules, searchable selectors, human-readable labels, reduced motion, workflow steps, analytics cross-filtering, operator workflows that do not type UUIDs, navigation, button states, chart loading and empty states, persistent error toasts, confirm-dialog focus, filter chips, and collapsed-sidebar tooltips. CI runs the frontend tests and production build on Node.js 22.
 
 Playwright is not included. Browser automation would need an extra browser install that is not part of this local setup. Critical flows are covered with Vitest and Testing Library against mocked API responses that match the real contracts.
 
