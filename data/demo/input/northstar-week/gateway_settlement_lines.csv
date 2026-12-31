@@ -1,0 +1,7 @@
+settlement_line_id,settlement_batch_id,gateway_reference,line_type,line_amount,currency
+NS-L-1001,NS-SET-20260106,GW-1001,capture,100.00,EGP
+NS-L-1003A,NS-SET-20260106,GW-1003A,capture,300.00,EGP
+NS-L-1003B,NS-SET-20260106,GW-1003B,capture,300.00,EGP
+NS-L-1004,NS-SET-20260106,GW-1004,capture,350.00,EGP
+NS-L-UNAV,NS-SET-20260106,GW-UNAV,capture,90.00,EGP
+NS-L-EXTRA,NS-SET-20260106,GW-EXTRA,capture,80.00,EGP

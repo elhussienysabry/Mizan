@@ -1,0 +1,2 @@
+bank_transaction_id,account_reference,posted_amount,currency,direction,posting_date,value_date,bank_reference,narrative
+NS-BNK-1001,NS-ACC-OPERATING,1220.00,EGP,credit,2026-01-07,2026-01-07,NS-BNK-REF-1001,DEMO SETTLEMENT NS-SET-20260106

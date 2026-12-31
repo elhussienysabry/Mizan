@@ -1,0 +1,2 @@
+settlement_batch_id,settlement_date,gross_amount,documented_fee_amount,documented_adjustment_amount,unexplained_residual_amount,net_payout,currency,line_detail_available
+NS-SET-20260106,2026-01-06,1220.00,0.00,0.00,0.00,1220.00,EGP,true
