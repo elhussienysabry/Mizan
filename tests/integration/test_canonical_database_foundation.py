@@ -55,7 +55,7 @@ pytestmark = pytest.mark.integration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 INGESTION_REVISION = "20261226_0002"
-HEAD_REVISION = "20261230_0009"
+HEAD_REVISION = "20261230_0010"
 
 INGESTION_TABLES = {
     "input_snapshot",
@@ -111,7 +111,14 @@ COMPARISON_TABLES = {
     "run_comparison_technical_condition",
 }
 
-ALL_TABLES = INGESTION_TABLES | CANONICAL_TABLES | MATCHING_TABLES | COMPARISON_TABLES
+TECHNICAL_TABLES = {
+    "run_stage_outcome",
+    "technical_processing_condition",
+}
+
+ALL_TABLES = (
+    INGESTION_TABLES | CANONICAL_TABLES | MATCHING_TABLES | COMPARISON_TABLES | TECHNICAL_TABLES
+)
 
 EXPECTED_CANONICAL_CONSTRAINTS = {
     "mapping_configuration_version": {

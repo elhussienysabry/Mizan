@@ -41,7 +41,7 @@ This index organizes documentation. It does not approve anything. The Project Ow
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-29` |
+| **Last Updated** | `2026-12-31` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (the current revision awaits review) |
 
@@ -215,7 +215,7 @@ Three different things are often confused. They are separated here.
 | **Approved document** | The Project Owner has reviewed the document and accepted it as baseline. | 25 documents record `Approved` in their own metadata, including `DOCUMENTATION_GOVERNANCE.md`; all ten folders are approved at folder level. The Project Owner approved all 14 documents in `06-technical-design/`, including `run-comparison-design.md`, whose file metadata remains `Draft / Pending Review`. The `08-testing/` folder is approved, while two of its files remain `Draft / Pending Review` in metadata. |
 | **Pending document** | The document's own metadata does not record approval. Its content may still change. | 34 documents by file metadata: 11 `Draft` and 23 `Draft / Pending Review`. This count follows the files, not folder-level approval; see §4 and §5.C.2. |
 | **Proposed decision** | A decision is stated inside a document but is **not** accepted, even when the document is approved. | `ADR-008`–`ADR-010` (Proposed); the three proposed entries Q-1, Q-2, Q-3 in `run-comparison-design.md` §3.9; the `[Proposed Decision]` entries in the three `07-reliability-security/` documents and in `08-testing/`; provisional `BG`/`KPI` labels under `OQ-026`. |
-| **Accepted decision** | A single decision record the Project Owner has approved, even when the containing document is not approved. | `ADR-011` (Boundary Outcome Provenance), accepted by the Project Owner on `2026-12-28`. It sits in `architecture-decisions.md`, whose own status stays `Draft / Pending Review`. |
+| **Accepted decision** | A single decision record the Project Owner has approved, even when the containing document is not approved. | `ADR-011` (Boundary Outcome Provenance), accepted by the Project Owner on `2026-12-28`; `ADR-012` (Technical Processing Path and Run Reference, Phase 8.12), formally approved by the Project Owner on `2026-12-31`, including the Phase 8.12 scope, run reference, condition separation, and exact controlled vocabularies and compatibility map. Both sit in `architecture-decisions.md`, whose own status stays `Draft / Pending Review`. |
 
 `[Verified Fact]` An approved document can contain a proposed decision. Approval of a document does not approve every proposal inside it, and approval of a proposal is not implied by the document's status.
 
@@ -301,7 +301,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | [system-context-and-boundaries.md](./04-architecture/system-context-and-boundaries.md) | `Draft / Pending Review` | System boundary and in/out-of-scope capabilities. |
 | [component-architecture.md](./04-architecture/component-architecture.md) | `Draft / Pending Review` | 16 logical components across seven groups, numbered 1–16, including Reprocessing and Comparison. |
 | [data-flow-and-processing-architecture.md](./04-architecture/data-flow-and-processing-architecture.md) | `Draft / Pending Review` | Stages A–L, boundary flow, stage K comparison, failure paths. |
-| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006` and `ADR-007` **Accepted** (`2026-12-29`); `ADR-008`–`ADR-010` **Proposed**; `ADR-011` **Accepted** (`2026-12-28`). |
+| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006` and `ADR-007` **Accepted** (`2026-12-29`); `ADR-008`–`ADR-010` **Proposed**; `ADR-011` **Accepted** (`2026-12-28`); `ADR-012` **Accepted** (`2026-12-31`) for the Phase 8.12 scope, run reference, condition separation, and exact controlled vocabularies and compatibility map. |
 
 #### D.5 `05-data-architecture` (5 documents)
 
@@ -397,6 +397,22 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 
 `[Verified Fact]` **The folder is part of the approved ten-folder structure.** Its three documents were authored after the structure was approved and were then approved by the Project Owner. No file was renamed or moved.
 
+#### C.7 Amendment Record — Phase 8.12 Technical Processing Path (`2026-12-31`)
+
+`[Project Decision]` The Project Owner selected the following directions for Phase 8.12 on `2026-12-31`. The decisions are recorded in `ADR-012`.
+
+| Item | Record |
+| :--- | :--- |
+| Phase 8.12 scope | Phase 8.12 is formally approved with the scope Technical Processing Path. It includes stage processing outcomes, technical processing conditions, stage and subject scope contracts, persistence and querying of technical processing records, database-level immutability protection, and atomic and idempotent recording. The scope covers `run_stage_outcome`, `technical_processing_condition`, their contracts, persistence, use cases, queries, migration, append-only triggers, and tests. |
+| Run reference | Stage outcomes and technical conditions reference the existing `matching_run` aggregate through `matching_run_id`. No separate `reconciliation_run` aggregate is introduced. `TechnicalScopeKind.RECONCILIATION_RUN` stays the existing reference-target token that resolves to a `matching_run` row. |
+| Comparison-scoped conditions | Comparison-scoped technical conditions stay in the Phase 8.11 comparison table `run_comparison_technical_condition`. They are separate from stage-level `technical_processing_condition` rows and have different ownership and lifecycle. The models are not merged. |
+| Controlled vocabulary | The Project Owner approved the exact stage names, processing outcomes, scope kinds, and `STAGE_SCOPE_KINDS` compatibility map in [physical-database-design.md](./06-technical-design/physical-database-design.md) §3.2.5 as implemented. No runtime behavior changed. |
+| Documents amended | `04-architecture/architecture-decisions.md`; `06-technical-design/physical-database-design.md`, `reconciliation-execution-design.md`, `run-comparison-design.md`, `data-contracts-and-schemas.md`; `09-decisions/adr-approval-record.md`; and this index. |
+| Document statuses | Unchanged. No file was approved, superseded, added, or removed by this amendment. |
+| Open Questions | Unchanged. No Open Question is resolved, narrowed, or closed. |
+
+---
+
 #### D.11 Cross-Cutting Entry Points
 
 | Need | Start here |
@@ -410,6 +426,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Data model and input snapshot | [canonical-data-model.md](./05-data-architecture/canonical-data-model.md) |
 | Run comparison behavior | [run-comparison-design.md](./06-technical-design/run-comparison-design.md) |
 | Declared versus evaluated outcomes | [architecture-decisions.md](./04-architecture/architecture-decisions.md) `ADR-011`; [matching-engine-design.md](./06-technical-design/matching-engine-design.md) §4.1 |
+| Technical processing path (Phase 8.12) | [architecture-decisions.md](./04-architecture/architecture-decisions.md) `ADR-012`; [physical-database-design.md](./06-technical-design/physical-database-design.md) §3.2.5 |
 | Failure and recovery behavior | [reliability-and-recovery-design.md](./07-reliability-security/reliability-and-recovery-design.md) |
 | Audit expectations | [audit-and-operational-traceability-design.md](./07-reliability-security/audit-and-operational-traceability-design.md) |
 | Security boundaries | [security-design.md](./07-reliability-security/security-design.md) |
@@ -508,3 +525,5 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` boundary-outcome provenance amendment. §5.D.4 and §5.C.4 record `ADR-011` as `Accepted`, distinct from the `ADR-006`–`ADR-010` proposals. Added §5.C.6 with the amendment record, the amended-document list, the unchanged statuses, the preserved Open Questions, the historical-data policy, and the separate `boundary_outcome_member` issue. Updated the §5.D.6 and §5.D.8 descriptions and the `VC-01`–`VC-53` count, and added a §5.D.11 entry point. No file was added or removed, no `Document Status` changed, and the status counts of this revision are unchanged. No code, migration, or test changed, and no Git operation was performed. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Project Owner-approved Phase 8.7 final policy package in §6: `OQ-003` boundary keys are approved for policy and `OQ-004` is partially resolved. External source-contract recommendations remain. No file was added or removed, no document status changed, and no ADR status changed. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded `ADR-006` and `ADR-007` as `Accepted` on `2026-12-29`. Updated the ADR and proposed-decision entries. `ADR-008` to `ADR-010` remain `Proposed`. Phase 8.8 start remains unauthorized. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.12 Project Owner directions in `ADR-012` and §5.C.7: the Technical Processing Path is the scope of Phase 8.12; technical processing records reference `matching_run` through `matching_run_id`; comparison-scoped conditions stay in `run_comparison_technical_condition`; the exact vocabulary tokens remain proposed for approval. Updated the ADR description and added a §5.D.11 entry point. No file was added or removed, no document status changed, and no Open Question changed. |
+| `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.12 (Technical Processing Path) and `ADR-012`, including the exact controlled vocabularies and `STAGE_SCOPE_KINDS` compatibility map. Updated §5.C.7 and the ADR descriptions. No file was added or removed, no document status changed, and no Open Question changed. |

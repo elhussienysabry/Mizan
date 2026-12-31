@@ -16,12 +16,12 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-31` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [persistence-and-run-management-design.md](./persistence-and-run-management-design.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [physical-database-design.md](./physical-database-design.md), [error-handling-and-idempotency-design.md](./error-handling-and-idempotency-design.md), [api-and-cli-design.md](./api-and-cli-design.md) |
 | **Primary Upstream Sources** | Product, Domain, Architecture, Data Architecture, and Business documents listed in §8 |
 
-This document is **not** `Approved`. It defines the proposed technical structure and behavior of Run Comparison. PostgreSQL persistence and Python/Polars processing are accepted directions (`ADR-006`, `ADR-007`, `2026-12-29`). Explicit run identity and controlled reprocessing remain **Proposed** under `ADR-010`. Boundary-outcome provenance is **Accepted** under `ADR-011`, and §3.3 and §3.8 read it.
+This document is **not** `Approved`. It defines the proposed technical structure and behavior of Run Comparison. PostgreSQL persistence and Python/Polars processing are accepted directions (`ADR-006`, `ADR-007`, `2026-12-29`). Explicit run identity and controlled reprocessing remain **Proposed** under `ADR-010`. Boundary-outcome provenance is **Accepted** under `ADR-011`, and §3.3 and §3.8 read it. Phase 8.12 is formally approved under `ADR-012`, including the separation of comparison-scoped technical conditions from stage-level technical conditions.
 
 `[Verified Fact]` **Approval-record conflict.** This document's metadata, approval state, introductory sentence, and change history record `Draft / Pending Review`. The Implementation Readiness Assessment and Architecture Review Record also record that the Project Owner approved all 14 documents in `06-technical-design/` in the folder workflow. The repository holds no approval row in this file. This conflict is preserved and is not resolved by this sweep.
 
@@ -340,6 +340,8 @@ Additional rules:
 - states that consistency does not prove correctness, per `PR-070`.
 
 `[Verified Fact]` Only a new run can produce different boundary dispositions. Comparison is an analytical layer above immutable history.
+
+`[Project Decision]` Comparison-scoped technical conditions stay in the comparison tables, as approved in `ADR-012` (Phase 8.12). A `run_comparison_technical_condition` row belongs to one comparison and records comparison-related technical facts, such as the `Identical Condition` difference or an unavailable evidence limitation. It has comparison-specific ownership and lifecycle. It is not a stage-level `technical_processing_condition` row and must not be stored there, and `technical_processing_condition` carries no comparison scope. The two models are not merged.
 
 #### 3.4.4 Evidence Availability and Classification Completeness
 
@@ -726,3 +728,5 @@ Peer technical design:
 | `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance rule: §3.3 adds a rule that different provenance values are never classified as changed, a rule for comparing two declared outcomes, both provenance values on the comparison item, a `Provenance Mismatch` uncompared group, and a limitation statement; §3.8 adds guardrail 11. No classification changed meaning, no `Q-1`–`Q-3` entry or Open Question changed, and no verification scenario was executed. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Recorded the approval-record conflict, affected contracts, and a proposed smallest resolution in §1.1. Added affected contracts and a proposed resolution for `Q-1`–`Q-3` in §3.9. No status, approval, Open Question, or Project Decision changed. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Project Owner decision on `2026-12-29`: `Q-1`, `Q-2`, and `Q-3` are deferred and remain pending; Run Comparison and these questions stay outside Phase 8.8; the metadata/approval-record conflict is preserved and not resolved; the questions do not block the two supported matching boundaries. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded `ADR-012` Phase 8.12 direction: comparison-scoped technical conditions stay in the comparison tables (`run_comparison_technical_condition`) and remain separate from stage-level `technical_processing_condition`, which has no comparison scope. No classification, `Q-1`–`Q-3` entry, Open Question, or approval state changed. |
+| `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.12 and `ADR-012`. Confirmed that comparison-scoped technical conditions stay in `run_comparison_technical_condition` with comparison-specific ownership and lifecycle and are not merged with stage-level `technical_processing_condition`. No classification, `Q-1`–`Q-3` entry, or Open Question changed. |

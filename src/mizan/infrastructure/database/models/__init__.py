@@ -52,6 +52,10 @@ from mizan.infrastructure.database.models.matching import (
     MatchingRun,
     ReferenceTarget,
 )
+from mizan.infrastructure.database.models.technical_processing import (
+    RunStageOutcome,
+    TechnicalProcessingCondition,
+)
 
 __all__ = [
     "BoundaryOutcome",
@@ -82,6 +86,8 @@ __all__ = [
     "RawSourceRecord",
     "ReferenceTarget",
     "RuleConfigurationVersion",
+    "RunStageOutcome",
+    "TechnicalProcessingCondition",
     "SourceFile",
     "TechnicalCondition",
     "TransformationOutcome",

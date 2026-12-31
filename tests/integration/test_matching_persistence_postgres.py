@@ -100,7 +100,7 @@ ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 CANONICAL_REVISION = "20261227_0003"
 MATCHING_REVISION = "20261228_0004"
 PROVENANCE_REVISION = "20261229_0005"
-HEAD_REVISION = "20261230_0009"
+HEAD_REVISION = "20261230_0010"
 
 EXISTING_TABLES = {
     "input_snapshot",
@@ -138,6 +138,8 @@ MATCHING_TABLES = {
     "financial_condition_amount",
     "financial_exception",
     "financial_exception_history_event",
+    "run_stage_outcome",
+    "technical_processing_condition",
 }
 
 COMPARISON_TABLES = {
@@ -1761,8 +1763,8 @@ def test_finalization_migration_adds_nullable_limitation_context(migrated_engine
     assert column["nullable"] is True
     assert column["default"] is None
     assert "JSONB" in str(column["type"]).upper()
-    assert "run_stage_outcome" not in set(inspector.get_table_names())
-    assert "technical_processing_condition" not in set(inspector.get_table_names())
+    assert "run_stage_outcome" in set(inspector.get_table_names())
+    assert "technical_processing_condition" in set(inspector.get_table_names())
 
 
 def test_finalization_migration_downgrade_removes_column_and_reupgrade_restores(

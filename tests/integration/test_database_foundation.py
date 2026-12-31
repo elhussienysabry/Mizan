@@ -32,7 +32,9 @@ PROVENANCE_REVISION = "20261229_0005"
 FINALIZATION_REVISION = "20261229_0006"
 DISCREPANCY_REVISION = "20261230_0007"
 EXCEPTION_REVISION = "20261230_0008"
-HEAD_REVISION = "20261230_0009"
+RUN_COMPARISON_REVISION = "20261230_0009"
+TECHNICAL_PROCESSING_REVISION = "20261230_0010"
+HEAD_REVISION = "20261230_0010"
 EXPECTED_TABLES = {
     "input_snapshot",
     "source_file",
@@ -74,6 +76,8 @@ EXPECTED_TABLES = {
     "run_comparison_uncompared_group",
     "run_comparison_condition",
     "run_comparison_technical_condition",
+    "run_stage_outcome",
+    "technical_processing_condition",
 }
 
 
@@ -149,7 +153,8 @@ def test_alembic_loads_expected_metadata(engine, prepared_database: DatabaseSett
     script = ScriptDirectory.from_config(config)
     assert Path(script.env_py_location).is_file()
     assert script.get_current_head() == HEAD_REVISION
-    assert script.get_revision(HEAD_REVISION).down_revision == EXCEPTION_REVISION
+    assert script.get_revision(HEAD_REVISION).down_revision == RUN_COMPARISON_REVISION
+    assert script.get_revision(RUN_COMPARISON_REVISION).down_revision == EXCEPTION_REVISION
     assert script.get_revision(EXCEPTION_REVISION).down_revision == DISCREPANCY_REVISION
     assert script.get_revision(DISCREPANCY_REVISION).down_revision == FINALIZATION_REVISION
     assert script.get_revision(FINALIZATION_REVISION).down_revision == PROVENANCE_REVISION
