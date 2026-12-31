@@ -44,9 +44,33 @@ The Vite development server binds to `127.0.0.1:5173` and proxies API paths to `
 | React Router 7 | Screen routing |
 | React Hook Form + Zod | Form validation |
 | Lucide | Icons |
+| Apache ECharts | Analytics charts |
 | Vitest + Testing Library | Frontend tests |
 
-Handwritten shadcn-style primitives are used. The repository had no existing frontend stack.
+Handwritten primitives are customized from a chalkboard design system. The repository had no existing frontend stack.
+
+## 3.1 Visual identity
+
+The visual identity is taken from the rendered portfolio at `https://elhussieny.site`, not from unused slate defaults. The live site is a dark chalkboard workspace.
+
+| Token | Value | Source |
+| :--- | :--- | :--- |
+| Background / board | `#19281f` | `--board` |
+| Deep surface | `#131f18` | `--board-deep` |
+| Surface | `#1d2e24` | Dark board elevation derived from the same green family |
+| Elevated surface | `#24382c` | Dark board elevation derived from the same green family |
+| Paper metric tiles | `#cdb18a` | Rendered paper cards |
+| Primary text | `#f4f0e4` | `--chalk` |
+| Secondary text | `rgba(244, 240, 228, 0.72)` | `--chalk-dim` |
+| Muted text | `rgba(244, 240, 228, 0.38)` | `--chalk-faint` |
+| Accent / warning | `#f0d477` | `--chalk-yellow` |
+| Accent hover | `#f1d489` | About note yellow |
+| Border | `rgba(244, 240, 228, 0.2)` | `--chalk-line` |
+| Success | `#a8d9b4` | `--chalk-green` |
+| Danger | `#f3b792` | Blog note peach |
+| Information | `#9dc3dd` | `--chalk-blue` |
+
+Typography: Clash Display for titles, Atkinson Hyperlegible for reading, Patrick Hand for the MIZAN wordmark, Caveat for kickers, JetBrains Mono for identifiers and amounts. Tokens live in `frontend/src/styles/index.css` and `frontend/src/lib/design-tokens.ts`. Decorative sketchbook doodles from the portfolio are not used in the operations workspace.
 
 OpenAPI type generation was evaluated and not used. Phase 8.17 handlers return untyped dictionaries, so `/openapi.json` does not publish response schemas. TypeScript contracts in `frontend/src/lib/api/types.ts` follow the actual JSON payloads.
 
@@ -54,7 +78,8 @@ OpenAPI type generation was evaluated and not used. Phase 8.17 handlers return u
 
 | Screen | Route | Purpose |
 | :--- | :--- | :--- |
-| Dashboard | `/` | API health, metadata, and API-provided collection totals |
+| Overview | `/` | API health, metadata, and API-provided collection totals |
+| Analytics | `/analytics` | Run-scoped analytics, collection totals, and documented API gaps |
 | Ingestion | `/ingestion` | Directory ingestion, run inspection, canonicalization |
 | Matching runs | `/matching-runs` | Rule registration, run start, execute, finalize |
 | Results | `/results` | Eligibility, dispositions, provenance, financial and technical conditions |
@@ -62,11 +87,11 @@ OpenAPI type generation was evaluated and not used. Phase 8.17 handlers return u
 | Run comparison | `/comparisons` | Context recording, comparison request, result inspection |
 | Technical processing | `/technical` | Stage outcomes and technical conditions |
 
-The shell uses sidebar navigation on desktop and a menu button on smaller screens.
+The shell uses a chalkboard sidebar on desktop and a menu button on smaller screens. Overview and Analytics are separate pages.
 
 ## 5. Endpoint-to-screen mapping
 
-### Dashboard
+### Overview
 
 - `GET /health/live`
 - `GET /health/ready`
@@ -74,6 +99,16 @@ The shell uses sidebar navigation on desktop and a menu button on smaller screen
 - `GET /exceptions?limit=1` using `summary.exceptions_total`
 - `GET /stage-outcomes?limit=1` using `pagination.total`
 - `GET /technical-conditions?limit=1` using `pagination.total`
+
+### Analytics
+
+- `GET /exceptions` for `summary.exceptions_total`, and a complete first page only when `pagination.total <= 200`
+- `GET /stage-outcomes` and `GET /technical-conditions` with the same page bound
+- `GET /matching-runs/{id}` for recently opened run identifiers stored in this browser session
+- `GET /matching-runs/{id}/result` for units, outcomes, financial conditions, technical conditions, stage outcomes, exceptions, and eligibility counts of one selected run
+- `GET /ingestion/runs/{id}` for recently opened ingestion identifiers
+
+Analytics filters apply to the already returned records: date range, run, boundary, processing status, and provenance. The browser does not fetch unbounded catalogues to invent global metrics. Amounts are counted as observations only. `caller_declared` outcomes stay out of confirmed-match metrics.
 
 ### Ingestion
 
@@ -133,7 +168,9 @@ The UI does not invent missing operations.
 | :--- | :--- |
 | No list of all matching runs | Lookup by identifier. Recently opened IDs are local browser history only. |
 | No list of all ingestion runs | Lookup by run ID. Snapshot listing exists only after a snapshot ID is known. |
-| No dashboard aggregate endpoint | Dashboard uses health, metadata, and paginated collection totals. |
+| No dashboard aggregate endpoint | Overview and Analytics use health, metadata, paginated collection totals, and one selected run result. |
+| No global run activity series | Session-opened runs are fetched by identifier. A complete historical trend is not charted. |
+| Collection larger than 200 rows | The UI shows `pagination.total` and does not chart a partial page as the full distribution. |
 | No list of matching rule versions | The registration response is the source of `rule_version_id`. |
 | No GET evidence packet | Results show `evidence_packet_id` when the API returns it. |
 | No GET comparison context | Operators record context, then request a comparison. |
@@ -195,7 +232,7 @@ npm test
 npm run build
 ```
 
-Frontend tests cover the API client, error parsing, decimal display, provenance, lifecycle controls, pagination offsets, empty states, form validation, dashboard states, and navigation. CI runs the frontend tests and production build on Node.js 22.
+Frontend tests cover the API client, error parsing, decimal display, provenance, lifecycle controls, pagination offsets, empty states, form validation, dashboard states, analytics provenance rules, and navigation. CI runs the frontend tests and production build on Node.js 22.
 
 Playwright is not included. Browser automation would need an extra browser install that is not part of this local setup. Critical flows are covered with Vitest and Testing Library against mocked API responses that match the real contracts.
 

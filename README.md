@@ -113,7 +113,7 @@ See [`docs/05-implementation/phase-8.17-application-api.md`](docs/05-implementat
 
 ## Web UI
 
-The local Web UI talks only to the Application API. It does not access PostgreSQL.
+The local Web UI talks only to the Application API. It does not access PostgreSQL. Overview and Analytics use real API reads. There is no dashboard aggregate endpoint, so the UI documents that gap instead of inventing totals.
 
 ```bash
 # Start the API first, then:
