@@ -88,6 +88,19 @@ def truncate_test_tables() -> Callable[..., None]:
     re-enables them before commit.
     """
 
+    guarded_tables = (
+        "financial_exception",
+        "financial_exception_history_event",
+        "matching_run_identity_definition",
+        "matching_run_identity_boundary_declaration",
+        "matching_run_boundary_evaluation",
+        "run_comparison",
+        "run_comparison_item",
+        "run_comparison_uncompared_group",
+        "run_comparison_condition",
+        "run_comparison_technical_condition",
+    )
+
     def _truncate(
         connection: Connection,
         table_names: Iterable[str] | str,
@@ -95,27 +108,18 @@ def truncate_test_tables() -> Callable[..., None]:
         restart_identity: bool = True,
     ) -> None:
         table_list = table_names if isinstance(table_names, str) else ", ".join(table_names)
-        exception_tables_exist = bool(
-            connection.scalar(
-                text(
-                    "SELECT to_regclass('public.financial_exception') IS NOT NULL "
-                    "AND to_regclass('public.financial_exception_history_event') IS NOT NULL"
-                )
-            )
-        )
-        if exception_tables_exist:
-            connection.execute(text("ALTER TABLE financial_exception DISABLE TRIGGER USER"))
-            connection.execute(
-                text("ALTER TABLE financial_exception_history_event " "DISABLE TRIGGER USER")
-            )
+        existing_guarded = [
+            table
+            for table in guarded_tables
+            if connection.scalar(text(f"SELECT to_regclass('public.{table}') IS NOT NULL"))
+        ]
+        for table in existing_guarded:
+            connection.execute(text(f"ALTER TABLE {table} DISABLE TRIGGER USER"))
         try:
             options = "RESTART IDENTITY CASCADE" if restart_identity else "CASCADE"
             connection.execute(text(f"TRUNCATE TABLE {table_list} {options}"))
         finally:
-            if exception_tables_exist:
-                connection.execute(text("ALTER TABLE financial_exception ENABLE TRIGGER USER"))
-                connection.execute(
-                    text("ALTER TABLE financial_exception_history_event " "ENABLE TRIGGER USER")
-                )
+            for table in existing_guarded:
+                connection.execute(text(f"ALTER TABLE {table} ENABLE TRIGGER USER"))
 
     return _truncate

@@ -35,6 +35,15 @@ from mizan.application.use_cases.finalize_matching_run import (
     MatchingRunFinalizationResult,
     finalize_matching_run,
 )
+from mizan.application.use_cases.get_run_comparison import (
+    GetRunComparisonRequest,
+    GetRunComparisonUseCase,
+    ListRunComparisonAttemptsRequest,
+    ListRunComparisonAttemptsUseCase,
+    RunComparisonQueryError,
+    get_run_comparison,
+    list_run_comparison_attempts,
+)
 from mizan.application.use_cases.ingest_directory import (
     INGESTION_CONFIGURATION_VERSION_LABEL,
     IngestDirectoryRequest,
@@ -53,6 +62,13 @@ from mizan.application.use_cases.query_financial_exceptions import (
     ListFinancialExceptionsUseCase,
     get_financial_exception,
     list_financial_exceptions,
+)
+from mizan.application.use_cases.record_comparison_context import (
+    RecordComparisonContextError,
+    RecordComparisonContextRequest,
+    RecordComparisonContextResult,
+    RecordComparisonContextUseCase,
+    record_comparison_context,
 )
 from mizan.application.use_cases.record_comparison_units import (
     ComparisonUnitRecordingError,
@@ -83,6 +99,13 @@ from mizan.application.use_cases.record_evidence_packet import (
     RecordEvidencePacketRequest,
     RecordEvidencePacketUseCase,
     record_evidence_packet,
+)
+from mizan.application.use_cases.request_run_comparison import (
+    RequestRunComparisonRequest,
+    RequestRunComparisonResult,
+    RequestRunComparisonUseCase,
+    RunComparisonError,
+    request_run_comparison,
 )
 
 __all__ = [
@@ -150,4 +173,21 @@ __all__ = [
     "record_declared_comparison_units",
     "run_canonicalization",
     "run_ingestion",
+    "GetRunComparisonRequest",
+    "GetRunComparisonUseCase",
+    "ListRunComparisonAttemptsRequest",
+    "ListRunComparisonAttemptsUseCase",
+    "RunComparisonQueryError",
+    "get_run_comparison",
+    "list_run_comparison_attempts",
+    "RecordComparisonContextError",
+    "RecordComparisonContextRequest",
+    "RecordComparisonContextResult",
+    "RecordComparisonContextUseCase",
+    "record_comparison_context",
+    "RequestRunComparisonRequest",
+    "RequestRunComparisonResult",
+    "RequestRunComparisonUseCase",
+    "RunComparisonError",
+    "request_run_comparison",
 ]

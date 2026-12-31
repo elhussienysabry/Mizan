@@ -100,7 +100,7 @@ ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 CANONICAL_REVISION = "20261227_0003"
 MATCHING_REVISION = "20261228_0004"
 PROVENANCE_REVISION = "20261229_0005"
-HEAD_REVISION = "20261230_0008"
+HEAD_REVISION = "20261230_0009"
 
 EXISTING_TABLES = {
     "input_snapshot",
@@ -140,7 +140,18 @@ MATCHING_TABLES = {
     "financial_exception_history_event",
 }
 
-ALL_TABLES = EXISTING_TABLES | MATCHING_TABLES
+COMPARISON_TABLES = {
+    "matching_run_identity_definition",
+    "matching_run_identity_boundary_declaration",
+    "matching_run_boundary_evaluation",
+    "run_comparison",
+    "run_comparison_item",
+    "run_comparison_uncompared_group",
+    "run_comparison_condition",
+    "run_comparison_technical_condition",
+}
+
+ALL_TABLES = EXISTING_TABLES | MATCHING_TABLES | COMPARISON_TABLES
 
 # Constraint sets of the two canonicalization relations that the new unique
 # indexes touch. They must stay exactly as the canonical persistence revision
