@@ -84,6 +84,7 @@ OpenAPI is available at `/docs` and `/openapi.json`.
 | GET | `/health/ready` | Readiness. Returns 503 when the database is unavailable |
 | GET | `/health/database` | Database connectivity without host, port, or credentials |
 | GET | `/system/metadata` | Safe metadata, including that authentication is not implemented and `OQ-006` is unresolved |
+| GET | `/system/operational-status` | Open-run counts, database reachability, and explicit non-automatic retry/resume. Added in Phase 8.20 |
 
 ### Ingestion and canonicalization
 
@@ -92,13 +93,13 @@ OpenAPI is available at `/docs` and `/openapi.json`.
 | POST | `/ingestion/runs` | Ingest a directory inside `MIZAN_API_INGESTION_ROOT` |
 | GET | `/ingestion/sources` | List permitted directories under `MIZAN_API_INGESTION_ROOT` |
 | GET | `/ingestion/runs` | List ingestion runs with optional search and status filters |
-| GET | `/ingestion/runs/{run_id}` | Retrieve one ingestion run |
+| GET | `/ingestion/runs/{run_id}` | Retrieve one ingestion run, including `terminal` and `open_run_notice` |
 | GET | `/ingestion/snapshots/{snapshot_id}/runs` | List ingestion runs for a snapshot |
 | GET | `/ingestion/runs/{run_id}/validation-results` | Paginated validation results |
 | GET | `/ingestion/runs/{run_id}/technical-conditions` | Paginated ingestion technical conditions |
 | POST | `/canonicalization/runs` | Canonicalize one finalized ingestion run |
 | GET | `/canonicalization/runs` | List canonicalization runs with optional search and ingestion-run filter |
-| GET | `/canonicalization/runs/{canonicalization_run_id}` | Retrieve one canonicalization run and stored success/failure counts |
+| GET | `/canonicalization/runs/{canonicalization_run_id}` | Retrieve one canonicalization run, stored success/failure counts, `terminal`, and `open_run_notice` |
 
 Ingestion accepts a local directory path. It does not invent file-upload or object-storage behavior.
 
@@ -111,7 +112,7 @@ Ingestion accepts a local directory path. It does not invent file-upload or obje
 | GET | `/matching-rule-versions/{rule_version_id}` | Retrieve one matching rule version and its scopes |
 | POST | `/matching-runs` | Start a matching run |
 | GET | `/matching-runs` | List matching runs with optional search and status filters |
-| GET | `/matching-runs/{matching_run_id}` | Run details and separate provenance counts |
+| GET | `/matching-runs/{matching_run_id}` | Run details, separate provenance counts, `terminal`, and `open_run_notice` |
 | GET | `/matching-runs/{matching_run_id}/result` | Coherent result view with separate dimensions |
 | GET | `/matching-runs/{matching_run_id}/outcomes` | Paginated boundary outcomes |
 | GET | `/matching-runs/{matching_run_id}/units` | Paginated comparison units |
@@ -257,3 +258,4 @@ Integration tests use the isolated `<POSTGRES_DB>_test` database, or `MIZAN_TEST
 - No deployment platform, TLS termination, or public exposure is provided.
 - Validated Phase 8.8 matching rules record evidence through the engine persistence path. Additional `POST` evidence-packet recording is rejected for those runs. Stored packets remain readable.
 - Phase 8.19 extends this adapter. See [phase-8.19-closure-2027-01-01.md](./phase-8.19-closure-2027-01-01.md).
+- Phase 8.20 adds open-run visibility. See [phase-8.20-closure-2027-01-01.md](./phase-8.20-closure-2027-01-01.md).

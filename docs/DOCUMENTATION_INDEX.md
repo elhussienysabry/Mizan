@@ -458,6 +458,8 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Local Web UI (Phase 8.18) | [phase-8.18-web-ui.md](./05-implementation/phase-8.18-web-ui.md) |
 | Phase 8.18 closure | [phase-8.18-closure-2027-01-01.md](./05-implementation/phase-8.18-closure-2027-01-01.md) |
 | Phase 8.19 closure | [phase-8.19-closure-2027-01-01.md](./05-implementation/phase-8.19-closure-2027-01-01.md) |
+| Phase 8.20 closure | [phase-8.20-closure-2027-01-01.md](./05-implementation/phase-8.20-closure-2027-01-01.md) |
+| Demonstration guide | [docs/demo/README.md](./demo/README.md) |
 
 ---
 
@@ -564,3 +566,4 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.18 motion and interaction pass: button system, collapsible navigation, chart interactions, and persistent error toasts. `OQ-006` remains unresolved. This index revision remains unapproved. |
 | `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Closed Phase 8.18 with documented limitations. Added the closure record, updated the Web UI implementation status, and preserved authentication, local-only API, analytics, bundle, browser-coverage, and exception-workflow limitations. This index revision remains unapproved. |
 | `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Closed Phase 8.19 with documented limitations. Added stored evidence-packet and comparison-context reads, completed operator workflows, and preserved authentication, local-only API, `OQ-006`, and unsupported exception-lifecycle limitations. This index revision remains unapproved. |
+| `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Closed Phase 8.20 with documented limitations. Added open-run operational visibility, focused reliability verification, and a synthetic demonstration guide. Interrupted-run recovery, audit-write failure policy, idempotency keys, `OQ-006`, and `Q-1`–`Q-3` remain unresolved. This index revision remains unapproved. |

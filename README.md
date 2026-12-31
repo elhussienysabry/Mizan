@@ -126,6 +126,8 @@ npm run dev
 Open `http://127.0.0.1:5173`. Leave `VITE_API_BASE_URL` empty to use the Vite proxy.
 See [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md), [`docs/05-implementation/phase-8.18-closure-2027-01-01.md`](docs/05-implementation/phase-8.18-closure-2027-01-01.md), and [`docs/05-implementation/phase-8.19-closure-2027-01-01.md`](docs/05-implementation/phase-8.19-closure-2027-01-01.md). Phase 8.19 completes the local API and UI workflows, including stored evidence-packet and comparison-context reads. Authentication is still not implemented.
 
+To run the isolated synthetic demonstration, follow [`docs/demo/README.md`](docs/demo/README.md). Phase 8.20 records open-run visibility and local reliability limits in [`docs/05-implementation/phase-8.20-closure-2027-01-01.md`](docs/05-implementation/phase-8.20-closure-2027-01-01.md).
+
 Settings come from environment variables. The code reads `.env` at the repository root when it
 exists, and the real environment wins. The local development password is a placeholder for this
 machine only. Never commit a real credential and never use the local values in production.
@@ -148,3 +150,5 @@ Phase 8.14 are draft until the Project Owner reviews them:
 - [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md) — Phase 8.18 local Web UI record.
 - [`docs/05-implementation/phase-8.18-closure-2027-01-01.md`](docs/05-implementation/phase-8.18-closure-2027-01-01.md) — Phase 8.18 closure record.
 - [`docs/05-implementation/phase-8.19-closure-2027-01-01.md`](docs/05-implementation/phase-8.19-closure-2027-01-01.md) — Phase 8.19 application completion closure record.
+- [`docs/05-implementation/phase-8.20-closure-2027-01-01.md`](docs/05-implementation/phase-8.20-closure-2027-01-01.md) — Phase 8.20 operational reliability closure record.
+- [`docs/demo/README.md`](docs/demo/README.md) — reproducible synthetic Northstar demonstration.

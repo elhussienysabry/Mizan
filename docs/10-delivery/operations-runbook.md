@@ -148,6 +148,8 @@ After restore, point a verification process at the isolated database and confirm
 
 Use run identifiers printed by the CLI to locate persisted technical conditions and stage outcomes. Do not copy source financial rows into logs.
 
+A matching or canonicalization run that stops before finalization remains non-terminal. Inspect `GET /matching-runs/{id}` or `GET /system/operational-status`. MIZAN does not automatically retry or resume that run. Interrupted-run recovery semantics remain an owner decision. The isolated demonstration database is documented in [docs/demo/README.md](../demo/README.md).
+
 ### 5.8 Release checklist
 
 1. Working tree contains only intended changes.
@@ -192,3 +194,4 @@ The CLI is a short-lived process. It disposes the process-wide engine after defa
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Initial operations runbook for local startup, health, backup, isolated restore, and troubleshooting. No production platform, retention policy, or recovery target is defined. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Review corrections: redact `.env` secrets, refuse reserved restore targets, and record cleanup after a failed isolated restore. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Restore now skips `SET transaction_timeout` so dumps from a newer client can be restored into PostgreSQL 16. |
+| `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Added open-run inspection guidance and a pointer to the isolated demonstration database. No retry, resume, retention, RTO, or RPO policy was added. |
