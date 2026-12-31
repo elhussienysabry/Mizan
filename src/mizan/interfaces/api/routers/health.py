@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from mizan import __version__
+from mizan.application.use_cases.query_operational_status import GetOperationalStatusUseCase
 from mizan.infrastructure.database.health import check_database_health
 from mizan.interfaces.api.deps import get_session_factory, require_session_factory
 
@@ -53,4 +54,20 @@ def system_metadata(request: Request) -> dict[str, object]:
         "cors_origins_configured": bool(settings.cors_origins),
         "ingestion_root_configured": settings.ingestion_root is not None,
         "oq_006": "unresolved",
+    }
+
+
+@router.get("/system/operational-status")
+def operational_status(request: Request) -> dict[str, object]:
+    session_factory = require_session_factory(get_session_factory(request))
+    result = GetOperationalStatusUseCase(session_factory=session_factory).execute()
+    return {
+        "database_healthy": result.database_healthy,
+        "open_ingestion_run_count": result.open_ingestion_run_count,
+        "open_canonicalization_run_count": result.open_canonicalization_run_count,
+        "open_matching_run_count": result.open_matching_run_count,
+        "automatic_retry": result.automatic_retry,
+        "automatic_resume": result.automatic_resume,
+        "interrupted_run_detection": result.interrupted_run_detection,
+        "open_run_notice": result.open_run_notice,
     }

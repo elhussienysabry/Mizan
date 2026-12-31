@@ -8,6 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
+from mizan.application.lifecycle import matching_run_is_terminal, open_run_notice
 from mizan.application.use_cases.execute_matching_run import (
     ExecuteMatchingRunRequest,
     ExecuteMatchingRunUseCase,
@@ -283,6 +284,10 @@ def _run_summary(result: object) -> dict[str, object]:
         "run_status": result.run_status,
         "started_at": datetime_to_text(result.started_at),
         "finalized_at": datetime_to_text(result.finalized_at),
+        "terminal": matching_run_is_terminal(result.run_status, result.finalized_at),
+        "open_run_notice": open_run_notice(
+            terminal=matching_run_is_terminal(result.run_status, result.finalized_at)
+        ),
         "limitation_context": json_safe(result.limitation_context),
         "engine_evaluated_outcome_count": result.engine_evaluated_outcome_count,
         "caller_declared_outcome_count": result.caller_declared_outcome_count,

@@ -8,6 +8,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
+from mizan.application.lifecycle import (
+    canonicalization_run_is_terminal,
+    ingestion_run_is_terminal,
+    open_run_notice,
+)
 from mizan.application.use_cases.canonicalize_ingestion_run import (
     CanonicalizeIngestionRunRequest,
     CanonicalizeIngestionRunUseCase,
@@ -57,6 +62,10 @@ def _run_payload(run: object) -> dict[str, object]:
         "started_at": datetime_to_text(run.started_at),
         "run_status": run.run_status,
         "finalized_at": datetime_to_text(run.finalized_at),
+        "terminal": ingestion_run_is_terminal(run.run_status, run.finalized_at),
+        "open_run_notice": open_run_notice(
+            terminal=ingestion_run_is_terminal(run.run_status, run.finalized_at)
+        ),
     }
 
 
@@ -340,6 +349,10 @@ def get_canonicalization_run(
         "started_at": datetime_to_text(run.started_at),
         "run_status": run.run_status,
         "finalized_at": datetime_to_text(run.finalized_at),
+        "terminal": canonicalization_run_is_terminal(run.run_status, run.finalized_at),
+        "open_run_notice": open_run_notice(
+            terminal=canonicalization_run_is_terminal(run.run_status, run.finalized_at)
+        ),
         "eligible_records": result.counts.eligible_records,
         "successful_records": result.counts.successful_records,
         "failed_records": result.counts.failed_records,

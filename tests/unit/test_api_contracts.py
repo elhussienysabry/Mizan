@@ -149,6 +149,13 @@ def test_missing_database_returns_safe_unavailable_error() -> None:
     assert missing.json()["error"]["code"] == "database_unavailable"
     assert missing.json()["error"]["correlation_id"]
 
+    operational = client.get("/system/operational-status")
+    assert operational.status_code == 503
+    assert operational.json()["error"]["code"] == "database_unavailable"
+    assert operational.json()["error"]["correlation_id"]
+    assert "password" not in operational.text.lower()
+    assert "postgresql://" not in operational.text.lower()
+
 
 @pytest.mark.unit
 def test_openapi_documents_the_local_adapter() -> None:
@@ -161,6 +168,7 @@ def test_openapi_documents_the_local_adapter() -> None:
     assert "/matching-runs" in paths
     assert "/matching-runs/{matching_run_id}/evidence-packets" in paths
     assert "/matching-runs/{matching_run_id}/comparison-context" in paths
+    assert "/system/operational-status" in paths
     assert "/comparisons" in paths
     docs = client.get("/docs")
     assert docs.status_code == 200
