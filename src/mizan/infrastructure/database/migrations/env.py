@@ -14,7 +14,11 @@ from sqlalchemy import create_engine, pool
 
 from mizan.infrastructure.database import models as _models  # noqa: F401
 from mizan.infrastructure.database.base import Base
-from mizan.infrastructure.database.settings import DatabaseSettings
+from mizan.infrastructure.database.settings import (
+    DEFAULT_CONNECT_TIMEOUT_SECONDS,
+    DatabaseConfigurationError,
+    DatabaseSettings,
+)
 
 config = context.config
 
@@ -38,6 +42,14 @@ def _database_url() -> str:
     return DatabaseSettings.from_env().sqlalchemy_url()
 
 
+def _connect_timeout() -> int:
+    """Return the configured connect timeout, or the default when settings fail."""
+    try:
+        return DatabaseSettings.from_env().connect_timeout
+    except DatabaseConfigurationError:
+        return DEFAULT_CONNECT_TIMEOUT_SECONDS
+
+
 def run_migrations_offline() -> None:
     """Run migrations without a live database connection."""
     context.configure(
@@ -54,7 +66,11 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     """Run migrations against a live database connection."""
-    connectable = create_engine(_database_url(), poolclass=pool.NullPool)
+    connectable = create_engine(
+        _database_url(),
+        poolclass=pool.NullPool,
+        connect_args={"connect_timeout": _connect_timeout()},
+    )
 
     try:
         with connectable.connect() as connection:

@@ -5,6 +5,7 @@ from mizan.infrastructure.database.base import Base
 from mizan.infrastructure.database.engine import (
     build_session_factory,
     create_engine_from_settings,
+    dispose_engine,
     get_engine,
     get_session_factory,
     session_scope,
@@ -20,6 +21,7 @@ __all__ = [
     "build_session_factory",
     "check_database_health",
     "create_engine_from_settings",
+    "dispose_engine",
     "get_engine",
     "get_session_factory",
     "models",
