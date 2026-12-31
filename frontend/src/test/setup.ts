@@ -16,9 +16,11 @@ Object.defineProperty(window, "matchMedia", {
 vi.mock("echarts", () => ({
   init: () => ({
     setOption: vi.fn(),
+    getOption: vi.fn(() => ({ xAxis: [{ data: [] }] })),
     resize: vi.fn(),
     dispose: vi.fn(),
     on: vi.fn(),
+    off: vi.fn(),
   }),
 }));
 

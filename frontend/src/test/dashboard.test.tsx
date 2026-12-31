@@ -57,7 +57,7 @@ describe("Dashboard", () => {
     renderWithProviders(<DashboardPage />);
     expect(screen.getByText(/Checking API health/)).toBeInTheDocument();
     expect(await screen.findByText("Live")).toBeInTheDocument();
-    expect(screen.getAllByText("4").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("4")).length).toBeGreaterThan(0);
     expect(screen.getByText(/Choose a matching run by rule name/)).toBeInTheDocument();
   });
 
