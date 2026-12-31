@@ -1,9 +1,11 @@
+import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/states";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { dialogVariants, transitionFor } from "@/lib/motion";
+import { dropdownVariants, motionTiming, transitionFor } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export type SearchableOption = {
@@ -78,8 +80,9 @@ export function SearchableSelect({
         aria-autocomplete="list"
         disabled={disabled}
         className={cn(
-          "flex min-h-9 w-full items-center justify-between rounded-[2px] border border-line bg-board-deep px-3 text-left text-sm",
-          disabled ? "opacity-50" : "hover:border-line-strong",
+          "flex min-h-9 w-full items-center justify-between rounded-[2px] border border-line bg-board-deep px-3 text-left text-sm transition-[border-color,box-shadow,background-color] duration-150",
+          disabled ? "opacity-50" : "hover:border-line-strong hover:bg-surface",
+          open ? "border-accent/50 shadow-[var(--shadow-soft)]" : "",
         )}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
@@ -104,9 +107,14 @@ export function SearchableSelect({
         <span className={value ? "text-ink" : "text-muted"}>
           {selected?.label || selectedLabel || (value ? "Selected record" : placeholder)}
         </span>
-        <span aria-hidden="true" className="text-muted">
-          ▾
-        </span>
+        <motion.span
+          aria-hidden="true"
+          className="text-muted"
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={transitionFor(reduced, motionTiming.short)}
+        >
+          <ChevronDown className="h-4 w-4" />
+        </motion.span>
       </button>
       {value ? (
         <Button
@@ -125,11 +133,11 @@ export function SearchableSelect({
             id={listId}
             role="listbox"
             className="absolute top-full z-30 mt-1 w-full rounded-[2px] border border-line bg-surface p-2 shadow-[var(--shadow-lift)]"
-            variants={dialogVariants}
+            variants={dropdownVariants}
             initial="initial"
             animate="animate"
             exit="exit"
-            transition={transitionFor(reduced, 0.18)}
+            transition={transitionFor(reduced, motionTiming.control)}
           >
             <Input
               aria-label={`Search ${label}`}
@@ -137,7 +145,13 @@ export function SearchableSelect({
               placeholder={placeholder}
               onChange={(event) => onQueryChange(event.target.value)}
             />
-            {loading ? <p className="px-2 py-3 text-sm text-ink-soft">Loading records…</p> : null}
+            {loading ? (
+              <div className="mt-2 grid gap-2 px-1 py-2" role="status">
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-5/6" />
+                <p className="text-sm text-ink-soft">Loading records…</p>
+              </div>
+            ) : null}
             {error ? (
               <p role="alert" className="px-2 py-3 text-sm text-danger">
                 {error}

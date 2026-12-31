@@ -15,7 +15,7 @@ export function ContextualEmptyState({
   const reduced = usePrefersReducedMotion();
   return (
     <motion.div
-      className="rounded-[2px] border border-dashed border-line bg-surface px-4 py-8 text-center"
+      className="rounded-[2px] border border-dashed border-line bg-surface/80 px-4 py-8 text-center"
       initial={reduced ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={transitionFor(reduced, 0.24)}

@@ -19,7 +19,7 @@ export function DataTable({
   sortKeys?: string[];
 }) {
   return (
-    <div className="max-h-[28rem] overflow-auto rounded-[2px] border border-line">
+    <div className="max-h-[28rem] overflow-auto rounded-[2px] border border-line bg-board-deep/40">
       <table className="min-w-full border-collapse text-left text-sm">
         <thead className="sticky top-0 z-10 bg-board-deep">
           <tr className="border-b border-line">
@@ -60,7 +60,9 @@ export function DataTable({
             })}
           </tr>
         </thead>
-        <tbody className="[&_tr]:transition-colors [&_tr:hover]:bg-elevated/70">{children}</tbody>
+        <tbody className="[&_tr]:transition-colors [&_tr]:duration-150 [&_tr:hover]:bg-elevated/70 [&_tr[aria-selected=true]]:bg-accent/10 [&_tr[aria-selected=true]]:outline [&_tr[aria-selected=true]]:outline-1 [&_tr[aria-selected=true]]:outline-accent/40">
+          {children}
+        </tbody>
       </table>
     </div>
   );

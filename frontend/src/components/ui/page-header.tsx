@@ -1,5 +1,8 @@
+import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { breadcrumbVariants, motionTiming, transitionFor } from "@/lib/motion";
 
 export function PageHeader({
   title,
@@ -14,23 +17,36 @@ export function PageHeader({
   actions?: ReactNode;
   kicker?: string;
 }) {
+  const reduced = usePrefersReducedMotion();
+  const location = useLocation();
   return (
     <header className="mb-6">
       {crumbs && crumbs.length > 0 ? (
-        <nav aria-label="Breadcrumb" className="mb-2 text-xs text-muted">
-          {crumbs.map((crumb, index) => (
-            <span key={`${crumb.label}-${index}`}>
-              {index > 0 ? " / " : null}
-              {crumb.to ? (
-                <Link className="hover:text-ink" to={crumb.to}>
-                  {crumb.label}
-                </Link>
-              ) : (
-                crumb.label
-              )}
-            </span>
-          ))}
-        </nav>
+        <AnimatePresence mode="wait">
+          <motion.nav
+            key={location.pathname}
+            aria-label="Breadcrumb"
+            className="mb-2 text-xs text-muted"
+            variants={breadcrumbVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            transition={transitionFor(reduced, motionTiming.control)}
+          >
+            {crumbs.map((crumb, index) => (
+              <span key={`${crumb.label}-${index}`}>
+                {index > 0 ? " / " : null}
+                {crumb.to ? (
+                  <Link className="transition-colors duration-150 hover:text-ink" to={crumb.to}>
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  crumb.label
+                )}
+              </span>
+            ))}
+          </motion.nav>
+        </AnimatePresence>
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

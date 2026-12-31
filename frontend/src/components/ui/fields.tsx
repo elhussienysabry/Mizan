@@ -1,5 +1,8 @@
+import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { transitionFor } from "@/lib/motion";
 
 export function Field({
   label,
@@ -12,14 +15,21 @@ export function Field({
   error?: string;
   children: ReactNode;
 }) {
+  const reduced = usePrefersReducedMotion();
   return (
     <div className="grid gap-1">
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-danger">
+        <motion.p
+          role="alert"
+          className="text-xs text-danger"
+          initial={reduced ? false : { opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={transitionFor(reduced, 0.16)}
+        >
           {error}
-        </p>
+        </motion.p>
       ) : null}
     </div>
   );
