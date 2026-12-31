@@ -31,7 +31,8 @@ RESTORE_SUFFIX = "_restore_verify"
 
 
 def _require_client_tools() -> None:
-    if shutil.which("pg_dump") is None or shutil.which("pg_restore") is None:
+    missing = [name for name in ("pg_dump", "pg_restore", "psql") if shutil.which(name) is None]
+    if missing:
         pytest.skip("PostgreSQL client tools are required for backup verification")
 
 

@@ -21,6 +21,7 @@ from mizan.shared.utilities.redaction import redact_text
 
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _RESERVED_DATABASES = frozenset({"postgres", "template0", "template1"})
+_UNSUPPORTED_RESTORE_SET = re.compile(r"^\s*SET\s+transaction_timeout\s*=", re.IGNORECASE)
 
 
 class DatabaseBackupError(RuntimeError):
@@ -29,7 +30,7 @@ class DatabaseBackupError(RuntimeError):
 
 def require_postgres_client_tools() -> None:
     """Fail closed when the PostgreSQL client tools are not installed."""
-    missing = [name for name in ("pg_dump", "pg_restore") if shutil.which(name) is None]
+    missing = [name for name in ("pg_dump", "pg_restore", "psql") if shutil.which(name) is None]
     if missing:
         raise DatabaseBackupError("PostgreSQL client tools are required: " + ", ".join(missing))
 
@@ -53,19 +54,54 @@ def _client_env(settings: DatabaseSettings) -> dict[str, str]:
     return env
 
 
-def _run_client(command: list[str], settings: DatabaseSettings) -> None:
+def _run_client(
+    command: list[str],
+    settings: DatabaseSettings,
+    *,
+    stdin: str | None = None,
+) -> str:
     completed = subprocess.run(
         command,
         check=False,
         capture_output=True,
         text=True,
         env=_client_env(settings),
+        input=stdin,
     )
     if completed.returncode != 0:
         detail = (completed.stderr or completed.stdout or "client command failed").strip()
         raise DatabaseBackupError(
             redact_text(detail, extra_secrets=(settings.password, settings.sqlalchemy_url()))
         )
+    return completed.stdout
+
+
+def filter_restore_sql(sql: str) -> str:
+    """Drop SET commands that older PostgreSQL servers do not recognize."""
+    return "".join(
+        line for line in sql.splitlines(keepends=True) if not _UNSUPPORTED_RESTORE_SET.match(line)
+    )
+
+
+def _restore_dump(dump_path: Path, settings: DatabaseSettings) -> None:
+    """Restore a custom-format dump, skipping GUCs that PostgreSQL 16 rejects."""
+    sql = _run_client(
+        [
+            "pg_restore",
+            "--no-owner",
+            "--no-acl",
+            "--exit-on-error",
+            "-f",
+            "-",
+            str(dump_path),
+        ],
+        settings,
+    )
+    _run_client(
+        ["psql", "--dbname", settings.database, "-v", "ON_ERROR_STOP=1"],
+        settings,
+        stdin=filter_restore_sql(sql),
+    )
 
 
 def backup_database(settings: DatabaseSettings, output_path: Path) -> Path:
@@ -200,15 +236,5 @@ def restore_database(
     verify_dump_file(dump, source_settings)
     target_settings = source_settings.with_database(target)
     ensure_empty_restore_target(target_settings)
-    _run_client(
-        [
-            "pg_restore",
-            "--no-owner",
-            "--no-acl",
-            "--exit-on-error",
-            f"--dbname={target}",
-            str(dump),
-        ],
-        target_settings,
-    )
+    _restore_dump(dump, target_settings)
     return target

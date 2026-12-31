@@ -8,7 +8,11 @@ import pytest
 from typer.testing import CliRunner
 
 import mizan.interfaces.cli.main as cli_module
-from mizan.infrastructure.database.backup import DatabaseBackupError, restore_database
+from mizan.infrastructure.database.backup import (
+    DatabaseBackupError,
+    filter_restore_sql,
+    restore_database,
+)
 from mizan.infrastructure.database.health import DatabaseHealth
 from mizan.infrastructure.database.settings import DatabaseSettings
 
@@ -66,6 +70,14 @@ def test_cli_redacts_password_from_unexpected_ingestion_error(
     assert result.exit_code == 1
     assert "leaked-secret" not in result.output
     assert "Ingestion failed:" in result.output
+
+
+def test_filter_restore_sql_drops_transaction_timeout() -> None:
+    sql = "SET statement_timeout = 0;\nSET transaction_timeout = 0;\nSELECT 1;\n"
+    filtered = filter_restore_sql(sql)
+    assert "SET transaction_timeout = 0;" not in filtered
+    assert "SET statement_timeout = 0;" in filtered
+    assert "SELECT 1;" in filtered
 
 
 def test_restore_refuses_configured_database_without_authorization(tmp_path: Path) -> None:

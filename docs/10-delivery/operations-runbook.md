@@ -100,7 +100,7 @@ Do not run destructive experiments against the configured development database.
 
 ### 5.5 Backup
 
-Prerequisites: `pg_dump` and `pg_restore` on `PATH`, and a reachable configured database.
+Prerequisites: `pg_dump`, `pg_restore`, and `psql` on `PATH`, and a reachable configured database.
 
 ```bash
 mizan db-backup --output backups/mizan.dump
@@ -124,7 +124,7 @@ The restore command:
 2. Refuses reserved database names `postgres`, `template0`, and `template1`.
 3. Creates the target database when it is missing.
 4. Refuses a target that already contains user tables.
-5. Restores with `--exit-on-error`.
+5. Restores with `--exit-on-error`, and skips `SET transaction_timeout` so a newer client can restore into PostgreSQL 16.
 
 If a restore fails after it has started, drop the isolated target database before retrying. Do not retry into a partially restored target.
 
@@ -144,7 +144,7 @@ After restore, point a verification process at the isolated database and confirm
 | Ingestion or canonicalization exits 1 | Stage name in the error line | Processing stopped at that stage. Successful earlier records remain persisted according to the stage design. |
 | Canonicalization reports `PARTIALLY_COMPLETED` | Successful and failed record counts | Partial success is the approved outcome. Do not discard successful records. |
 | Restore refused | Target name and emptiness | The command protects the configured development database and non-empty targets. |
-| `pg_dump` or `pg_restore` missing | Client tools on `PATH` | Backup and restore cannot run. |
+| `pg_dump`, `pg_restore`, or `psql` missing | Client tools on `PATH` | Backup and restore cannot run. |
 
 Use run identifiers printed by the CLI to locate persisted technical conditions and stage outcomes. Do not copy source financial rows into logs.
 
@@ -191,3 +191,4 @@ The CLI is a short-lived process. It disposes the process-wide engine after defa
 | :--- | :--- | :--- | :--- |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Initial operations runbook for local startup, health, backup, isolated restore, and troubleshooting. No production platform, retention policy, or recovery target is defined. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Review corrections: redact `.env` secrets, refuse reserved restore targets, and record cleanup after a failed isolated restore. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Restore now skips `SET transaction_timeout` so dumps from a newer client can be restored into PostgreSQL 16. |
