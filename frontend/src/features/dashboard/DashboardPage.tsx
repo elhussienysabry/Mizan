@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, KeyValue } from "@/components/ui/fields";
 import { Input } from "@/components/ui/input";
+import { MetricTile } from "@/components/ui/metric-tile";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, ErrorState, LoadingState, Notice } from "@/components/ui/states";
 import { api } from "@/lib/api/endpoints";
@@ -38,13 +39,21 @@ export function DashboardPage() {
   });
 
   const recentMatching = listRecentIds("matching");
+  const recentIngestion = listRecentIds("ingestion");
+  const recentComparison = listRecentIds("comparison");
   const apiError = live.error ?? ready.error ?? metadata.error;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-5">
       <PageHeader
-        title="Dashboard"
+        kicker="Finance Operations"
+        title="Overview"
         description="Operational overview from existing Application API reads. No fabricated metrics are shown."
+        actions={
+          <Link to="/analytics">
+            <Button>Open analytics</Button>
+          </Link>
+        }
       />
       <Notice>
         The Application API does not provide list endpoints for all matching runs or all ingestion
@@ -56,8 +65,26 @@ export function DashboardPage() {
         <ErrorState message={formatApiError(apiError)} onRetry={() => void live.refetch()} />
       ) : null}
 
+      <div className="grid gap-3 sm:grid-cols-3">
+        <MetricTile
+          label="Exceptions"
+          value={exceptions.data ? String(exceptions.data.summary.exceptions_total) : "—"}
+          hint="From GET /exceptions summary"
+        />
+        <MetricTile
+          label="Stage outcomes"
+          value={stages.data ? String(stages.data.pagination.total) : "—"}
+          hint="From collection pagination.total"
+        />
+        <MetricTile
+          label="Technical conditions"
+          value={technical.data ? String(technical.data.pagination.total) : "—"}
+          hint="From collection pagination.total"
+        />
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="API status">
+        <Card title="API status" kicker="Health">
           {live.isLoading || ready.isLoading ? (
             <LoadingState label="Checking API health" />
           ) : (
@@ -71,7 +98,7 @@ export function DashboardPage() {
             </dl>
           )}
         </Card>
-        <Card title="System metadata">
+        <Card title="System metadata" kicker="Runtime">
           {metadata.isLoading ? (
             <LoadingState label="Loading metadata" />
           ) : metadata.data ? (
@@ -88,7 +115,7 @@ export function DashboardPage() {
             <EmptyState title="Metadata unavailable" />
           )}
         </Card>
-        <Card title="API-provided counts">
+        <Card title="API-provided counts" kicker="Collections">
           {exceptions.isLoading || stages.isLoading || technical.isLoading ? (
             <LoadingState label="Loading collection totals" />
           ) : (
@@ -118,7 +145,7 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <Card title="Open a matching run">
+      <Card title="Open a matching run" kicker="Lookup">
         <form
           className="grid gap-3 md:grid-cols-[1fr_auto]"
           onSubmit={(event) => {
@@ -146,7 +173,7 @@ export function DashboardPage() {
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card title="Quick links">
+        <Card title="Quick links" kicker="Workflows">
           <ul className="grid gap-2 text-sm">
             <li>
               <Link className="text-accent underline" to="/ingestion">
@@ -170,22 +197,39 @@ export function DashboardPage() {
             </li>
           </ul>
         </Card>
-        <Card title="Recently opened matching runs">
-          {recentMatching.length === 0 ? (
+        <Card title="Recent activity" kicker="This browser session">
+          {recentMatching.length + recentIngestion.length + recentComparison.length === 0 ? (
             <EmptyState
               title="No matching runs opened in this browser session"
               detail="The API cannot list all matching runs. Open a run by identifier."
             />
           ) : (
-            <ul className="grid gap-2 text-sm">
+            <ol className="grid gap-3 border-l border-line pl-4 text-sm">
+              {recentIngestion.map((id) => (
+                <li key={`ingestion-${id}`}>
+                  <p className="text-xs uppercase tracking-wide text-muted">Ingestion run</p>
+                  <Link className="font-mono text-xs text-accent underline" to="/ingestion">
+                    {id}
+                  </Link>
+                </li>
+              ))}
               {recentMatching.map((id) => (
-                <li key={id}>
+                <li key={`matching-${id}`}>
+                  <p className="text-xs uppercase tracking-wide text-muted">Matching run</p>
                   <Link className="font-mono text-xs text-accent underline" to={`/results?run=${id}`}>
                     {id}
                   </Link>
                 </li>
               ))}
-            </ul>
+              {recentComparison.map((id) => (
+                <li key={`comparison-${id}`}>
+                  <p className="text-xs uppercase tracking-wide text-muted">Comparison</p>
+                  <Link className="font-mono text-xs text-accent underline" to="/comparisons">
+                    {id}
+                  </Link>
+                </li>
+              ))}
+            </ol>
           )}
         </Card>
       </div>

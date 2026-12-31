@@ -9,5 +9,9 @@ export function AmountText({
   currency?: string | null;
   availability?: string | null;
 }) {
-  return <span className="font-mono text-xs">{formatDecimalAmount(value, currency, availability)}</span>;
+  return (
+    <span className="block text-right font-mono text-xs tabular-nums">
+      {formatDecimalAmount(value, currency, availability)}
+    </span>
+  );
 }

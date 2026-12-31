@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 
 const tones: Record<string, string> = {
-  default: "bg-canvas text-ink border-line",
-  ok: "bg-[#e8f5ec] text-ok border-[#b7d7c2]",
-  warn: "bg-[#fff6e5] text-warn border-[#ead3a2]",
-  danger: "bg-[#fdecec] text-danger border-[#e3b6b6]",
-  info: "bg-[#e8f3f2] text-accent border-[#b7d4d2]",
+  default: "border-line bg-elevated text-ink-soft",
+  ok: "border-success/40 bg-success/15 text-success",
+  warn: "border-warning/40 bg-warning/15 text-warning",
+  danger: "border-danger/40 bg-danger/15 text-danger",
+  info: "border-info/40 bg-info/15 text-info",
 };
 
 export function Badge({
@@ -16,7 +16,7 @@ export function Badge({
   tone?: keyof typeof tones;
 }) {
   return (
-    <span className={cn("inline-flex rounded border px-2 py-0.5 text-xs font-medium", tones[tone])}>
+    <span className={cn("inline-flex rounded-[2px] border px-2 py-0.5 text-xs font-medium", tones[tone])}>
       {children}
     </span>
   );
