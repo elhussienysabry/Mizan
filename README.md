@@ -2,9 +2,10 @@
 
 > **Local Developer Tool.** MIZAN implements ingestion, canonicalization, matching,
 > discrepancy analysis, exception management, run comparison, and technical processing
-> against PostgreSQL. A local Application API adapter is available for future clients.
-> There is no public API, no implemented authentication, and no approved production
-> deployment platform. The Northstar Commerce scenario below is fictional and illustrative.
+> against PostgreSQL. A local Application API adapter and a local Web UI are available
+> for Finance Operations workflows. There is no public API, no implemented authentication,
+> and no approved production deployment platform. The Northstar Commerce scenario below
+> is fictional and illustrative.
 >
 > **Portfolio overview:** [elhussieny.site/projects/mizan](https://elhussieny.site/projects/mizan)
 
@@ -18,9 +19,9 @@ The project matches records conservatively, keeps every run traceable, and leave
 data unchanged. It never makes automatic financial adjustments, refunds, or journal entries.
 
 **Status: implemented local workflows, not a production service.** Operators use the
-Typer CLI, the local Application API, and PostgreSQL. The API binds to loopback by
-default, has no authentication, and does not resolve `OQ-006`. Backup retention,
-availability targets, and a production platform remain owner decisions.
+Typer CLI, the local Application API, the local Web UI, and PostgreSQL. The API binds
+to loopback by default, has no authentication, and does not resolve `OQ-006`. Backup
+retention, availability targets, and a production platform remain owner decisions.
 
 ## Architecture
 
@@ -50,7 +51,8 @@ a real need appears.
 ## Technologies
 
 Python 3.11 or newer, PostgreSQL, Polars, FastAPI, Typer, Pytest, Hypothesis, and Docker for
-local development. This list follows the intended stack in `PD-13`.
+local development. This list follows the intended stack in `PD-13`. The local Web UI uses
+React, TypeScript, and Vite.
 
 `ADR-006` (PostgreSQL persistence) and `ADR-007` (Python and Polars) are **Accepted**.
 SQLAlchemy 2.x, Psycopg 3, and Alembic implement the database foundation.
@@ -109,6 +111,21 @@ pytest -m integration              # run database integration tests
 The local API requires `MIZAN_API_INGESTION_ROOT` before it can ingest a directory.
 See [`docs/05-implementation/phase-8.17-application-api.md`](docs/05-implementation/phase-8.17-application-api.md).
 
+## Web UI
+
+The local Web UI talks only to the Application API. It does not access PostgreSQL.
+
+```bash
+# Start the API first, then:
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. Leave `VITE_API_BASE_URL` empty to use the Vite proxy.
+See [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md).
+
 Settings come from environment variables. The code reads `.env` at the repository root when it
 exists, and the real environment wins. The local development password is a placeholder for this
 machine only. Never commit a real credential and never use the local values in production.
@@ -128,3 +145,4 @@ Phase 8.14 are draft until the Project Owner reviews them:
 - [`docs/10-delivery/operations-runbook.md`](docs/10-delivery/operations-runbook.md) — local startup, backup, restore, and troubleshooting.
 - [`docs/10-delivery/production-readiness-assessment.md`](docs/10-delivery/production-readiness-assessment.md) — Phase 8.14 operational assessment.
 - [`docs/05-implementation/phase-8.17-application-api.md`](docs/05-implementation/phase-8.17-application-api.md) — Phase 8.17 local Application API record.
+- [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md) — Phase 8.18 local Web UI record.

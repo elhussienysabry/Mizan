@@ -455,6 +455,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Local operations, backup, and restore | [operations-runbook.md](./10-delivery/operations-runbook.md) |
 | Production-readiness assessment (Phase 8.14) | [production-readiness-assessment.md](./10-delivery/production-readiness-assessment.md) |
 | Local Application API (Phase 8.17) | [phase-8.17-application-api.md](./05-implementation/phase-8.17-application-api.md) |
+| Local Web UI (Phase 8.18) | [phase-8.18-web-ui.md](./05-implementation/phase-8.18-web-ui.md) |
 
 ---
 
@@ -555,3 +556,4 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.13 (End-to-End Integration) and `ADR-013`. Updated §5.C.8 and the ADR descriptions. No file was added or removed, no document status changed, and no Open Question changed. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the two Phase 8.14 operational documents in §4, §5.D.10, and §5.D.11: `production-readiness-assessment.md` and `operations-runbook.md`. Both read `Draft / Pending Review`. No existing document status, ADR status, Open Question, or `Q-1`–`Q-3` changed. This index revision remains unapproved. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded Phase 8.14 review corrections in the two operational documents. No document status, ADR status, Open Question, or `Q-1`–`Q-3` changed. This index revision remains unapproved. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Added the Phase 8.18 local Web UI implementation record and a navigation entry. `OQ-006` remains unresolved. This index revision remains unapproved. |
