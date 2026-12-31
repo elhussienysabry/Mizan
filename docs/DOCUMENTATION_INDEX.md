@@ -41,7 +41,7 @@ This index organizes documentation. It does not approve anything. The Project Ow
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-31` |
+| **Last Updated** | `2027-01-01` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (the current revision awaits review) |
 
@@ -456,6 +456,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Production-readiness assessment (Phase 8.14) | [production-readiness-assessment.md](./10-delivery/production-readiness-assessment.md) |
 | Local Application API (Phase 8.17) | [phase-8.17-application-api.md](./05-implementation/phase-8.17-application-api.md) |
 | Local Web UI (Phase 8.18) | [phase-8.18-web-ui.md](./05-implementation/phase-8.18-web-ui.md) |
+| Phase 8.18 closure | [phase-8.18-closure-2027-01-01.md](./05-implementation/phase-8.18-closure-2027-01-01.md) |
 
 ---
 
@@ -560,3 +561,4 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.18 visual redesign, chalkboard design tokens, Analytics workspace, and remaining analytics API gaps. `OQ-006` remains unresolved. This index revision remains unapproved. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.18 operator-experience enhancement: motion system, searchable selectors, guided workflows, and read-only catalogue endpoints. `OQ-006` remains unresolved. This index revision remains unapproved. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.18 motion and interaction pass: button system, collapsible navigation, chart interactions, and persistent error toasts. `OQ-006` remains unresolved. This index revision remains unapproved. |
+| `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Closed Phase 8.18 with documented limitations. Added the closure record, updated the Web UI implementation status, and preserved authentication, local-only API, analytics, bundle, browser-coverage, and exception-workflow limitations. This index revision remains unapproved. |

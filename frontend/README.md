@@ -2,7 +2,7 @@
 
 Local React interface for the MIZAN Application API.
 
-See [`docs/05-implementation/phase-8.18-web-ui.md`](../docs/05-implementation/phase-8.18-web-ui.md) for architecture, screen mapping, API gaps, and security notes.
+See [`docs/05-implementation/phase-8.18-web-ui.md`](../docs/05-implementation/phase-8.18-web-ui.md) for architecture, screen mapping, API gaps, and security notes. Phase 8.18 is closed with documented limitations in [`docs/05-implementation/phase-8.18-closure-2027-01-01.md`](../docs/05-implementation/phase-8.18-closure-2027-01-01.md).
 
 ## Setup
 

@@ -1,8 +1,9 @@
 # Phase 8.18 — Web UI
 
-**Status:** implementation record. This document describes the local React Web UI added in Phase 8.18. It does not approve a production service, resolve `OQ-006`, or claim that authentication is implemented.
+**Status:** CLOSED WITH DOCUMENTED LIMITATIONS. This document describes the local React Web UI added in Phase 8.18. Closure is recorded in [phase-8.18-closure-2027-01-01.md](./phase-8.18-closure-2027-01-01.md). It does not approve a production service, resolve `OQ-006`, or claim that authentication is implemented.
 
-**Date:** 2026-12-31
+**Date:** 2026-12-31  
+**Closure date:** 2027-01-01
 
 ## 1. Purpose
 
@@ -110,7 +111,7 @@ Display labels use stored business fields: rule version label, snapshot referenc
 | Run comparison | `/comparisons` | Guided context recording, comparison request, result inspection |
 | Technical processing | `/technical` | Stage outcomes and technical conditions |
 
-The shell uses a chalkboard sidebar on desktop and a menu button on smaller screens. Overview and Analytics are separate pages. Operators select records with searchable selectors. They do not type UUIDs for normal supported workflows.
+The shell uses a chalkboard sidebar on desktop and a menu button on smaller screens. The desktop sidebar collapses to an icon rail. Smaller screens use an overlay navigation drawer. Overview and Analytics are separate pages. Operators select records with searchable selectors. They do not type UUIDs for normal supported workflows.
 
 ## 5. Endpoint-to-screen mapping
 
@@ -283,7 +284,9 @@ npm run build
 
 Frontend tests cover the API client, error parsing, decimal display, provenance, lifecycle controls, pagination offsets, empty states, form validation, dashboard states, analytics provenance rules, searchable selectors, human-readable labels, reduced motion, workflow steps, analytics cross-filtering, operator workflows that do not type UUIDs, navigation, button states, chart loading and empty states, persistent error toasts, confirm-dialog focus, filter chips, and collapsed-sidebar tooltips. CI runs the frontend tests and production build on Node.js 22.
 
-Playwright is not included. Browser automation would need an extra browser install that is not part of this local setup. Critical flows are covered with Vitest and Testing Library against mocked API responses that match the real contracts.
+Closure verification on `2027-01-01` used the last frontend suite recorded on this branch: 41 tests passed across 26 files, oxlint passed, TypeScript build passed, and the production Vite build passed. The production build still reports a large-chunk warning for the application and ECharts bundles.
+
+Playwright is not included. Browser automation would need an extra browser install that is not part of this local setup. Critical flows are covered with Vitest and Testing Library against mocked API responses that match the real contracts. Browser verification during Phase 8.18 covered the reported workflows, including Overview, searchable selection, refresh feedback, Analytics charts and filters, Exceptions empty state, Matching-run validation, collapsed navigation, and the mobile drawer. It did not cover every possible interaction.
 
 Backend tests include the operator catalogue unit and integration coverage.
 
@@ -291,11 +294,15 @@ Backend tests include the operator catalogue unit and integration coverage.
 
 - The UI is a local developer interface, not a production operations console.
 - Authentication and authorization are not implemented.
+- The Application API remains local-only and binds to loopback.
 - `OQ-006` remains unresolved.
 - File upload is not available.
-- Exception investigation workflow is not implemented.
+- Exception assignment, closure, notes, and the rest of the investigation workflow remain unavailable.
+- Analytics are limited by available API data. There is no dashboard aggregate endpoint, collections larger than 200 rows are not charted as a full distribution, and confirmed-match counts appear only after a selected run result is loaded.
 - Comparison still follows `Q-1`, `Q-2`, and `Q-3`.
 - Gateway Settlements to Bank Transactions remains deferred.
 - There is no public deployment.
-- There is still no dashboard aggregate endpoint, so financial amount totals are not shown.
+- The production Vite build still reports a large-chunk warning.
+- Browser verification covered the reported workflows, not every possible interaction.
 - Technical processing still requires a subject identifier for explicit recording. That field is kept in a technical-details disclosure because ordinary Finance Operations work does not record stage outcomes by hand.
+- Closure does not claim full production readiness.

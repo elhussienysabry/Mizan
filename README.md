@@ -113,7 +113,7 @@ See [`docs/05-implementation/phase-8.17-application-api.md`](docs/05-implementat
 
 ## Web UI
 
-The local Web UI talks only to the Application API. It does not access PostgreSQL. Finance Operators select stored runs, rules, and ingestion sources by name, date, and status. Internal identifiers stay optional. Overview and Analytics use real API reads. There is no dashboard aggregate endpoint, so the UI documents that gap instead of inventing totals.
+The local Web UI talks only to the Application API. It does not access PostgreSQL. Finance Operators select stored runs, rules, and ingestion sources by name, date, and status. Internal identifiers stay optional. Overview and Analytics use real API reads. There is no dashboard aggregate endpoint, so the UI documents that gap instead of inventing totals. The interface uses the portfolio-inspired chalkboard design, a shared motion system, searchable selectors, and interactive charts over those same API reads. Phase 8.18 is closed with documented limitations: authentication is not implemented, the API remains local-only, analytics stay limited by available API data, and this is not a production service.
 
 ```bash
 # Start the API first, then:
@@ -124,7 +124,7 @@ npm run dev
 ```
 
 Open `http://127.0.0.1:5173`. Leave `VITE_API_BASE_URL` empty to use the Vite proxy.
-See [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md).
+See [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md) and [`docs/05-implementation/phase-8.18-closure-2027-01-01.md`](docs/05-implementation/phase-8.18-closure-2027-01-01.md).
 
 Settings come from environment variables. The code reads `.env` at the repository root when it
 exists, and the real environment wins. The local development password is a placeholder for this
@@ -146,3 +146,4 @@ Phase 8.14 are draft until the Project Owner reviews them:
 - [`docs/10-delivery/production-readiness-assessment.md`](docs/10-delivery/production-readiness-assessment.md) — Phase 8.14 operational assessment.
 - [`docs/05-implementation/phase-8.17-application-api.md`](docs/05-implementation/phase-8.17-application-api.md) — Phase 8.17 local Application API record.
 - [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md) — Phase 8.18 local Web UI record.
+- [`docs/05-implementation/phase-8.18-closure-2027-01-01.md`](docs/05-implementation/phase-8.18-closure-2027-01-01.md) — Phase 8.18 closure record.
