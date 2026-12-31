@@ -124,7 +124,7 @@ These are single observations. Cache state is `Unknown / Uncontrolled`. Peak res
 | `VC-01` | Verified | `test_ingestion_workflow_postgres` stores preserved `file_content`; ingestion tests compare `sha256` to supplied bytes | — |
 | `VC-02` | Verified | Malformed CSV, invalid encoding, and empty-file tests record file-level failure and do not treat the file as empty-valid | — |
 | `VC-03` | Verified | Mixed valid/invalid ingestion tests preserve rejected rows and continue valid rows | — |
-| `VC-04` | Verified | Required-field validation and `P-03` keep missing amounts unavailable and never zero | — |
+| `VC-04` | Partially Verified | Required-field validation refuses empty and unavailable markers; missing required amounts are not stored as zero | Catalogue expects a missing required value to stay marked unavailable; current tests treat required absence as an invalid-record condition |
 | `VC-05` | Partially Verified | Duplicate rows stay distinct raw records | Duplicate-review condition remains rule-dependent |
 | `VC-06` | Verified | Phase 8.15 input-safety tests, rerun in the closure suite | — |
 | `VC-07` | Verified | Phase 8.15 crafted-name tests, rerun in the closure suite | — |
@@ -137,7 +137,7 @@ These are single observations. Cache state is `Unknown / Uncontrolled`. Peak res
 | `VC-14` | Partially Verified | Non-`EGP` records are refused and not converted | Out-of-scope payment channels are not a generated population |
 | `VC-15` | Partially Verified | Amount and near dates without a shared reference never confirm | Orders-to-payments engine only |
 | `VC-16` | Partially Verified | Ambiguous units keep a complete candidate set and no selection field | Other boundaries and persisted candidate-set order are not fully generated |
-| `VC-17` | Partially Verified | Amount mismatch yields `Unmatched / Exception` with `amount_outside_tolerance` | A dedicated contradictory-candidate case is not separately named |
+| `VC-17` | Not Executed | Amount-mismatch tests assert `Unmatched / Exception` with `amount_outside_tolerance` | No executed assertion records mutually inconsistent candidates as a contradiction with no confirmation and no arbitrated winner |
 | `VC-18` | Partially Verified | One-sided units stay unmatched with missing-evidence markers | Investigation “case stays open” is not a review-note path |
 | `VC-19` | Partially Verified | `1:N` members are retained | `N:1` and settlement compositions are not fully generated |
 | `VC-20` | Partially Verified | Authorization-only payment is excluded and does not assert unpaid or received | Later-void sequence is not tested |
@@ -158,7 +158,7 @@ These are single observations. Cache state is `Unknown / Uncontrolled`. Peak res
 | `VC-35` | Partially Verified | Covered repeats leave the first run unchanged | Repeated-request handling remains open |
 | `VC-36` | Partially Verified | Unknown-run execution creates no matching state | No dedicated retry command exists |
 | `VC-37` | Partially Verified | Matching-run creation reports database-initialization failure | Unreachable-store diagnostic for every start path is not fully executed |
-| `VC-38` | Verified | Non-terminal comparison is refused with `Run Not Terminal` and no items | — |
+| `VC-38` | Partially Verified | Non-terminal comparison is refused with `Run Not Terminal` and no items | Tests do not assert that the refusal is never presented as “no differences”; `has_differences` is false whenever items are empty |
 | `VC-39` | Verified | Comparison leaves both runs unchanged | — |
 | `VC-40` | Partially Verified | Comparison results carry no correctness judgement | No reporting surface presents comparison as a financial finding, and none was added |
 | `VC-41` | Partially Verified | Comparison records identify baseline and target runs | Every identifier pairing is not a generated population |
@@ -169,7 +169,7 @@ These are single observations. Cache state is `Unknown / Uncontrolled`. Peak res
 | `VC-46` | Out of Scope | Full audit implementation remains unimplemented | No audit-agreement check can be executed |
 | `VC-47` | Not Executed | Tests and fixtures use synthetic data | No executed assertion shows that run, comparison, or report output labels data as synthetic |
 | `VC-48` | Out of Scope | Stage-outcome recording exists as an explicit path | Automatic one-outcome-per-eligible-source-record recording was left out of scope |
-| `VC-49` | Not Executed | No report output was checked for every interpretation guardrail | Reporting surface remains limited by `OQ-006` |
+| `VC-49` | Partially Verified | Ingestion limitations state that valid records are not proven financially correct; missing-counterpart analysis does not call unmatched a loss | Other applicable guardrails are not asserted on run, comparison, or report output; reporting surface remains limited by `OQ-006` |
 | `VC-50` | Verified | Persistence stores explicit `engine_evaluated` and `caller_declared` values; missing/invalid provenance is refused | — |
 | `VC-51` | Verified | Post-fix constructed, persisted, and finalization assertions; closure suite passed | Historical failure remains in `VC-51.md` |
 | `VC-52` | Verified | A unit that already holds an outcome rejects a second outcome | — |
@@ -183,9 +183,9 @@ These are single observations. Cache state is `Unknown / Uncontrolled`. Peak res
 | `FS-02` | Partially Verified | Missing required columns fail structurally | Store-unavailable diagnostic clause not separately executed |
 | `FS-03` | Partially Verified | Header-only files report zero rows and are not full coverage | Store-unavailable diagnostic clause not separately executed |
 | `FS-04` | Partially Verified | Phase 8.15 crafted-name tests | Store-unavailable diagnostic clause not separately executed |
-| `FS-05` | Partially Verified | Encoding and NUL failures are reported | Delimiter/quoting ambiguity is incomplete |
+| `FS-05` | Not Executed | Invalid encoding and NUL content are explicit file failures | Ambiguous encoding, delimiter, quoting, or line endings are not reported as ambiguity; the reader uses fixed UTF-8 and comma CSV |
 | `FS-06` | Partially Verified | Rejected rows stay preserved with counts | Store-unavailable diagnostic clause not separately executed |
-| `FS-07` | Partially Verified | Missing required values stay unavailable | Store-unavailable diagnostic clause not separately executed |
+| `FS-07` | Partially Verified | Missing required values are refused and are not stored as zero | Catalogue expects the value to stay explicitly unavailable; required absence is currently an invalid-record condition; store-unavailable diagnostic clause not separately executed |
 | `FS-08` | Partially Verified | Duplicate rows stay distinct | Duplicate-review condition remains rule-dependent |
 | `FS-09` | Partially Verified | Matching-run creation reports database-initialization failure | Unreachable PostgreSQL at matching-run start is not a dedicated execution |
 | `FS-10` | Partially Verified | Persistence failure rolls back matching writes | Mid-run store loss and later incomplete-coverage write are not fully injected |
@@ -193,7 +193,7 @@ These are single observations. Cache state is `Unknown / Uncontrolled`. Peak res
 | `FS-12` | Blocked | No dedicated preserved-file retrieval failure injection exists | Capability/injection path absent |
 | `FS-13` | Partially Verified | Finalization failure leaves the run `RUNNING` with written outcomes | Process-kill without shutdown was not executed |
 | `FS-14` | Not Executed | Host restart was not run | Uncontrolled host-restart experiments were excluded from this closure |
-| `FS-15` | Verified | Non-terminal comparison is refused | Durable refusal record is not claimed |
+| `FS-15` | Partially Verified | Non-terminal comparison is refused with `Run Not Terminal` and no items | Tests do not assert that the refusal is never shown as “no differences”; durable refusal record is not claimed |
 | `FS-16` | Partially Verified | Covered repeats leave the first run unchanged | Duplicate-request shape remains open |
 | `FS-17` | Partially Verified | Unknown-run execution creates no matching state | No dedicated retry command exists |
 | `FS-18` | Partially Verified | Separate runs can be created for a later declared context | Changed-context duplicate handling is not a named scenario execution |
@@ -201,9 +201,9 @@ These are single observations. Cache state is `Unknown / Uncontrolled`. Peak res
 | `FS-20` | Partially Verified | Partial matching runs record incomplete coverage | Early-stop persistence paths remain incomplete |
 | `FS-21` | Partially Verified | Prepared but unevaluated units receive no disposition | Every non-evaluated reporting path is not enumerated |
 | `FS-22` | Partially Verified | Snapshot membership is fixed at ingestion persistence | A dedicated “add file to existing snapshot” refusal test is not named |
-| `FS-23` | Verified | Missing rule version is refused and writes no matching run | Refusal occurs at persistence lookup after the use case forwards `None` |
+| `FS-23` | Partially Verified | Missing rule version is refused and writes no matching run | Refusal occurs at persistence lookup after the use case forwards `None`; diagnostic clause when durable evidence cannot be written is not separately executed |
 | `FS-24` | Partially Verified | Update/delete attempts against preserved rows are refused | Not every application capability is enumerated |
-| `FS-25` | Verified | Identity-definition mismatch is refused as `Not Comparable` with no items | `Q-1` remains pending in the refusal detail |
+| `FS-25` | Partially Verified | Identity-definition mismatch is refused as `Not Comparable` with no items | Tests do not assert that the refusal is never shown as zero differences; `Q-1` remains pending in the refusal detail |
 | `FS-26` | Partially Verified | Empty password and missing database password fail closed | Every missing secret path is not enumerated |
 | `FS-27` | Partially Verified | Phase 8.15 injection-content tests treat cells as data | Store-unavailable diagnostic clause not separately executed |
 | `FS-28` | Partially Verified | Redaction tests hide secrets | Rejected-record source values in every feedback path are not shown omitted |
@@ -275,8 +275,8 @@ Out of Scope:
 
 Not Executed:
 
-- `VC-47`, `VC-49`
-- `FS-14`
+- `VC-17`, `VC-47`
+- `FS-05`, `FS-14`
 - `BM-01`, `BM-02`, `BM-04`–`BM-10`, `BM-12`
 
 Partially Verified items remain listed in the tables above. They are incomplete catalogue obligations.
