@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/fields";
 import { Input, Select } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { PaginationBar } from "@/components/ui/pagination";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable, Td } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { usePage } from "@/hooks/usePage";
@@ -100,10 +101,12 @@ export function TechnicalPage() {
   });
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <PageHeader
+        kicker="Pipeline records"
         title="Technical processing"
         description="Inspect and explicitly record stage outcomes and technical conditions. Matching execution does not write these records automatically."
+        crumbs={[{ label: "Overview", to: "/" }, { label: "Technical processing" }]}
       />
       <Notice>
         Processing outcomes stay separate from matching dispositions and financial conditions.
@@ -141,7 +144,9 @@ export function TechnicalPage() {
               {stages.data.items.map((item) => (
                 <tr key={item.stage_outcome_id}>
                   <Td>{item.stage_name}</Td>
-                  <Td>{item.processing_outcome}</Td>
+                  <Td>
+                    <StatusBadge value={item.processing_outcome} />
+                  </Td>
                   <Td mono>{item.subject_target_id}</Td>
                   <Td>{item.reason_code ?? item.unresolved_marker ?? "—"}</Td>
                 </tr>

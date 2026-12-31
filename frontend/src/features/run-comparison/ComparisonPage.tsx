@@ -103,10 +103,12 @@ export function ComparisonPage() {
   const shown: ComparisonResult | undefined = detail.data ?? create.data;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <PageHeader
+        kicker="Cross-run review"
         title="Run comparison"
         description="Request and inspect comparisons between finalized matching runs. Q-1, Q-2, and Q-3 limitations stay visible."
+        crumbs={[{ label: "Overview", to: "/" }, { label: "Run comparison" }]}
       />
       <Notice>
         Comparison does not normalize cross-run identities. Differences in declared identity
@@ -249,7 +251,7 @@ function ComparisonResultView({ result }: { result: ComparisonResult }) {
   const technical = result.technical_conditions ?? [];
   const conditions = result.condition_comparisons ?? [];
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <Card title="Comparison result">
         <dl className="grid gap-3 md:grid-cols-3">
           <KeyValue label="Comparison ID" value={String(result.comparison_id ?? "—")} />

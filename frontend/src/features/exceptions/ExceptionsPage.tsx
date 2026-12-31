@@ -10,6 +10,7 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { DataTable, Td } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { usePage } from "@/hooks/usePage";
+import { useTableSort } from "@/hooks/useTableSort";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
 import { isUuid } from "@/lib/ids";
@@ -47,12 +48,20 @@ export function ExceptionsPage() {
       await queryClient.invalidateQueries({ queryKey: ["exceptions"] });
     },
   });
+  const sort = useTableSort(listQuery.data?.items ?? [], {
+    exception: (item) => item.exception_id,
+    run: (item) => item.matching_run_id,
+    category: (item) => item.condition_category,
+    created: (item) => item.created_at ?? "",
+  });
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <PageHeader
+        kicker="Investigation"
         title="Exceptions"
         description="Review financial exceptions raised from persisted conditions. Assignment, closure, and review notes are not implemented."
+        crumbs={[{ label: "Overview", to: "/" }, { label: "Exceptions" }]}
       />
       <Notice>
         This interface is read-only for investigation workflow. The current API can list exceptions,
@@ -113,8 +122,14 @@ export function ExceptionsPage() {
             <p className="mb-2 text-sm text-muted">
               API summary exceptions_total: {listQuery.data.summary.exceptions_total}
             </p>
-            <DataTable headers={["Exception", "Run", "Category", "Created"]}>
-              {listQuery.data.items.map((item) => (
+            <DataTable
+              headers={["Exception", "Run", "Category", "Created"]}
+              sortKeys={["exception", "run", "category", "created"]}
+              sortKey={sort.key}
+              sortDirection={sort.direction}
+              onSort={sort.toggle}
+            >
+              {sort.sorted.map((item) => (
                 <tr key={item.exception_id}>
                   <Td>
                     <button

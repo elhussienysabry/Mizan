@@ -10,6 +10,7 @@ import { Field, KeyValue } from "@/components/ui/fields";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { PaginationBar } from "@/components/ui/pagination";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable, Td } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { usePage } from "@/hooks/usePage";
@@ -79,11 +80,12 @@ export function ResultsPage() {
     : false;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <PageHeader
-        title="Matching results"
+        kicker="Boundary outcomes"
+        title="Results"
         description="Inspect eligibility, disposition, provenance, financial conditions, and technical conditions as separate dimensions."
-        crumbs={[{ label: "Dashboard", to: "/" }, { label: "Results" }]}
+        crumbs={[{ label: "Overview", to: "/" }, { label: "Results" }]}
       />
       <form
         className="grid gap-3 md:grid-cols-[1fr_auto]"
@@ -115,7 +117,7 @@ export function ResultsPage() {
         <>
           <Card title="Run summary">
             <dl className="grid gap-3 md:grid-cols-3">
-              <KeyValue label="Status" value={resultQuery.data.run.run_status} />
+              <KeyValue label="Status" value={<StatusBadge value={resultQuery.data.run.run_status} />} />
               <KeyValue label="Engine-evaluated outcomes" value={String(resultQuery.data.run.engine_evaluated_outcome_count)} />
               <KeyValue label="Caller-declared outcomes" value={String(resultQuery.data.run.caller_declared_outcome_count)} />
               <KeyValue
@@ -131,13 +133,16 @@ export function ResultsPage() {
             {Object.keys(resultQuery.data.eligibility_counts).length === 0 ? (
               <EmptyState title="No eligibility counts recorded" />
             ) : (
-              <DataTable headers={["Boundary", "Eligible", "Ineligible", "Undetermined"]}>
+              <DataTable
+                headers={["Boundary", "Eligible", "Ineligible", "Undetermined"]}
+                numericColumns={[1, 2, 3]}
+              >
                 {Object.entries(resultQuery.data.eligibility_counts).map(([boundary, counts]) => (
                   <tr key={boundary}>
                     <Td>{boundary}</Td>
-                    <Td>{String(counts.Eligible ?? 0)}</Td>
-                    <Td>{String(counts.Ineligible ?? 0)}</Td>
-                    <Td>{String(counts.Undetermined ?? 0)}</Td>
+                    <Td numeric>{String(counts.Eligible ?? 0)}</Td>
+                    <Td numeric>{String(counts.Ineligible ?? 0)}</Td>
+                    <Td numeric>{String(counts.Undetermined ?? 0)}</Td>
                   </tr>
                 ))}
               </DataTable>

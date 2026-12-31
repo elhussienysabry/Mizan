@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, KeyValue } from "@/components/ui/fields";
 import { Input, Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
@@ -128,10 +129,12 @@ export function MatchingRunsPage() {
     : false;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <PageHeader
+        kicker="Reconciliation"
         title="Matching runs"
         description="Register a matching rule version, start a run, then execute or finalize using the existing API lifecycle."
+        crumbs={[{ label: "Overview", to: "/" }, { label: "Matching runs" }]}
       />
       <Notice>
         There is no API to list matching rule versions or matching runs. Keep the identifiers
@@ -322,7 +325,7 @@ export function MatchingRunsPage() {
         {runQuery.data ? (
           <div className="mt-4 grid gap-4">
             <dl className="grid gap-3 md:grid-cols-3">
-              <KeyValue label="Status" value={runQuery.data.run_status} />
+              <KeyValue label="Status" value={<StatusBadge value={runQuery.data.run_status} />} />
               <KeyValue label="Rule version" value={runQuery.data.rule_version_label} />
               <KeyValue label="Boundaries" value={runQuery.data.declared_boundaries.join(", ")} />
               <KeyValue label="Engine-evaluated outcomes" value={String(runQuery.data.engine_evaluated_outcome_count)} />

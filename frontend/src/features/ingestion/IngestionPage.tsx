@@ -10,6 +10,7 @@ import { Field, KeyValue } from "@/components/ui/fields";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { PaginationBar } from "@/components/ui/pagination";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable, Td } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { usePage } from "@/hooks/usePage";
@@ -114,10 +115,12 @@ export function IngestionPage() {
   const submitIngest = ingestForm.handleSubmit(() => setConfirmOpen(true));
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <PageHeader
+        kicker="Source intake"
         title="Ingestion"
         description="Submit directory-based ingestion under the configured API root, then inspect validation and technical findings."
+        crumbs={[{ label: "Overview", to: "/" }, { label: "Ingestion" }]}
       />
       <Notice>
         Browser file upload is not supported. The API accepts a directory path inside
@@ -190,7 +193,7 @@ export function IngestionPage() {
         {runQuery.isError ? <ErrorState message={formatApiError(runQuery.error)} /> : null}
         {runQuery.data ? (
           <dl className="mt-4 grid gap-3 md:grid-cols-3">
-            <KeyValue label="Status" value={runQuery.data.run.run_status} />
+            <KeyValue label="Status" value={<StatusBadge value={runQuery.data.run.run_status} />} />
             <KeyValue label="Snapshot" value={runQuery.data.run.snapshot_id} />
             <KeyValue label="Validation results" value={String(runQuery.data.validation_result_count)} />
             <KeyValue label="Technical conditions" value={String(runQuery.data.technical_condition_count)} />
@@ -267,7 +270,9 @@ export function IngestionPage() {
                 {snapshotRuns.data.items.map((item) => (
                   <tr key={item.run_id}>
                     <Td mono>{item.run_id}</Td>
-                    <Td>{item.run_status}</Td>
+                    <Td>
+                      <StatusBadge value={item.run_status} />
+                    </Td>
                     <Td>{item.started_at ?? "—"}</Td>
                   </tr>
                 ))}
