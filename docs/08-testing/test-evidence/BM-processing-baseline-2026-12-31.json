@@ -1,0 +1,142 @@
+{
+  "benchmark": "MIZAN processing baseline",
+  "status": "Observed",
+  "statement": "Descriptive single observations on one local host. No performance target, service level, or capacity claim is made.",
+  "context": {
+    "hostname": "fedora",
+    "platform": "Linux-7.3.11-200.fc44.x86_64-x86_64-with-glibc2.43",
+    "python_version": "3.14.11",
+    "sqlalchemy_version": "2.0.54",
+    "cpu_count": 8,
+    "memory_bytes": 33288892416,
+    "postgres_server_version": "18.6",
+    "database": "mizan_benchmark",
+    "database_host": "127.0.0.1",
+    "database_port": 55436,
+    "cache_state": "Unknown / Uncontrolled",
+    "store_history_state": "empty per size (tables truncated before the run)",
+    "warm_up": "none",
+    "repetitions": 1,
+    "concurrent_host_load": "not established; results are single observations"
+  },
+  "dataset": {
+    "synthetic": true,
+    "scenario": "normal",
+    "seed": 42,
+    "generator_version": "0.1.0",
+    "currency": "EGP"
+  },
+  "sizes": [
+    {
+      "order_count": 100,
+      "scenario": "normal",
+      "seed": 42,
+      "generation_plan": {
+        "generations": 1,
+        "orders_per_generation": [
+          100
+        ]
+      },
+      "synthetic_generation_seconds": 0.016,
+      "ingestion_seconds": 0.4103,
+      "canonicalization_seconds": 2.1752,
+      "ingestion_and_canonicalization_seconds": 2.5854,
+      "raw_records_throughput_per_second": 193.39,
+      "canonical_records_per_second": 193.39,
+      "validation_outcomes": {
+        "valid": 500,
+        "invalid": 0,
+        "rejected": 0,
+        "released": 500
+      },
+      "canonicalization_status": "COMPLETED",
+      "canonicalization_counts": {
+        "eligible": 500,
+        "successful": 500,
+        "failed": 0,
+        "canonical_records": 500
+      },
+      "persisted_row_counts": {
+        "raw_source_records": 500,
+        "validation_results": 505,
+        "transformation_outcomes": 500,
+        "canonical_records": 500
+      }
+    },
+    {
+      "order_count": 1000,
+      "scenario": "normal",
+      "seed": 42,
+      "generation_plan": {
+        "generations": 2,
+        "orders_per_generation": [
+          500,
+          500
+        ]
+      },
+      "synthetic_generation_seconds": 0.1506,
+      "ingestion_seconds": 4.8682,
+      "canonicalization_seconds": 20.7692,
+      "ingestion_and_canonicalization_seconds": 25.6373,
+      "raw_records_throughput_per_second": 195.03,
+      "canonical_records_per_second": 195.03,
+      "validation_outcomes": {
+        "valid": 5000,
+        "invalid": 0,
+        "rejected": 0,
+        "released": 5000
+      },
+      "canonicalization_status": "COMPLETED",
+      "canonicalization_counts": {
+        "eligible": 5000,
+        "successful": 5000,
+        "failed": 0,
+        "canonical_records": 5000
+      },
+      "persisted_row_counts": {
+        "raw_source_records": 5000,
+        "validation_results": 5005,
+        "transformation_outcomes": 5000,
+        "canonical_records": 5000
+      }
+    },
+    {
+      "order_count": 5000,
+      "scenario": "normal",
+      "seed": 42,
+      "generation_plan": {
+        "generations": 10,
+        "orders_per_generation": [
+          500,
+          500,
+          500
+        ]
+      },
+      "synthetic_generation_seconds": 0.538,
+      "ingestion_seconds": 24.0579,
+      "canonicalization_seconds": 114.1766,
+      "ingestion_and_canonicalization_seconds": 138.2345,
+      "raw_records_throughput_per_second": 180.85,
+      "canonical_records_per_second": 180.85,
+      "validation_outcomes": {
+        "valid": 25000,
+        "invalid": 0,
+        "rejected": 0,
+        "released": 25000
+      },
+      "canonicalization_status": "COMPLETED",
+      "canonicalization_counts": {
+        "eligible": 25000,
+        "successful": 25000,
+        "failed": 0,
+        "canonical_records": 25000
+      },
+      "persisted_row_counts": {
+        "raw_source_records": 25000,
+        "validation_results": 25005,
+        "transformation_outcomes": 25000,
+        "canonical_records": 25000
+      }
+    }
+  ]
+}
