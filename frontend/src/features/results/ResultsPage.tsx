@@ -3,11 +3,12 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AmountText } from "@/components/finance/AmountText";
 import { ProvenanceBadge } from "@/components/finance/ProvenanceBadge";
+import { RunSelector } from "@/components/selectors/catalogue-selectors";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Field, KeyValue } from "@/components/ui/fields";
-import { Input } from "@/components/ui/input";
+import { KeyValue } from "@/components/ui/fields";
+import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 import { PageHeader } from "@/components/ui/page-header";
 import { PaginationBar } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -17,6 +18,7 @@ import { usePage } from "@/hooks/usePage";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
 import { isUuid } from "@/lib/ids";
+import { boundaryLabel, financialCategoryLabel, formatWhen } from "@/lib/labels";
 import { isMatchingRunFinalized } from "@/lib/lifecycle";
 import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
@@ -87,29 +89,19 @@ export function ResultsPage() {
         description="Inspect eligibility, disposition, provenance, financial conditions, and technical conditions as separate dimensions."
         crumbs={[{ label: "Overview", to: "/" }, { label: "Results" }]}
       />
-      <form
-        className="grid gap-3 md:grid-cols-[1fr_auto]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const value = (event.currentTarget.elements.namedItem("result_run") as HTMLInputElement).value.trim();
-          setRunId(value);
-          setParams(value ? { run: value } : {});
-          rememberId("matching", value);
+      <RunSelector
+        value={runId}
+        onChange={(id) => {
+          setRunId(id);
+          setParams(id ? { run: id } : {});
+          if (id) rememberId("matching", id);
           outcomePage.reset();
           unitPage.reset();
           conditionPage.reset();
         }}
-      >
-        <Field label="Matching run ID" htmlFor="result_run">
-          <Input id="result_run" name="result_run" defaultValue={runId} />
-        </Field>
-        <div className="self-end">
-          <Button type="submit">Load results</Button>
-        </div>
-      </form>
+      />
 
-      {!runId ? <EmptyState title="Enter a matching run ID to load results" /> : null}
-      {runId && !isUuid(runId) ? <ErrorState message="Enter a valid matching run UUID." /> : null}
+      {!runId ? <EmptyState title="Select a matching run to load results" /> : null}
       {resultQuery.isLoading ? <LoadingState label="Loading matching result" /> : null}
       {resultQuery.isError ? <ErrorState message={formatApiError(resultQuery.error)} onRetry={() => void resultQuery.refetch()} /> : null}
 
@@ -124,9 +116,15 @@ export function ResultsPage() {
                 label="Confirmed matches"
                 value={`${resultQuery.data.run.confirmed_match_count} (engine-evaluated Confirmed Match only)`}
               />
-              <KeyValue label="Snapshot" value={resultQuery.data.run.snapshot_id} />
-              <KeyValue label="Canonicalization run" value={resultQuery.data.run.canonicalization_run_id} />
+              <KeyValue label="Rule version" value={resultQuery.data.run.rule_version_label} />
             </dl>
+            <div className="mt-3">
+              <TechnicalDetailsDisclosure>
+                <p>Matching run: {resultQuery.data.run.matching_run_id}</p>
+                <p>Snapshot: {resultQuery.data.run.snapshot_id}</p>
+                <p>Canonicalization: {resultQuery.data.run.canonicalization_run_id}</p>
+              </TechnicalDetailsDisclosure>
+            </div>
           </Card>
 
           <Card title="Eligibility by boundary">
@@ -139,7 +137,7 @@ export function ResultsPage() {
               >
                 {Object.entries(resultQuery.data.eligibility_counts).map(([boundary, counts]) => (
                   <tr key={boundary}>
-                    <Td>{boundary}</Td>
+                    <Td>{boundaryLabel(boundary)}</Td>
                     <Td numeric>{String(counts.Eligible ?? 0)}</Td>
                     <Td numeric>{String(counts.Ineligible ?? 0)}</Td>
                     <Td numeric>{String(counts.Undetermined ?? 0)}</Td>
@@ -158,18 +156,17 @@ export function ResultsPage() {
             {unitsQuery.data?.items.length === 0 ? <EmptyState title="No comparison units on this page" /> : null}
             {unitsQuery.data && unitsQuery.data.items.length > 0 ? (
               <>
-                <DataTable headers={["Unit", "Boundary", "Eligibility", "Composition", "Members"]}>
+                <DataTable headers={["Members", "Boundary", "Eligibility", "Composition"]}>
                   {unitsQuery.data.items.map((unit) => (
                     <tr key={unit.comparison_unit_id}>
-                      <Td mono>{unit.comparison_unit_id}</Td>
-                      <Td>{unit.boundary}</Td>
-                      <Td>{unit.eligibility}</Td>
-                      <Td>{unit.composition}</Td>
                       <Td>
                         {unit.members
                           .map((member) => `${member.side}: ${member.canonical_record_type}`)
-                          .join("; ")}
+                          .join("; ") || "Members not recorded"}
                       </Td>
+                      <Td>{boundaryLabel(unit.boundary)}</Td>
+                      <Td>{unit.eligibility}</Td>
+                      <Td>{unit.composition}</Td>
                     </tr>
                   ))}
                 </DataTable>
@@ -237,7 +234,7 @@ export function ResultsPage() {
                 <DataTable headers={["Category", "Unresolved marker", "Amounts"]}>
                   {conditionsQuery.data.items.map((condition) => (
                     <tr key={condition.condition_id}>
-                      <Td>{condition.category}</Td>
+                      <Td>{financialCategoryLabel(condition.category)}</Td>
                       <Td>{condition.unresolved_marker ?? "—"}</Td>
                       <Td>
                         <ul className="grid gap-1">
@@ -271,13 +268,13 @@ export function ResultsPage() {
                 {resultQuery.data.technical_conditions.length === 0 ? (
                   <EmptyState title="No technical conditions on this run" />
                 ) : (
-                  <DataTable headers={["Scope", "Subject", "Code", "Unresolved"]}>
+                  <DataTable headers={["Scope", "Code", "Unresolved", "Recorded"]}>
                     {resultQuery.data.technical_conditions.map((item) => (
                       <tr key={item.condition_id}>
                         <Td>{item.scope_kind}</Td>
-                        <Td mono>{item.subject_target_id}</Td>
                         <Td>{item.condition_code ?? "—"}</Td>
                         <Td>{item.unresolved_marker ?? "—"}</Td>
+                        <Td>{formatWhen(item.recorded_at)}</Td>
                       </tr>
                     ))}
                   </DataTable>
@@ -287,13 +284,13 @@ export function ResultsPage() {
                 {resultQuery.data.stage_outcomes.length === 0 ? (
                   <EmptyState title="No stage outcomes on this run" />
                 ) : (
-                  <DataTable headers={["Stage", "Processing outcome", "Subject", "Reason"]}>
+                  <DataTable headers={["Stage", "Processing outcome", "Reason", "Recorded"]}>
                     {resultQuery.data.stage_outcomes.map((item) => (
                       <tr key={item.stage_outcome_id}>
-                        <Td>{item.stage_name}</Td>
-                        <Td>{item.processing_outcome}</Td>
-                        <Td mono>{item.subject_target_id}</Td>
+                        <Td>{item.stage_name.replaceAll("_", " ")}</Td>
+                        <Td>{item.processing_outcome.replaceAll("_", " ")}</Td>
                         <Td>{item.reason_code ?? item.unresolved_marker ?? "—"}</Td>
+                        <Td>{formatWhen(item.recorded_at)}</Td>
                       </tr>
                     ))}
                   </DataTable>
@@ -331,16 +328,16 @@ function OutcomeTable({
   }>;
 }) {
   return (
-    <DataTable headers={["Disposition", "Provenance", "Boundary", "Reason", "Evidence packet"]}>
+    <DataTable headers={["Disposition", "Provenance", "Boundary", "Reason", "Evidence"]}>
       {items.map((item) => (
         <tr key={item.boundary_outcome_id}>
           <Td>{item.disposition}</Td>
           <Td>
             <ProvenanceBadge value={item.disposition_provenance} />
           </Td>
-          <Td>{item.boundary}</Td>
+          <Td>{boundaryLabel(item.boundary)}</Td>
           <Td>{item.reason_code ?? item.unresolved_marker ?? "—"}</Td>
-          <Td mono>{item.evidence_packet_id ?? "—"}</Td>
+          <Td>{item.evidence_packet_id ? "Packet recorded" : "—"}</Td>
         </tr>
       ))}
     </DataTable>

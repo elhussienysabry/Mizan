@@ -67,6 +67,69 @@ export type IngestionRunRecord = {
   finalized_at: string | null;
 };
 
+export type IngestionRunListItem = IngestionRunRecord & {
+  snapshot_reference: string | null;
+  rule_version_label: string;
+};
+
+export type IngestionSource = {
+  relative_path: string;
+  file_count: number;
+  file_names: string[];
+};
+
+export type CanonicalizationRunListItem = {
+  canonicalization_run_id: string;
+  ingestion_run_id: string;
+  mapping_version_id: string | null;
+  started_at: string | null;
+  run_status: string;
+  finalized_at: string | null;
+};
+
+export type MatchingRunListItem = {
+  matching_run_id: string;
+  snapshot_id: string;
+  snapshot_reference: string | null;
+  ingestion_run_id: string;
+  canonicalization_run_id: string;
+  rule_version_id: string;
+  rule_version_label: string;
+  rule_version_provisional_label: string | null;
+  declared_boundaries: string[];
+  run_status: string;
+  started_at: string | null;
+  finalized_at: string | null;
+};
+
+export type MatchingRuleVersionListItem = {
+  rule_version_id: string;
+  version_label: string;
+  configuration_format_version: string;
+  provisional_label: string | null;
+  declared_at: string | null;
+  scopes: Array<{
+    scope_id: string;
+    gateway_id: string;
+    bank_account_reference: string;
+    source_files: MatchingRuleScopeFile[];
+  }>;
+};
+
+export type ComparisonListItem = {
+  comparison_id: string;
+  input_identity: string;
+  attempt_number: number;
+  baseline_run_id: string;
+  target_run_id: string;
+  requested_boundary_scope: string[];
+  comparability_state: string;
+  completion_state: string;
+  inconsistency_status: string;
+  created_at: string | null;
+  failure_message: string | null;
+};
+
 export type IngestionRunDetail = {
   run: IngestionRunRecord;
   validation_result_count: number;
@@ -153,6 +216,7 @@ export type MatchingRuleVersion = {
   provisional_label: string | null;
   declared_at: string | null;
   reused_existing: boolean;
+  scopes?: MatchingRuleVersionListItem["scopes"];
 };
 
 export type MatchingRunCreate = {

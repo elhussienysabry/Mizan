@@ -4,6 +4,14 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { z } from "zod";
+import {
+  CanonicalizationRunSelector,
+  IngestionRunSelector,
+  RuleVersionSelector,
+  RunSelector,
+  ScopeSelector,
+} from "@/components/selectors/catalogue-selectors";
+import { StatusTimeline } from "@/components/ui/activity-timeline";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -11,44 +19,50 @@ import { Field, KeyValue } from "@/components/ui/fields";
 import { Input, Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
+import { WorkflowStepper } from "@/components/ui/workflow-stepper";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
-import { BOUNDARIES, SOURCE_CATEGORIES, type ComparisonUnitCreate } from "@/lib/api/types";
+import {
+  BOUNDARIES,
+  SOURCE_CATEGORIES,
+  type ComparisonUnitCreate,
+  type IngestionRunListItem,
+  type MatchingRuleVersionListItem,
+} from "@/lib/api/types";
 import { isUuid } from "@/lib/ids";
+import { boundaryLabel, formatWhen, statusLabel } from "@/lib/labels";
 import { isMatchingRunOpen } from "@/lib/lifecycle";
 import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
 
-const uuidField = z.string().refine(isUuid, "Enter a valid UUID.");
-
 const ruleSchema = z.object({
-  version_label: z.string().trim().min(1, "Enter a version label."),
+  version_label: z.string().trim().min(1, "Enter a rule name."),
   provisional_label: z.string().optional(),
-  scope_id: z.string().trim().min(1, "Enter a scope ID."),
-  gateway_id: z.string().trim().min(1, "Enter a gateway ID."),
-  bank_account_reference: z.string().trim().min(1, "Enter a bank account reference."),
+  scope_id: z.string().trim().min(1, "Enter a scope name."),
+  gateway_id: z.string().trim().min(1, "Enter a gateway name."),
+  bank_account_reference: z.string().trim().min(1, "Enter a bank account label."),
   orders_file: z.string().trim().min(1, "Enter the Orders file name."),
   payments_file: z.string().trim().min(1, "Enter the Payment Transactions file name."),
   settlements_file: z.string().optional(),
   settlement_lines_file: z.string().optional(),
 });
 
-const startSchema = z.object({
-  snapshot_id: uuidField,
-  ingestion_run_id: uuidField,
-  canonicalization_run_id: uuidField,
-  rule_version_id: uuidField,
-  orders_to_payments: z.boolean(),
-  payments_to_gateway_settlements: z.boolean(),
-});
-
 export function MatchingRunsPage() {
   const queryClient = useQueryClient();
   const [runId, setRunId] = useState("");
-  const [confirm, setConfirm] = useState<"execute" | "finalize" | null>(null);
+  const [confirm, setConfirm] = useState<"execute" | "finalize" | "start" | null>(null);
   const [unitsJson, setUnitsJson] = useState("[]");
   const [packetOutcomeId, setPacketOutcomeId] = useState("");
+  const [ingestion, setIngestion] = useState<IngestionRunListItem | undefined>();
+  const [canonicalizationId, setCanonicalizationId] = useState("");
+  const [ruleId, setRuleId] = useState("");
+  const [rule, setRule] = useState<MatchingRuleVersionListItem | undefined>();
+  const [scopeId, setScopeId] = useState("");
+  const [ordersBoundary, setOrdersBoundary] = useState(true);
+  const [paymentsBoundary, setPaymentsBoundary] = useState(true);
+  const [startError, setStartError] = useState("");
 
   const ruleForm = useForm<z.infer<typeof ruleSchema>>({
     resolver: zodResolver(ruleSchema),
@@ -58,25 +72,19 @@ export function MatchingRunsPage() {
       scope_id: "",
       gateway_id: "",
       bank_account_reference: "",
-      orders_file: "",
-      payments_file: "",
-      settlements_file: "",
-      settlement_lines_file: "",
-    },
-  });
-  const startForm = useForm<z.infer<typeof startSchema>>({
-    resolver: zodResolver(startSchema),
-    defaultValues: {
-      snapshot_id: "",
-      ingestion_run_id: "",
-      canonicalization_run_id: "",
-      rule_version_id: "",
-      orders_to_payments: true,
-      payments_to_gateway_settlements: true,
+      orders_file: "orders.csv",
+      payments_file: "payments.csv",
+      settlements_file: "gateway_settlements.csv",
+      settlement_lines_file: "gateway_settlement_lines.csv",
     },
   });
 
-  const register = useMutation({ mutationFn: api.registerRuleVersion });
+  const register = useMutation({
+    mutationFn: api.registerRuleVersion,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["matching", "rules"] });
+    },
+  });
   const start = useMutation({
     mutationFn: api.createMatchingRun,
     onSuccess: (result) => {
@@ -115,9 +123,6 @@ export function MatchingRunsPage() {
       }
       return api.recordComparisonUnits(runId, units as ComparisonUnitCreate[]);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.matchingRun(runId) });
-    },
   });
   const recordPacket = useMutation({
     mutationFn: () =>
@@ -127,22 +132,49 @@ export function MatchingRunsPage() {
   const open = runQuery.data
     ? isMatchingRunOpen(runQuery.data.run_status, runQuery.data.finalized_at)
     : false;
+  const canonicalizationOptions = useQuery({
+    queryKey: ["canonicalization", "catalogue", ingestion?.run_id ?? "", ""],
+    queryFn: ({ signal }) =>
+      api.listCanonicalizationRuns(
+        { ingestion_run_id: ingestion?.run_id, limit: 50, offset: 0 },
+        signal,
+      ),
+    enabled: Boolean(ingestion?.run_id),
+  });
+  const autoCanonicalizationId =
+    !canonicalizationId && (canonicalizationOptions.data?.items.length ?? 0) === 1
+      ? canonicalizationOptions.data?.items[0]?.canonicalization_run_id ?? ""
+      : "";
+  const selectedCanonicalizationId = canonicalizationId || autoCanonicalizationId;
+  const createStep = !ruleId ? 0 : !ingestion ? 1 : !selectedCanonicalizationId ? 2 : 3;
+
+  const requestStart = () => {
+    if (!ingestion || !selectedCanonicalizationId || !ruleId) {
+      setStartError("Select a finalized ingestion run, its canonicalization run, and a rule version.");
+      return;
+    }
+    if (!ordersBoundary && !paymentsBoundary) {
+      setStartError("Select at least one supported boundary.");
+      return;
+    }
+    setStartError("");
+    setConfirm("start");
+  };
 
   return (
     <div className="grid min-w-0 gap-4">
       <PageHeader
         kicker="Reconciliation"
         title="Matching runs"
-        description="Register a matching rule version, start a run, then execute or finalize using the existing API lifecycle."
+        description="Select stored rules and batches, review the configuration, then create and execute the run."
         crumbs={[{ label: "Overview", to: "/" }, { label: "Matching runs" }]}
       />
       <Notice>
-        There is no API to list matching rule versions or matching runs. Keep the identifiers
-        returned by these forms. Gateway Settlements ↔ Bank Transactions remains deferred and
-        cannot be started.
+        Gateway settlements to bank transactions remains deferred and cannot be started. The
+        application resolves internal identifiers after you select readable records.
       </Notice>
 
-      <Card title="1. Register matching rule version">
+      <Card title="Register reconciliation rules">
         <form
           className="grid gap-3 md:grid-cols-2"
           onSubmit={ruleForm.handleSubmit((values) => {
@@ -176,20 +208,20 @@ export function MatchingRunsPage() {
             });
           })}
         >
-          <Field label="Version label" htmlFor="version_label" error={ruleForm.formState.errors.version_label?.message}>
+          <Field label="Rule name" htmlFor="version_label" error={ruleForm.formState.errors.version_label?.message}>
             <Input id="version_label" {...ruleForm.register("version_label")} />
           </Field>
-          <Field label="Provisional label" htmlFor="provisional_label">
+          <Field label="Optional description" htmlFor="provisional_label">
             <Input id="provisional_label" {...ruleForm.register("provisional_label")} />
           </Field>
-          <Field label="Scope ID" htmlFor="scope_id" error={ruleForm.formState.errors.scope_id?.message}>
+          <Field label="Scope name" htmlFor="scope_id" error={ruleForm.formState.errors.scope_id?.message}>
             <Input id="scope_id" {...ruleForm.register("scope_id")} />
           </Field>
-          <Field label="Gateway ID" htmlFor="gateway_id" error={ruleForm.formState.errors.gateway_id?.message}>
+          <Field label="Gateway name" htmlFor="gateway_id" error={ruleForm.formState.errors.gateway_id?.message}>
             <Input id="gateway_id" {...ruleForm.register("gateway_id")} />
           </Field>
           <Field
-            label="Bank account reference"
+            label="Bank account label"
             htmlFor="bank_account_reference"
             error={ruleForm.formState.errors.bank_account_reference?.message}
           >
@@ -220,114 +252,125 @@ export function MatchingRunsPage() {
         {register.isError ? <ErrorState message={formatApiError(register.error)} /> : null}
         {register.data ? (
           <SuccessBanner>
-            Rule version {register.data.rule_version_id} ({register.data.version_label})
+            Rule {register.data.version_label}
             {register.data.reused_existing ? " reused an existing configuration." : " registered."}
           </SuccessBanner>
         ) : null}
       </Card>
 
-      <Card title="2. Start matching run">
-        <form
-          className="grid gap-3 md:grid-cols-2"
-          onSubmit={startForm.handleSubmit((values) => {
-            const boundaries = [
-              values.orders_to_payments ? "orders_to_payments" : null,
-              values.payments_to_gateway_settlements ? "payments_to_gateway_settlements" : null,
-            ].filter((item): item is string => Boolean(item));
-            if (boundaries.length === 0) {
-              startForm.setError("orders_to_payments", { message: "Select at least one supported boundary." });
-              return;
-            }
-            start.mutate({
-              snapshot_id: values.snapshot_id,
-              ingestion_run_id: values.ingestion_run_id,
-              canonicalization_run_id: values.canonicalization_run_id,
-              rule_version_id: values.rule_version_id,
-              boundaries,
-            });
-          })}
-        >
-          <Field label="Snapshot ID" htmlFor="snapshot_id" error={startForm.formState.errors.snapshot_id?.message}>
-            <Input id="snapshot_id" {...startForm.register("snapshot_id")} />
-          </Field>
-          <Field
-            label="Ingestion run ID"
-            htmlFor="ingestion_run_id"
-            error={startForm.formState.errors.ingestion_run_id?.message}
-          >
-            <Input id="ingestion_run_id" {...startForm.register("ingestion_run_id")} />
-          </Field>
-          <Field
-            label="Canonicalization run ID"
-            htmlFor="canonicalization_run_id"
-            error={startForm.formState.errors.canonicalization_run_id?.message}
-          >
-            <Input id="canonicalization_run_id" {...startForm.register("canonicalization_run_id")} />
-          </Field>
-          <Field
-            label="Rule version ID"
-            htmlFor="start_rule_version_id"
-            error={startForm.formState.errors.rule_version_id?.message}
-          >
-            <Input id="start_rule_version_id" {...startForm.register("rule_version_id")} />
-          </Field>
-          <fieldset className="md:col-span-2 grid gap-2">
+      <Card title="Create a matching run">
+        <WorkflowStepper
+          steps={["Select rules", "Select batch", "Select canonicalization", "Review and create"]}
+          current={createStep}
+        />
+        <div className="mt-4 grid gap-3">
+          <RuleVersionSelector
+            value={ruleId}
+            onChange={(id, next) => {
+              setRuleId(id);
+              setRule(next);
+              setScopeId(next?.scopes[0]?.scope_id ?? "");
+            }}
+          />
+          {rule ? (
+            <ScopeSelector scopes={rule.scopes} value={scopeId} onChange={setScopeId} />
+          ) : null}
+          <IngestionRunSelector
+            status="finalized"
+            label="Select finalized ingestion batch"
+            value={ingestion?.run_id ?? ""}
+            onChange={(_id, next) => {
+              setIngestion(next);
+              setCanonicalizationId("");
+            }}
+          />
+          <CanonicalizationRunSelector
+            ingestionRunId={ingestion?.run_id ?? ""}
+            value={selectedCanonicalizationId}
+            onChange={(id) => setCanonicalizationId(id)}
+          />
+          <fieldset className="grid gap-2">
             <legend className="text-sm font-medium">Boundaries</legend>
             {BOUNDARIES.map((boundary) => (
               <label key={boundary.value} className="flex items-center gap-2 text-sm">
                 {boundary.deferred ? (
                   <input type="checkbox" disabled />
                 ) : (
-                  <input type="checkbox" {...startForm.register(boundary.value as "orders_to_payments" | "payments_to_gateway_settlements")} />
+                  <input
+                    type="checkbox"
+                    checked={
+                      boundary.value === "orders_to_payments" ? ordersBoundary : paymentsBoundary
+                    }
+                    onChange={(event) => {
+                      if (boundary.value === "orders_to_payments") {
+                        setOrdersBoundary(event.target.checked);
+                      } else {
+                        setPaymentsBoundary(event.target.checked);
+                      }
+                    }}
+                  />
                 )}
                 {boundary.label}
                 {boundary.deferred ? " (deferred; API rejects start)" : null}
               </label>
             ))}
-            {startForm.formState.errors.orders_to_payments?.message ? (
-              <p className="text-xs text-danger">{startForm.formState.errors.orders_to_payments.message}</p>
-            ) : null}
           </fieldset>
-          <div>
-            <Button type="submit" disabled={start.isPending}>
-              Start run
-            </Button>
-          </div>
-        </form>
+          {ingestion && rule ? (
+            <div className="rounded-[2px] border border-line bg-surface p-3 text-sm">
+              <p className="font-medium">Review</p>
+              <p>Rules: {rule.version_label}</p>
+              <p>Batch: {ingestion.snapshot_reference || "Untitled ingestion batch"}</p>
+              <p>Scope: {scopeId || "first declared scope"}</p>
+            </div>
+          ) : null}
+          {startError ? <p className="text-sm text-danger">{startError}</p> : null}
+          <Button type="button" disabled={start.isPending} onClick={requestStart}>
+            Create run
+          </Button>
+        </div>
         {start.isError ? <ErrorState message={formatApiError(start.error)} /> : null}
         {start.data ? (
-          <SuccessBanner>Matching run {start.data.matching_run_id} started with status {start.data.run_status}.</SuccessBanner>
+          <SuccessBanner>
+            Matching run started as {statusLabel(start.data.run_status)} using {start.data.rule_version_label}.
+          </SuccessBanner>
         ) : null}
       </Card>
 
-      <Card title="3. Inspect and advance a run">
-        <form
-          className="grid gap-3 md:grid-cols-[1fr_auto]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const value = (event.currentTarget.elements.namedItem("lookup_run") as HTMLInputElement).value;
-            setRunId(value.trim());
-            rememberId("matching", value.trim());
+      <Card title="Execute and follow a run">
+        <RunSelector
+          value={runId}
+          onChange={(id) => {
+            setRunId(id);
+            if (id) rememberId("matching", id);
           }}
-        >
-          <Field label="Matching run ID" htmlFor="lookup_run">
-            <Input id="lookup_run" name="lookup_run" defaultValue={runId} />
-          </Field>
-          <div className="self-end">
-            <Button type="submit">Load run</Button>
-          </div>
-        </form>
+        />
         {runQuery.isLoading ? <LoadingState label="Loading matching run" /> : null}
         {runQuery.isError ? <ErrorState message={formatApiError(runQuery.error)} /> : null}
-        {!runQuery.data && isUuid(runId) === false && runId ? (
-          <EmptyState title="Enter a valid matching run UUID" />
-        ) : null}
+        {!runId ? <EmptyState title="Select a matching run to inspect its lifecycle" /> : null}
         {runQuery.data ? (
           <div className="mt-4 grid gap-4">
+            <StatusTimeline
+              steps={[
+                { label: "Started", value: formatWhen(runQuery.data.started_at), done: true },
+                {
+                  label: "Current status",
+                  value: statusLabel(runQuery.data.run_status),
+                  done: runQuery.data.run_status !== "RUNNING",
+                },
+                {
+                  label: "Finalized",
+                  value: runQuery.data.finalized_at ? formatWhen(runQuery.data.finalized_at) : "Not finalized",
+                  done: Boolean(runQuery.data.finalized_at),
+                },
+              ]}
+            />
             <dl className="grid gap-3 md:grid-cols-3">
               <KeyValue label="Status" value={<StatusBadge value={runQuery.data.run_status} />} />
               <KeyValue label="Rule version" value={runQuery.data.rule_version_label} />
-              <KeyValue label="Boundaries" value={runQuery.data.declared_boundaries.join(", ")} />
+              <KeyValue
+                label="Boundaries"
+                value={runQuery.data.declared_boundaries.map(boundaryLabel).join(", ")}
+              />
               <KeyValue label="Engine-evaluated outcomes" value={String(runQuery.data.engine_evaluated_outcome_count)} />
               <KeyValue label="Caller-declared outcomes" value={String(runQuery.data.caller_declared_outcome_count)} />
               <KeyValue
@@ -356,50 +399,72 @@ export function MatchingRunsPage() {
             {finalize.data ? <SuccessBanner>Finalize completed with status {finalize.data.run_status}.</SuccessBanner> : null}
             {execute.isError ? <ErrorState message={formatApiError(execute.error)} /> : null}
             {finalize.isError ? <ErrorState message={formatApiError(finalize.error)} /> : null}
+            <TechnicalDetailsDisclosure>
+              <p>Matching run: {runQuery.data.matching_run_id}</p>
+              <p>Snapshot: {runQuery.data.snapshot_id}</p>
+              <p>Ingestion: {runQuery.data.ingestion_run_id}</p>
+              <p>Canonicalization: {runQuery.data.canonicalization_run_id}</p>
+              <p>Rule version: {runQuery.data.rule_version_id}</p>
+            </TechnicalDetailsDisclosure>
           </div>
         ) : null}
       </Card>
 
-      <Card title="Declared comparison units">
+      <Card title="Advanced recording">
         <Notice>
-          POST comparison-units records caller-declared units. Eligibility, composition, and
-          members must follow the existing contract. The UI does not evaluate matching.
+          Declared comparison units and evidence packets are advanced technical records. Ordinary
+          matching execution does not require this section.
         </Notice>
-        <Field label="Units JSON" htmlFor="units_json">
-          <Textarea id="units_json" value={unitsJson} onChange={(event) => setUnitsJson(event.target.value)} />
-        </Field>
-        <Button
-          className="mt-3"
-          disabled={!open || recordUnits.isPending}
-          onClick={() => recordUnits.mutate()}
-        >
-          Record comparison units
-        </Button>
-        {recordUnits.isError ? <ErrorState message={formatApiError(recordUnits.error)} /> : null}
-        {recordUnits.data ? <SuccessBanner>Comparison units recorded.</SuccessBanner> : null}
+        <TechnicalDetailsDisclosure title="Record declared comparison units or an evidence packet">
+          <Field label="Units JSON" htmlFor="units_json">
+            <Textarea id="units_json" value={unitsJson} onChange={(event) => setUnitsJson(event.target.value)} />
+          </Field>
+          <Button className="mt-3" disabled={!open || recordUnits.isPending} onClick={() => recordUnits.mutate()}>
+            Record comparison units
+          </Button>
+          {recordUnits.isError ? <ErrorState message={formatApiError(recordUnits.error)} /> : null}
+          {recordUnits.data ? <SuccessBanner>Comparison units recorded.</SuccessBanner> : null}
+          <Field label="Boundary outcome ID" htmlFor="packet_outcome">
+            <Input id="packet_outcome" value={packetOutcomeId} onChange={(event) => setPacketOutcomeId(event.target.value)} />
+          </Field>
+          <Button
+            className="mt-3"
+            disabled={!isUuid(runId) || !isUuid(packetOutcomeId) || recordPacket.isPending}
+            onClick={() => recordPacket.mutate()}
+          >
+            Record evidence packet
+          </Button>
+          {recordPacket.isError ? <ErrorState message={formatApiError(recordPacket.error)} /> : null}
+        </TechnicalDetailsDisclosure>
       </Card>
 
-      <Card title="Evidence packet">
-        <Notice>
-          The API can record an evidence packet. There is no GET endpoint for packet contents.
-          Results show the evidence packet identifier when one is attached to an outcome.
-        </Notice>
-        <Field label="Boundary outcome ID" htmlFor="packet_outcome">
-          <Input id="packet_outcome" value={packetOutcomeId} onChange={(event) => setPacketOutcomeId(event.target.value)} />
-        </Field>
-        <Button
-          className="mt-3"
-          disabled={!isUuid(runId) || !isUuid(packetOutcomeId) || recordPacket.isPending}
-          onClick={() => recordPacket.mutate()}
-        >
-          Record evidence packet
-        </Button>
-        {recordPacket.isError ? <ErrorState message={formatApiError(recordPacket.error)} /> : null}
-        {recordPacket.data ? (
-          <SuccessBanner>Evidence packet {recordPacket.data.evidence_packet_id} recorded.</SuccessBanner>
-        ) : null}
-      </Card>
-
+      <ConfirmDialog
+        open={confirm === "start"}
+        title="Create this matching run?"
+        description={`Rules ${rule?.version_label ?? ""} will evaluate ${ingestion?.snapshot_reference || "the selected batch"}.`}
+        confirmLabel="Create run"
+        pending={start.isPending}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          if (!ingestion || !selectedCanonicalizationId || !ruleId) {
+            setConfirm(null);
+            return;
+          }
+          start.mutate(
+            {
+              snapshot_id: ingestion.snapshot_id,
+              ingestion_run_id: ingestion.run_id,
+              canonicalization_run_id: selectedCanonicalizationId,
+              rule_version_id: ruleId,
+              boundaries: [
+                ordersBoundary ? "orders_to_payments" : null,
+                paymentsBoundary ? "payments_to_gateway_settlements" : null,
+              ].filter((item): item is string => Boolean(item)),
+            },
+            { onSettled: () => setConfirm(null) },
+          );
+        }}
+      />
       <ConfirmDialog
         open={confirm === "execute"}
         title="Execute matching evaluation?"

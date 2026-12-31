@@ -2,6 +2,8 @@ import { apiRequest, withQuery } from "@/lib/api/client";
 import type {
   CanonicalizationRun,
   CanonicalizationRunCreate,
+  CanonicalizationRunListItem,
+  ComparisonListItem,
   ComparisonContextCreate,
   ComparisonResult,
   ComparisonUnit,
@@ -19,15 +21,19 @@ import type {
   IngestionRunCreated,
   IngestionRunCreate,
   IngestionRunDetail,
+  IngestionRunListItem,
   IngestionRunPage,
+  IngestionSource,
   IngestionTechnicalCondition,
   MatchingExecuteResult,
   MatchingFinalizeResult,
   MatchingOutcomesPage,
   MatchingRuleVersion,
   MatchingRuleVersionCreate,
+  MatchingRuleVersionListItem,
   MatchingRunCreate,
   MatchingRunCreated,
+  MatchingRunListItem,
   MatchingRunResult,
   MatchingRunSummary,
   PaginatedItems,
@@ -46,6 +52,15 @@ export const api = {
   database: (signal?: AbortSignal) => apiRequest<HealthDatabase>("/health/database", { signal }),
   metadata: (signal?: AbortSignal) => apiRequest<SystemMetadata>("/system/metadata", { signal }),
 
+  listIngestionSources: (signal?: AbortSignal) =>
+    apiRequest<{ items: IngestionSource[] }>("/ingestion/sources", { signal }),
+  listIngestionRuns: (
+    filters: { q?: string; run_status?: string; limit: number; offset: number },
+    signal?: AbortSignal,
+  ) =>
+    apiRequest<PaginatedItems<IngestionRunListItem>>(withQuery("/ingestion/runs", filters), {
+      signal,
+    }),
   createIngestionRun: (body: IngestionRunCreate) =>
     apiRequest<IngestionRunCreated>("/ingestion/runs", {
       method: "POST",
@@ -89,11 +104,39 @@ export const api = {
     }),
   getCanonicalizationRun: (runId: string, signal?: AbortSignal) =>
     apiRequest<CanonicalizationRun>(`/canonicalization/runs/${runId}`, { signal }),
+  listCanonicalizationRuns: (
+    filters: {
+      q?: string;
+      run_status?: string;
+      ingestion_run_id?: string;
+      limit: number;
+      offset: number;
+    },
+    signal?: AbortSignal,
+  ) =>
+    apiRequest<PaginatedItems<CanonicalizationRunListItem>>(
+      withQuery("/canonicalization/runs", filters),
+      { signal },
+    ),
 
   registerRuleVersion: (body: MatchingRuleVersionCreate) =>
     apiRequest<MatchingRuleVersion>("/matching-rule-versions", { method: "POST", body }),
+  listMatchingRuleVersions: (
+    filters: { q?: string; limit: number; offset: number },
+    signal?: AbortSignal,
+  ) =>
+    apiRequest<PaginatedItems<MatchingRuleVersionListItem>>(
+      withQuery("/matching-rule-versions", filters),
+      { signal },
+    ),
+  getMatchingRuleVersion: (ruleVersionId: string, signal?: AbortSignal) =>
+    apiRequest<MatchingRuleVersionListItem>(`/matching-rule-versions/${ruleVersionId}`, { signal }),
   createMatchingRun: (body: MatchingRunCreate) =>
     apiRequest<MatchingRunCreated>("/matching-runs", { method: "POST", body }),
+  listMatchingRuns: (
+    filters: { q?: string; run_status?: string; limit: number; offset: number },
+    signal?: AbortSignal,
+  ) => apiRequest<PaginatedItems<MatchingRunListItem>>(withQuery("/matching-runs", filters), { signal }),
   getMatchingRun: (runId: string, signal?: AbortSignal) =>
     apiRequest<MatchingRunSummary>(`/matching-runs/${runId}`, { signal }),
   getMatchingRunResult: (runId: string, signal?: AbortSignal) =>
@@ -184,12 +227,17 @@ export const api = {
   getComparison: (comparisonId: string, signal?: AbortSignal) =>
     apiRequest<ComparisonResult>(`/comparisons/${comparisonId}`, { signal }),
   listComparisons: (
-    inputIdentity: string,
-    page: { limit: number; offset: number },
+    filters: {
+      input_identity?: string;
+      q?: string;
+      completion_state?: string;
+      limit: number;
+      offset: number;
+    },
     signal?: AbortSignal,
   ) =>
-    apiRequest<PaginatedItems<Record<string, unknown>> & { input_identity: string }>(
-      withQuery("/comparisons", { input_identity: inputIdentity, ...page }),
+    apiRequest<PaginatedItems<ComparisonListItem> & { input_identity?: string }>(
+      withQuery("/comparisons", filters),
       { signal },
     ),
 

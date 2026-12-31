@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { RunSelector } from "@/components/selectors/catalogue-selectors";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/fields";
 import { Input, Select } from "@/components/ui/input";
+import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 import { PageHeader } from "@/components/ui/page-header";
 import { PaginationBar } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -115,9 +117,12 @@ export function TechnicalPage() {
 
       <Card title="Filters">
         <div className="grid gap-3 md:grid-cols-3">
-          <Field label="Matching run ID" htmlFor="tech_run">
-            <Input id="tech_run" value={matchingRunId} onChange={(event) => setMatchingRunId(event.target.value)} />
-          </Field>
+          <RunSelector
+            id="tech-run-selector"
+            label="Filter by matching run"
+            value={matchingRunId}
+            onChange={(id) => setMatchingRunId(id)}
+          />
           <Field label="Stage name" htmlFor="tech_stage">
             <Select id="tech_stage" value={stageName} onChange={(event) => setStageName(event.target.value)}>
               <option value="">All stages</option>
@@ -190,20 +195,21 @@ export function TechnicalPage() {
 
       <Card title="Record a stage outcome">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Matching run ID" htmlFor="stage_run">
-            <Input
-              id="stage_run"
-              value={stageForm.matching_run_id}
-              onChange={(event) => setStageForm({ ...stageForm, matching_run_id: event.target.value })}
-            />
-          </Field>
-          <Field label="Subject ID" htmlFor="stage_subject">
-            <Input
-              id="stage_subject"
-              value={stageForm.subject_id}
-              onChange={(event) => setStageForm({ ...stageForm, subject_id: event.target.value })}
-            />
-          </Field>
+          <RunSelector
+            id="stage-run-selector"
+            label="Matching run"
+            value={stageForm.matching_run_id}
+            onChange={(id) => setStageForm({ ...stageForm, matching_run_id: id })}
+          />
+          <TechnicalDetailsDisclosure title="Subject identifier">
+            <Field label="Subject ID" htmlFor="stage_subject">
+              <Input
+                id="stage_subject"
+                value={stageForm.subject_id}
+                onChange={(event) => setStageForm({ ...stageForm, subject_id: event.target.value })}
+              />
+            </Field>
+          </TechnicalDetailsDisclosure>
           <Field label="Stage" htmlFor="stage_name">
             <Select
               id="stage_name"
@@ -254,22 +260,21 @@ export function TechnicalPage() {
 
       <Card title="Record a technical condition">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Matching run ID" htmlFor="cond_run">
-            <Input
-              id="cond_run"
-              value={conditionForm.matching_run_id}
-              onChange={(event) =>
-                setConditionForm({ ...conditionForm, matching_run_id: event.target.value })
-              }
-            />
-          </Field>
-          <Field label="Subject ID" htmlFor="cond_subject">
-            <Input
-              id="cond_subject"
-              value={conditionForm.subject_id}
-              onChange={(event) => setConditionForm({ ...conditionForm, subject_id: event.target.value })}
-            />
-          </Field>
+          <RunSelector
+            id="condition-run-selector"
+            label="Matching run"
+            value={conditionForm.matching_run_id}
+            onChange={(id) => setConditionForm({ ...conditionForm, matching_run_id: id })}
+          />
+          <TechnicalDetailsDisclosure title="Subject identifier">
+            <Field label="Subject ID" htmlFor="cond_subject">
+              <Input
+                id="cond_subject"
+                value={conditionForm.subject_id}
+                onChange={(event) => setConditionForm({ ...conditionForm, subject_id: event.target.value })}
+              />
+            </Field>
+          </TechnicalDetailsDisclosure>
           <Field label="Subject kind" htmlFor="cond_kind">
             <Input
               id="cond_kind"

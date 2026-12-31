@@ -107,7 +107,10 @@ export function runMatchesStatus(result: MatchingRunResult | undefined, status: 
   return result?.run.run_status === status;
 }
 
-export function summaryMatchesFilters(run: MatchingRunSummary, filters: AnalyticsFilters): boolean {
+export function summaryMatchesFilters(
+  run: Pick<MatchingRunSummary, "run_status" | "started_at">,
+  filters: AnalyticsFilters,
+): boolean {
   if (filters.status && run.run_status !== filters.status) {
     return false;
   }

@@ -1,14 +1,18 @@
 import { Menu, Scale, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { NAV_ITEMS, titleForPath } from "@/app/nav";
 import { Button } from "@/components/ui/button";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { pageVariants, transitionFor } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export function AppShell() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const title = titleForPath(location.pathname);
+  const reduced = usePrefersReducedMotion();
 
   return (
     <div className="board-grid min-h-screen text-ink">
@@ -88,7 +92,18 @@ export function AppShell() {
             </div>
           </header>
           <main id="main" className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6">
-            <Outlet />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={location.pathname}
+                variants={pageVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                transition={transitionFor(reduced, 0.32)}
+              >
+                <Outlet />
+              </motion.div>
+            </AnimatePresence>
           </main>
         </div>
       </div>

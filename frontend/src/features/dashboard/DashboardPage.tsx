@@ -1,23 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { RunSelector } from "@/components/selectors/catalogue-selectors";
+import { AnimatedMetricCard } from "@/components/ui/animated-metric-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, KeyValue } from "@/components/ui/fields";
-import { Input } from "@/components/ui/input";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { ContextualEmptyState } from "@/components/ui/contextual-empty-state";
+import { KeyValue } from "@/components/ui/fields";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, ErrorState, LoadingState, Notice } from "@/components/ui/states";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
-import { isUuid } from "@/lib/ids";
 import { queryKeys } from "@/lib/query-keys";
-import { listRecentIds, rememberId } from "@/lib/recent-ids";
+import { rememberId } from "@/lib/recent-ids";
+import { statusLabel } from "@/lib/labels";
+import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 
 export function DashboardPage() {
   const navigate = useNavigate();
   const [matchingId, setMatchingId] = useState("");
-  const [lookupError, setLookupError] = useState("");
 
   const live = useQuery({ queryKey: queryKeys.live, queryFn: ({ signal }) => api.live(signal) });
   const ready = useQuery({ queryKey: queryKeys.ready, queryFn: ({ signal }) => api.ready(signal) });
@@ -37,10 +38,14 @@ export function DashboardPage() {
     queryKey: queryKeys.technicalConditions({ limit: 1, offset: 0 }),
     queryFn: ({ signal }) => api.listTechnicalConditions({ limit: 1, offset: 0 }, signal),
   });
-
-  const recentMatching = listRecentIds("matching");
-  const recentIngestion = listRecentIds("ingestion");
-  const recentComparison = listRecentIds("comparison");
+  const matchingRuns = useQuery({
+    queryKey: ["matching", "catalogue", "", ""],
+    queryFn: ({ signal }) => api.listMatchingRuns({ limit: 8, offset: 0 }, signal),
+  });
+  const ingestionRuns = useQuery({
+    queryKey: ["ingestion", "catalogue", "", ""],
+    queryFn: ({ signal }) => api.listIngestionRuns({ limit: 8, offset: 0 }, signal),
+  });
   const apiError = live.error ?? ready.error ?? metadata.error;
 
   return (
@@ -48,7 +53,7 @@ export function DashboardPage() {
       <PageHeader
         kicker="Finance Operations"
         title="Overview"
-        description="Operational overview from existing Application API reads. No fabricated metrics are shown."
+        description="Start from stored work, not internal identifiers. Counts below come only from Application API reads."
         actions={
           <Link to="/analytics">
             <Button>Open analytics</Button>
@@ -56,9 +61,8 @@ export function DashboardPage() {
         }
       />
       <Notice>
-        The Application API does not provide list endpoints for all matching runs or all ingestion
-        runs, and it has no dashboard aggregate endpoint. Counts below come only from paginated
-        collection endpoints. Recently opened identifiers are local to this browser session.
+        Choose a matching run by rule name, batch reference, date, and status. Internal identifiers
+        stay available later for traceability and are not required for ordinary work.
       </Notice>
 
       {apiError ? (
@@ -66,20 +70,21 @@ export function DashboardPage() {
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <MetricTile
+        <AnimatedMetricCard
           label="Exceptions"
           value={exceptions.data ? String(exceptions.data.summary.exceptions_total) : "—"}
-          hint="From GET /exceptions summary"
+          hint="From the exceptions collection summary"
+          explanation="This is the stored exception total, not a financial amount."
         />
-        <MetricTile
+        <AnimatedMetricCard
           label="Stage outcomes"
           value={stages.data ? String(stages.data.pagination.total) : "—"}
-          hint="From collection pagination.total"
+          hint="Stored collection total"
         />
-        <MetricTile
+        <AnimatedMetricCard
           label="Technical conditions"
           value={technical.data ? String(technical.data.pagination.total) : "—"}
-          hint="From collection pagination.total"
+          hint="Stored collection total"
         />
       </div>
 
@@ -89,11 +94,11 @@ export function DashboardPage() {
             <LoadingState label="Checking API health" />
           ) : (
             <dl className="grid gap-3">
-              <KeyValue label="Liveness" value={live.data?.status ?? "unavailable"} />
-              <KeyValue label="Readiness" value={ready.data?.status ?? "unavailable"} />
+              <KeyValue label="Service" value={statusLabel(live.data?.status ?? "unavailable")} />
+              <KeyValue label="Ready for work" value={statusLabel(ready.data?.status ?? "unavailable")} />
               <KeyValue
                 label="Database"
-                value={ready.data?.database.healthy ? "healthy" : "unavailable"}
+                value={ready.data?.database.healthy ? "Healthy" : "Unavailable"}
               />
             </dl>
           )}
@@ -103,13 +108,20 @@ export function DashboardPage() {
             <LoadingState label="Loading metadata" />
           ) : metadata.data ? (
             <dl className="grid gap-3">
-              <KeyValue label="Interface" value={metadata.data.interface} />
-              <KeyValue label="Authentication" value={metadata.data.authentication} />
-              <KeyValue label="OQ-006" value={metadata.data.oq_006} />
+              <KeyValue label="Workspace" value="Local Finance Operations" />
               <KeyValue
-                label="Ingestion root"
-                value={metadata.data.ingestion_root_configured ? "configured" : "not configured"}
+                label="Sign-in"
+                value={metadata.data.authentication === "not_implemented" ? "Not required on this local API" : metadata.data.authentication}
               />
+              <KeyValue
+                label="Source folder"
+                value={metadata.data.ingestion_root_configured ? "Configured" : "Not configured"}
+              />
+              <TechnicalDetailsDisclosure>
+                <p>Interface: {metadata.data.interface}</p>
+                <p>Authentication: {metadata.data.authentication}</p>
+                <p>OQ-006: {metadata.data.oq_006}</p>
+              </TechnicalDetailsDisclosure>
             </dl>
           ) : (
             <EmptyState title="Metadata unavailable" />
@@ -146,30 +158,24 @@ export function DashboardPage() {
       </div>
 
       <Card title="Open a matching run" kicker="Lookup">
-        <form
-          className="grid gap-3 md:grid-cols-[1fr_auto]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!isUuid(matchingId)) {
-              setLookupError("Enter a valid matching run UUID.");
-              return;
-            }
-            setLookupError("");
-            rememberId("matching", matchingId.trim());
-            navigate(`/results?run=${matchingId.trim()}`);
-          }}
-        >
-          <Field label="Matching run ID" htmlFor="dashboard-run" error={lookupError}>
-            <Input
-              id="dashboard-run"
-              value={matchingId}
-              onChange={(event) => setMatchingId(event.target.value)}
-            />
-          </Field>
+        <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+          <RunSelector
+            value={matchingId}
+            onChange={(id) => setMatchingId(id)}
+          />
           <div className="self-end">
-            <Button type="submit">Open results</Button>
+            <Button
+              type="button"
+              disabled={!matchingId}
+              onClick={() => {
+                rememberId("matching", matchingId);
+                navigate(`/results?run=${matchingId}`);
+              }}
+            >
+              Open results
+            </Button>
           </div>
-        </form>
+        </div>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -177,12 +183,12 @@ export function DashboardPage() {
           <ul className="grid gap-2 text-sm">
             <li>
               <Link className="text-accent underline" to="/ingestion">
-                Submit directory ingestion
+                Choose a permitted source and ingest files
               </Link>
             </li>
             <li>
               <Link className="text-accent underline" to="/matching-runs">
-                Register rules and start a matching run
+                Select rules and start a matching run
               </Link>
             </li>
             <li>
@@ -197,35 +203,38 @@ export function DashboardPage() {
             </li>
           </ul>
         </Card>
-        <Card title="Recent activity" kicker="This browser session">
-          {recentMatching.length + recentIngestion.length + recentComparison.length === 0 ? (
-            <EmptyState
-              title="No matching runs opened in this browser session"
-              detail="The API cannot list all matching runs. Open a run by identifier."
+        <Card title="Recent stored work" kicker="Catalogue">
+          {matchingRuns.isLoading || ingestionRuns.isLoading ? (
+            <LoadingState label="Loading recent runs" />
+          ) : (matchingRuns.data?.items.length ?? 0) + (ingestionRuns.data?.items.length ?? 0) === 0 ? (
+            <ContextualEmptyState
+              title="No stored runs yet"
+              detail="Start with ingestion, then canonicalize and match the finalized batch."
+              action={
+                <Link to="/ingestion">
+                  <Button>Go to ingestion</Button>
+                </Link>
+              }
             />
           ) : (
             <ol className="grid gap-3 border-l border-line pl-4 text-sm">
-              {recentIngestion.map((id) => (
-                <li key={`ingestion-${id}`}>
-                  <p className="text-xs uppercase tracking-wide text-muted">Ingestion run</p>
-                  <Link className="font-mono text-xs text-accent underline" to="/ingestion">
-                    {id}
+              {(ingestionRuns.data?.items ?? []).map((item) => (
+                <li key={item.run_id}>
+                  <p className="text-xs uppercase tracking-wide text-muted">Ingestion</p>
+                  <Link className="text-accent underline" to="/ingestion">
+                    {item.snapshot_reference || "Untitled ingestion batch"} · {statusLabel(item.run_status)}
                   </Link>
                 </li>
               ))}
-              {recentMatching.map((id) => (
-                <li key={`matching-${id}`}>
-                  <p className="text-xs uppercase tracking-wide text-muted">Matching run</p>
-                  <Link className="font-mono text-xs text-accent underline" to={`/results?run=${id}`}>
-                    {id}
-                  </Link>
-                </li>
-              ))}
-              {recentComparison.map((id) => (
-                <li key={`comparison-${id}`}>
-                  <p className="text-xs uppercase tracking-wide text-muted">Comparison</p>
-                  <Link className="font-mono text-xs text-accent underline" to="/comparisons">
-                    {id}
+              {(matchingRuns.data?.items ?? []).map((item) => (
+                <li key={item.matching_run_id}>
+                  <p className="text-xs uppercase tracking-wide text-muted">Matching</p>
+                  <Link
+                    className="text-accent underline"
+                    to={`/results?run=${item.matching_run_id}`}
+                  >
+                    {item.rule_version_label} · {item.snapshot_reference || "Untitled batch"} ·{" "}
+                    {statusLabel(item.run_status)}
                   </Link>
                 </li>
               ))}

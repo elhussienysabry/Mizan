@@ -11,12 +11,17 @@ const tones: Record<string, string> = {
 export function Badge({
   children,
   tone = "default",
+  title,
 }: {
   children: string;
   tone?: keyof typeof tones;
+  title?: string;
 }) {
   return (
-    <span className={cn("inline-flex rounded-[2px] border px-2 py-0.5 text-xs font-medium", tones[tone])}>
+    <span
+      title={title}
+      className={cn("inline-flex rounded-[2px] border px-2 py-0.5 text-xs font-medium", tones[tone])}
+    >
       {children}
     </span>
   );

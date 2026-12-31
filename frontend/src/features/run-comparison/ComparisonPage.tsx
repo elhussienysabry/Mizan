@@ -1,64 +1,68 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ProvenanceBadge } from "@/components/finance/ProvenanceBadge";
+import {
+  ComparisonRunSelector,
+  ComparisonSelector,
+  RunSelector,
+} from "@/components/selectors/catalogue-selectors";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ContextualEmptyState } from "@/components/ui/contextual-empty-state";
 import { Field, KeyValue } from "@/components/ui/fields";
 import { Input, Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
-import { PaginationBar } from "@/components/ui/pagination";
 import { DataTable, Td } from "@/components/ui/table";
-import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
-import { usePage } from "@/hooks/usePage";
+import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
+import { ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
-import type { ComparisonContextCreate, ComparisonResult } from "@/lib/api/types";
+import type { ComparisonContextCreate, ComparisonResult, MatchingRunListItem } from "@/lib/api/types";
 import { isUuid } from "@/lib/ids";
+import { formatWhen, matchingRunDescription, matchingRunLabel, statusLabel } from "@/lib/labels";
 import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
 
 export function ComparisonPage() {
   const [baseline, setBaseline] = useState("");
   const [target, setTarget] = useState("");
+  const [baselineRun, setBaselineRun] = useState<MatchingRunListItem | undefined>();
+  const [targetRun, setTargetRun] = useState<MatchingRunListItem | undefined>();
   const [orders, setOrders] = useState(true);
   const [payments, setPayments] = useState(true);
   const [comparisonId, setComparisonId] = useState("");
-  const [inputIdentity, setInputIdentity] = useState("");
   const [contextRunId, setContextRunId] = useState("");
-  const [contextJson, setContextJson] = useState(
-    JSON.stringify(
-      {
-        identity_definition: {
-          identity_definition_ref: "ui-identity-v1",
-          boundaries: [
-            {
-              boundary: "orders_to_payments",
-              anchor_side: "first_stage",
-              anchor_member_role: "CanonicalOrder",
-              anchor_reference_category: "supplied_reference",
-              anchor_reference_field: "order_reference",
-            },
-            {
-              boundary: "payments_to_gateway_settlements",
-              anchor_side: "first_stage",
-              anchor_member_role: "CanonicalPaymentEvent",
-              anchor_reference_category: "supplied_reference",
-              anchor_reference_field: "gateway_reference",
-            },
-          ],
+  const [identityRef, setIdentityRef] = useState("ui-identity-v1");
+  const [ordersComplete, setOrdersComplete] = useState(true);
+  const [paymentsComplete, setPaymentsComplete] = useState(true);
+  const contextPayload: ComparisonContextCreate = {
+    identity_definition: {
+      identity_definition_ref: identityRef.trim() || "ui-identity-v1",
+      boundaries: [
+        {
+          boundary: "orders_to_payments",
+          anchor_side: "first_stage",
+          anchor_member_role: "CanonicalOrder",
+          anchor_reference_category: "supplied_reference",
+          anchor_reference_field: "order_reference",
         },
-        boundary_evaluations: [
-          { boundary: "orders_to_payments", complete: true },
-          { boundary: "payments_to_gateway_settlements", complete: true },
-        ],
-      },
-      null,
-      2,
-    ),
-  );
+        {
+          boundary: "payments_to_gateway_settlements",
+          anchor_side: "first_stage",
+          anchor_member_role: "CanonicalPaymentEvent",
+          anchor_reference_category: "supplied_reference",
+          anchor_reference_field: "gateway_reference",
+        },
+      ],
+    },
+    boundary_evaluations: [
+      { boundary: "orders_to_payments", complete: ordersComplete },
+      { boundary: "payments_to_gateway_settlements", complete: paymentsComplete },
+    ],
+  };
+  const [contextJson, setContextJson] = useState("");
   const [confirmCreate, setConfirmCreate] = useState(false);
-  const page = usePage();
 
   const create = useMutation({
     mutationFn: () =>
@@ -79,13 +83,20 @@ export function ComparisonPage() {
   });
   const recordContext = useMutation({
     mutationFn: () => {
-      let payload: ComparisonContextCreate;
-      try {
-        payload = JSON.parse(contextJson) as ComparisonContextCreate;
-      } catch {
-        throw new Error("Comparison context must be valid JSON.");
+      if (contextJson.trim()) {
+        try {
+          return api.recordComparisonContext(
+            contextRunId,
+            JSON.parse(contextJson) as ComparisonContextCreate,
+          );
+        } catch {
+          throw new Error("Advanced comparison context must be valid JSON.");
+        }
       }
-      return api.recordComparisonContext(contextRunId, payload);
+      if (!identityRef.trim()) {
+        throw new Error("Enter an identity definition name.");
+      }
+      return api.recordComparisonContext(contextRunId, contextPayload);
     },
   });
   const detail = useQuery({
@@ -93,21 +104,27 @@ export function ComparisonPage() {
     queryFn: ({ signal }) => api.getComparison(comparisonId, signal),
     enabled: isUuid(comparisonId),
   });
-  const attempts = useQuery({
-    queryKey: queryKeys.comparisonAttempts(inputIdentity, page.offset),
-    queryFn: ({ signal }) =>
-      api.listComparisons(inputIdentity, { limit: page.limit, offset: page.offset }, signal),
-    enabled: inputIdentity.trim().length > 0,
+  const recent = useQuery({
+    queryKey: ["comparisons", "catalogue", ""],
+    queryFn: ({ signal }) => api.listComparisons({ limit: 50, offset: 0 }, signal),
   });
 
   const shown: ComparisonResult | undefined = detail.data ?? create.data;
+  const incompatible =
+    baseline && target && baseline === target
+      ? "Choose two different matching runs."
+      : baselineRun &&
+          targetRun &&
+          (baselineRun.run_status === "RUNNING" || targetRun.run_status === "RUNNING")
+        ? "Both matching runs must be finalized before they can be compared."
+        : "";
 
   return (
     <div className="grid min-w-0 gap-4">
       <PageHeader
         kicker="Cross-run review"
         title="Run comparison"
-        description="Request and inspect comparisons between finalized matching runs. Q-1, Q-2, and Q-3 limitations stay visible."
+        description="Select two finalized matching runs, review their summaries, then request a comparison."
         crumbs={[{ label: "Overview", to: "/" }, { label: "Run comparison" }]}
       />
       <Notice>
@@ -123,12 +140,49 @@ export function ComparisonPage() {
           comparison can proceed. There is no GET endpoint for stored comparison context.
         </Notice>
         <div className="mt-3 grid gap-3">
-          <Field label="Matching run ID" htmlFor="context_run">
-            <Input id="context_run" value={contextRunId} onChange={(event) => setContextRunId(event.target.value)} />
+          <RunSelector
+            id="comparison-context-run"
+            label="Select matching run"
+            value={contextRunId}
+            onChange={(id) => setContextRunId(id)}
+          />
+          <Field label="Identity definition name" htmlFor="identity_ref">
+            <Input
+              id="identity_ref"
+              value={identityRef}
+              onChange={(event) => setIdentityRef(event.target.value)}
+            />
           </Field>
-          <Field label="Comparison context JSON" htmlFor="context_json">
-            <Textarea id="context_json" value={contextJson} onChange={(event) => setContextJson(event.target.value)} />
-          </Field>
+          <p className="text-sm text-ink-soft">
+            Orders to payments is identified by the supplied order reference. Payments to gateway
+            settlements is identified by the supplied gateway reference.
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={ordersComplete}
+              onChange={(event) => setOrdersComplete(event.target.checked)}
+            />
+            Orders to payments evaluation is complete
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={paymentsComplete}
+              onChange={(event) => setPaymentsComplete(event.target.checked)}
+            />
+            Payments to gateway settlements evaluation is complete
+          </label>
+          <TechnicalDetailsDisclosure title="Advanced comparison context">
+            <Field label="Comparison context JSON" htmlFor="context_json">
+              <Textarea
+                id="context_json"
+                value={contextJson}
+                onChange={(event) => setContextJson(event.target.value)}
+                placeholder="Leave empty to use the guided identity fields above"
+              />
+            </Field>
+          </TechnicalDetailsDisclosure>
           <Button
             disabled={!isUuid(contextRunId) || recordContext.isPending}
             onClick={() => recordContext.mutate()}
@@ -142,13 +196,36 @@ export function ComparisonPage() {
 
       <Card title="Request a comparison">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Baseline run ID" htmlFor="baseline">
-            <Input id="baseline" value={baseline} onChange={(event) => setBaseline(event.target.value)} />
-          </Field>
-          <Field label="Target run ID" htmlFor="target">
-            <Input id="target" value={target} onChange={(event) => setTarget(event.target.value)} />
-          </Field>
+          <ComparisonRunSelector
+            id="baseline-run"
+            label="Select first matching run"
+            value={baseline}
+            onChange={(id, run) => {
+              setBaseline(id);
+              setBaselineRun(run);
+            }}
+          />
+          <ComparisonRunSelector
+            id="target-run"
+            label="Select second matching run"
+            value={target}
+            onChange={(id, run) => {
+              setTarget(id);
+              setTargetRun(run);
+            }}
+          />
         </div>
+        {baselineRun ? (
+          <p className="mt-3 text-sm text-ink-soft">
+            First run: {matchingRunLabel(baselineRun)} · {matchingRunDescription(baselineRun)}
+          </p>
+        ) : null}
+        {targetRun ? (
+          <p className="text-sm text-ink-soft">
+            Second run: {matchingRunLabel(targetRun)} · {matchingRunDescription(targetRun)}
+          </p>
+        ) : null}
+        {incompatible ? <p className="mt-2 text-sm text-danger">{incompatible}</p> : null}
         <fieldset className="mt-3 grid gap-2">
           <legend className="text-sm font-medium">Requested boundaries</legend>
           <label className="flex items-center gap-2 text-sm">
@@ -162,7 +239,7 @@ export function ComparisonPage() {
         </fieldset>
         <Button
           className="mt-3"
-          disabled={!isUuid(baseline) || !isUuid(target) || (!orders && !payments)}
+          disabled={!baseline || !target || Boolean(incompatible) || (!orders && !payments)}
           onClick={() => setConfirmCreate(true)}
         >
           Request comparison
@@ -171,64 +248,41 @@ export function ComparisonPage() {
       </Card>
 
       <Card title="Retrieve a comparison">
-        <form
-          className="grid gap-3 md:grid-cols-[1fr_auto]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const value = (event.currentTarget.elements.namedItem("comparison_id") as HTMLInputElement).value.trim();
-            setComparisonId(value);
-            rememberId("comparison", value);
+        <ComparisonSelector
+          value={comparisonId}
+          onChange={(id) => {
+            setComparisonId(id);
+            if (id) rememberId("comparison", id);
           }}
-        >
-          <Field label="Comparison ID" htmlFor="comparison_id">
-            <Input id="comparison_id" name="comparison_id" defaultValue={comparisonId} />
-          </Field>
-          <div className="self-end">
-            <Button type="submit">Load comparison</Button>
-          </div>
-        </form>
+        />
       </Card>
 
       {detail.isLoading ? <LoadingState label="Loading comparison" /> : null}
       {detail.isError ? <ErrorState message={formatApiError(detail.error)} /> : null}
-      {shown ? <ComparisonResultView result={shown} /> : <EmptyState title="No comparison loaded" />}
+      {shown ? <ComparisonResultView result={shown} /> : <ContextualEmptyState title="No comparison loaded" />}
 
-      <Card title="Comparison attempts">
-        <form
-          className="grid gap-3 md:grid-cols-[1fr_auto]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setInputIdentity(
-              (event.currentTarget.elements.namedItem("input_identity") as HTMLInputElement).value.trim(),
-            );
-            page.reset();
-          }}
-        >
-          <Field label="Input identity" htmlFor="input_identity">
-            <Input id="input_identity" name="input_identity" defaultValue={inputIdentity} />
-          </Field>
-          <div className="self-end">
-            <Button type="submit">List attempts</Button>
-          </div>
-        </form>
-        {attempts.data?.items.length === 0 ? <EmptyState title="No attempts for this input identity" /> : null}
-        {attempts.data && attempts.data.items.length > 0 ? (
-          <>
-            <DataTable headers={["Attempt", "Completion", "Comparability"]}>
-              {attempts.data.items.map((item, index) => (
-                <tr key={String(item.comparison_id ?? index)}>
-                  <Td mono>{String(item.comparison_id ?? "—")}</Td>
-                  <Td>{String(item.completion_state ?? "—")}</Td>
-                  <Td>{String(item.comparability_state ?? "—")}</Td>
-                </tr>
-              ))}
-            </DataTable>
-            <PaginationBar
-              pagination={attempts.data.pagination}
-              onPrevious={page.previous}
-              onNext={() => page.next(attempts.data.pagination.total)}
-            />
-          </>
+      <Card title="Stored comparisons">
+        {recent.data?.items.length === 0 ? (
+          <ContextualEmptyState title="No stored comparisons yet" />
+        ) : null}
+        {recent.data && recent.data.items.length > 0 ? (
+          <DataTable headers={["Comparison", "Completion", "Comparability"]}>
+            {recent.data.items.map((item) => (
+              <tr key={item.comparison_id}>
+                <Td>
+                  <button
+                    type="button"
+                    className="text-accent underline"
+                    onClick={() => setComparisonId(item.comparison_id)}
+                  >
+                    {statusLabel(item.completion_state)} · {formatWhen(item.created_at)}
+                  </button>
+                </Td>
+                <Td>{statusLabel(item.completion_state)}</Td>
+                <Td>{item.comparability_state}</Td>
+              </tr>
+            ))}
+          </DataTable>
         ) : null}
       </Card>
 
@@ -254,17 +308,21 @@ function ComparisonResultView({ result }: { result: ComparisonResult }) {
     <div className="grid min-w-0 gap-4">
       <Card title="Comparison result">
         <dl className="grid gap-3 md:grid-cols-3">
-          <KeyValue label="Comparison ID" value={String(result.comparison_id ?? "—")} />
           <KeyValue label="Completion" value={String(result.completion_state ?? "—")} />
           <KeyValue label="Comparability" value={String(result.comparability_state ?? "—")} />
           <KeyValue label="Has differences" value={String(result.has_differences ?? "—")} />
           <KeyValue label="Refusal" value={String(result.refusal_condition ?? "—")} />
           <KeyValue label="Inconsistency" value={String(result.inconsistency_status ?? "—")} />
         </dl>
+        <div className="mt-3">
+          <TechnicalDetailsDisclosure>
+            <p>Comparison: {String(result.comparison_id ?? "—")}</p>
+          </TechnicalDetailsDisclosure>
+        </div>
       </Card>
       <Card title="Limitations">
         {limitations.length === 0 ? (
-          <EmptyState title="No comparison limitations reported" />
+          <ContextualEmptyState title="No comparison limitations reported" />
         ) : (
           <DataTable headers={["Code", "Message"]}>
             {limitations.map((item, index) => (
@@ -278,13 +336,13 @@ function ComparisonResultView({ result }: { result: ComparisonResult }) {
       </Card>
       <Card title="Outcome changes">
         {items.length === 0 ? (
-          <EmptyState title="No classified comparison items" />
+          <ContextualEmptyState title="No classified comparison items" />
         ) : (
           <DataTable headers={["Classification", "Identity", "Anchor", "Baseline provenance", "Target provenance"]}>
             {items.map((item, index) => (
               <tr key={`${String(item.identity_key)}-${index}`}>
                 <Td>{String(item.classification ?? "—")}</Td>
-                <Td mono>{String(item.identity_key ?? "—")}</Td>
+                <Td>{String(item.identity_key ?? "—")}</Td>
                 <Td>{String(item.anchor_reference ?? "—")}</Td>
                 <Td>
                   <ProvenanceBadge value={item.baseline_provenance ? String(item.baseline_provenance) : null} />
@@ -299,14 +357,14 @@ function ComparisonResultView({ result }: { result: ComparisonResult }) {
       </Card>
       <Card title="Financial condition comparisons">
         {conditions.length === 0 ? (
-          <EmptyState title="No financial condition comparisons" />
+          <ContextualEmptyState title="No financial condition comparisons" />
         ) : (
           <DataTable headers={["Status", "Category", "Identity"]}>
             {conditions.map((item, index) => (
               <tr key={`${String(item.identity_key)}-${index}`}>
                 <Td>{String(item.status ?? "—")}</Td>
                 <Td>{String(item.category ?? "—")}</Td>
-                <Td mono>{String(item.identity_key ?? "—")}</Td>
+                <Td>{String(item.identity_key ?? "—")}</Td>
               </tr>
             ))}
           </DataTable>
@@ -314,7 +372,7 @@ function ComparisonResultView({ result }: { result: ComparisonResult }) {
       </Card>
       <Card title="Technical comparison conditions">
         {technical.length === 0 ? (
-          <EmptyState title="No technical comparison conditions" />
+          <ContextualEmptyState title="No technical comparison conditions" />
         ) : (
           <DataTable headers={["Code", "Message"]}>
             {technical.map((item, index) => (

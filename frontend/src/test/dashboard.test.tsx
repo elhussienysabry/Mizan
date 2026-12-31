@@ -44,15 +44,21 @@ describe("Dashboard", () => {
         if (url.includes("/technical-conditions")) {
           return json({ items: [], pagination: { limit: 1, offset: 0, total: 1, returned: 0 } });
         }
+        if (url.includes("/matching-runs")) {
+          return json({ items: [], pagination: { limit: 8, offset: 0, total: 0, returned: 0 } });
+        }
+        if (url.includes("/ingestion/runs")) {
+          return json({ items: [], pagination: { limit: 8, offset: 0, total: 0, returned: 0 } });
+        }
         return json({ error: { code: "missing_resource", message: "missing", correlation_id: "x" } }, 404);
       }),
     );
 
     renderWithProviders(<DashboardPage />);
     expect(screen.getByText(/Checking API health/)).toBeInTheDocument();
-    expect(await screen.findByText("live")).toBeInTheDocument();
+    expect(await screen.findByText("Live")).toBeInTheDocument();
     expect(screen.getAllByText("4").length).toBeGreaterThan(0);
-    expect(screen.getByText(/does not provide list endpoints/)).toBeInTheDocument();
+    expect(screen.getByText(/Choose a matching run by rule name/)).toBeInTheDocument();
   });
 
   it("shows an error state when the API is unavailable", async () => {
