@@ -11,6 +11,16 @@ from mizan.infrastructure.database.models.canonical import (
     MappingConfigurationVersion,
     TransformationOutcome,
 )
+from mizan.infrastructure.database.models.comparison import (
+    MatchingRunBoundaryEvaluation,
+    MatchingRunIdentityBoundaryDeclaration,
+    MatchingRunIdentityDefinition,
+    RunComparison,
+    RunComparisonCondition,
+    RunComparisonItem,
+    RunComparisonTechnicalCondition,
+    RunComparisonUncomparedGroup,
+)
 from mizan.infrastructure.database.models.discrepancy import (
     FinancialConditionAmount,
     FinancialDiscrepancyCondition,
@@ -75,5 +85,13 @@ __all__ = [
     "SourceFile",
     "TechnicalCondition",
     "TransformationOutcome",
+    "MatchingRunBoundaryEvaluation",
+    "MatchingRunIdentityBoundaryDeclaration",
+    "MatchingRunIdentityDefinition",
+    "RunComparison",
+    "RunComparisonCondition",
+    "RunComparisonItem",
+    "RunComparisonTechnicalCondition",
+    "RunComparisonUncomparedGroup",
     "ValidationResult",
 ]
