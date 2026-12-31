@@ -29,3 +29,7 @@ Blocked or still incomplete after this run:
 - `FS-14`: host restart was not executed
 - `FS-30`–`FS-32`: full audit implementation remains out of scope
 - `OQ-006`, `OQ-016`–`OQ-022`, `OQ-025`, `Q-1`–`Q-3`: not resolved
+
+## 4. Later Observation
+
+The original `VC-51` failure in §2 remains the result of the Phase 8.16 verification run. A later post-fix suite observation is recorded in `VC-51-post-fix-2026-12-31.md`. That later record does not change the blocked or incomplete items listed above.

@@ -258,12 +258,58 @@ def test_missing_rule_version_is_reported_as_creation_failure(
     assert calls[0]["rule_version_id"] is None  # type: ignore[index]
 
 
-def test_caller_declared_confirmed_match_is_excluded_from_confirmed_match_count() -> None:
-    run_id = uuid.uuid4()
-    engine_unit_id = uuid.uuid4()
-    declared_unit_id = uuid.uuid4()
-    recorded_at = datetime(2026, 4, 1, tzinfo=UTC)
-    result = MatchingRunResult(
+def _unit(
+    run_id: uuid.UUID,
+    recorded_at: datetime,
+    *,
+    eligibility_basis: str,
+) -> ComparisonUnitRead:
+    return ComparisonUnitRead(
+        comparison_unit_id=uuid.uuid4(),
+        matching_run_id=run_id,
+        boundary=ReconciliationBoundary.ORDERS_TO_PAYMENTS,
+        composition=RelationshipComposition.ONE_TO_ONE,
+        eligibility=UnitEligibility.ELIGIBLE,
+        eligibility_basis=eligibility_basis,
+        recorded_at=recorded_at,
+        members=(),
+    )
+
+
+def _outcome(
+    run_id: uuid.UUID,
+    unit_id: uuid.UUID,
+    recorded_at: datetime,
+    *,
+    disposition: BoundaryDisposition,
+    provenance: ProvenanceSource,
+) -> BoundaryOutcomeRead:
+    return BoundaryOutcomeRead(
+        boundary_outcome_id=uuid.uuid4(),
+        matching_run_id=run_id,
+        comparison_unit_id=unit_id,
+        boundary=ReconciliationBoundary.ORDERS_TO_PAYMENTS,
+        disposition=disposition,
+        disposition_provenance=provenance,
+        reason_code=(
+            "exact_key_and_amount_confirmed"
+            if provenance is ProvenanceSource.ENGINE_EVALUATED
+            else "caller_declared"
+        ),
+        unresolved_marker=None,
+        recorded_at=recorded_at,
+    )
+
+
+def _run_result(
+    *,
+    units: tuple[ComparisonUnitRead, ...],
+    outcomes: tuple[BoundaryOutcomeRead, ...],
+    run_status: str = "PARTIALLY_COMPLETED",
+) -> MatchingRunResult:
+    recorded_at = units[0].recorded_at if units else datetime(2026, 4, 1, tzinfo=UTC)
+    run_id = units[0].matching_run_id if units else uuid.uuid4()
+    return MatchingRunResult(
         matching_run_id=run_id,
         snapshot_id=uuid.uuid4(),
         ingestion_run_id=uuid.uuid4(),
@@ -271,60 +317,105 @@ def test_caller_declared_confirmed_match_is_excluded_from_confirmed_match_count(
         rule_version_id=uuid.uuid4(),
         rule_version_label="matching-rules-1",
         declared_boundaries=(ReconciliationBoundary.ORDERS_TO_PAYMENTS,),
-        run_status="PARTIALLY_COMPLETED",
+        run_status=run_status,
         started_at=recorded_at,
         finalized_at=recorded_at,
         limitation_context=None,
-        units=(
-            ComparisonUnitRead(
-                comparison_unit_id=engine_unit_id,
-                matching_run_id=run_id,
-                boundary=ReconciliationBoundary.ORDERS_TO_PAYMENTS,
-                composition=RelationshipComposition.ONE_TO_ONE,
-                eligibility=UnitEligibility.ELIGIBLE,
-                eligibility_basis="exact_key_present",
-                recorded_at=recorded_at,
-                members=(),
-            ),
-            ComparisonUnitRead(
-                comparison_unit_id=declared_unit_id,
-                matching_run_id=run_id,
-                boundary=ReconciliationBoundary.ORDERS_TO_PAYMENTS,
-                composition=RelationshipComposition.ONE_TO_ONE,
-                eligibility=UnitEligibility.ELIGIBLE,
-                eligibility_basis="caller_declared",
-                recorded_at=recorded_at,
-                members=(),
-            ),
-        ),
-        outcomes=(
-            BoundaryOutcomeRead(
-                boundary_outcome_id=uuid.uuid4(),
-                matching_run_id=run_id,
-                comparison_unit_id=engine_unit_id,
-                boundary=ReconciliationBoundary.ORDERS_TO_PAYMENTS,
-                disposition=BoundaryDisposition.CONFIRMED_MATCH,
-                disposition_provenance=ProvenanceSource.ENGINE_EVALUATED,
-                reason_code="exact_key_and_amount_confirmed",
-                unresolved_marker=None,
-                recorded_at=recorded_at,
-            ),
-            BoundaryOutcomeRead(
-                boundary_outcome_id=uuid.uuid4(),
-                matching_run_id=run_id,
-                comparison_unit_id=declared_unit_id,
-                boundary=ReconciliationBoundary.ORDERS_TO_PAYMENTS,
-                disposition=BoundaryDisposition.CONFIRMED_MATCH,
-                disposition_provenance=ProvenanceSource.CALLER_DECLARED,
-                reason_code="caller_declared",
-                unresolved_marker=None,
-                recorded_at=recorded_at,
-            ),
-        ),
+        units=units,
+        outcomes=outcomes,
         financial_conditions=(),
         technical_conditions=(),
         stage_outcomes=(),
         exceptions=(),
+    )
+
+
+def test_engine_evaluated_confirmed_matches_are_counted() -> None:
+    recorded_at = datetime(2026, 4, 1, tzinfo=UTC)
+    run_id = uuid.uuid4()
+    first = _unit(run_id, recorded_at, eligibility_basis="exact_key_present")
+    second = _unit(run_id, recorded_at, eligibility_basis="exact_key_present")
+    result = _run_result(
+        units=(first, second),
+        outcomes=(
+            _outcome(
+                run_id,
+                first.comparison_unit_id,
+                recorded_at,
+                disposition=BoundaryDisposition.CONFIRMED_MATCH,
+                provenance=ProvenanceSource.ENGINE_EVALUATED,
+            ),
+            _outcome(
+                run_id,
+                second.comparison_unit_id,
+                recorded_at,
+                disposition=BoundaryDisposition.CONFIRMED_MATCH,
+                provenance=ProvenanceSource.ENGINE_EVALUATED,
+            ),
+        ),
+        run_status="COMPLETED",
+    )
+
+    assert result.engine_evaluated_outcome_count == 2
+    assert result.caller_declared_outcome_count == 0
+    assert result.confirmed_match_count == 2
+    assert result.disposition_counts_by_boundary_provenance() == {
+        ReconciliationBoundary.ORDERS_TO_PAYMENTS.value: {
+            ProvenanceSource.ENGINE_EVALUATED.value: {"Confirmed Match": 2}
+        }
+    }
+
+
+def test_caller_declared_confirmed_matches_are_excluded_from_confirmed_match_count() -> None:
+    recorded_at = datetime(2026, 4, 1, tzinfo=UTC)
+    run_id = uuid.uuid4()
+    declared = _unit(run_id, recorded_at, eligibility_basis="caller_declared")
+    result = _run_result(
+        units=(declared,),
+        outcomes=(
+            _outcome(
+                run_id,
+                declared.comparison_unit_id,
+                recorded_at,
+                disposition=BoundaryDisposition.CONFIRMED_MATCH,
+                provenance=ProvenanceSource.CALLER_DECLARED,
+            ),
+        ),
+    )
+
+    assert result.engine_evaluated_outcome_count == 0
+    assert result.caller_declared_outcome_count == 1
+    assert result.confirmed_match_count == 0
+    assert result.disposition_counts_by_boundary_provenance() == {
+        ReconciliationBoundary.ORDERS_TO_PAYMENTS.value: {
+            ProvenanceSource.CALLER_DECLARED.value: {"Confirmed Match": 1}
+        }
+    }
+
+
+def test_caller_declared_confirmed_match_is_excluded_from_confirmed_match_count() -> None:
+    recorded_at = datetime(2026, 4, 1, tzinfo=UTC)
+    run_id = uuid.uuid4()
+    engine_unit = _unit(run_id, recorded_at, eligibility_basis="exact_key_present")
+    declared_unit = _unit(run_id, recorded_at, eligibility_basis="caller_declared")
+    result = _run_result(
+        units=(engine_unit, declared_unit),
+        outcomes=(
+            _outcome(
+                run_id,
+                engine_unit.comparison_unit_id,
+                recorded_at,
+                disposition=BoundaryDisposition.CONFIRMED_MATCH,
+                provenance=ProvenanceSource.ENGINE_EVALUATED,
+            ),
+            _outcome(
+                run_id,
+                declared_unit.comparison_unit_id,
+                recorded_at,
+                disposition=BoundaryDisposition.CONFIRMED_MATCH,
+                provenance=ProvenanceSource.CALLER_DECLARED,
+            ),
+        ),
     )
 
     assert result.engine_evaluated_outcome_count == 1
@@ -339,3 +430,44 @@ def test_caller_declared_confirmed_match_is_excluded_from_confirmed_match_count(
     assert engine_counts["Confirmed Match"] == 1
     assert declared_counts["Confirmed Match"] == 1
     assert result.confirmed_match_count == 1
+    assert len(result.outcomes) == 2
+    assert result.run_status == "PARTIALLY_COMPLETED"
+
+
+def test_zero_engine_evaluated_confirmed_matches_remain_zero_with_other_outcomes() -> None:
+    recorded_at = datetime(2026, 4, 1, tzinfo=UTC)
+    run_id = uuid.uuid4()
+    unmatched = _unit(run_id, recorded_at, eligibility_basis="exact_key_present")
+    declared = _unit(run_id, recorded_at, eligibility_basis="caller_declared")
+    result = _run_result(
+        units=(unmatched, declared),
+        outcomes=(
+            _outcome(
+                run_id,
+                unmatched.comparison_unit_id,
+                recorded_at,
+                disposition=BoundaryDisposition.UNMATCHED_EXCEPTION,
+                provenance=ProvenanceSource.ENGINE_EVALUATED,
+            ),
+            _outcome(
+                run_id,
+                declared.comparison_unit_id,
+                recorded_at,
+                disposition=BoundaryDisposition.CONFIRMED_MATCH,
+                provenance=ProvenanceSource.CALLER_DECLARED,
+            ),
+        ),
+    )
+
+    assert result.engine_evaluated_outcome_count == 1
+    assert result.caller_declared_outcome_count == 1
+    assert result.confirmed_match_count == 0
+    provenance_counts = result.disposition_counts_by_boundary_provenance()
+    engine_counts = provenance_counts[ReconciliationBoundary.ORDERS_TO_PAYMENTS.value][
+        ProvenanceSource.ENGINE_EVALUATED.value
+    ]
+    declared_counts = provenance_counts[ReconciliationBoundary.ORDERS_TO_PAYMENTS.value][
+        ProvenanceSource.CALLER_DECLARED.value
+    ]
+    assert engine_counts["Unmatched / Exception"] == 1
+    assert declared_counts["Confirmed Match"] == 1
