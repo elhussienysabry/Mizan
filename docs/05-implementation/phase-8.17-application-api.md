@@ -35,10 +35,10 @@ FastAPI was already declared in `pyproject.toml` and in `PD-13`. Phase 8.17 uses
 | Matching run start and execute | `StartMatchingRunUseCase`, `ExecuteMatchingRunUseCase` | Implemented | Bank-boundary execution remains deferred |
 | Matching result query | `GetMatchingRunResultUseCase` | Implemented | None |
 | Comparison units | `RecordComparisonUnitsUseCase` | Implemented | None |
-| Evidence packets | `RecordEvidencePacketUseCase` | Implemented | Sufficiency is not inferred |
+| Evidence packets | `RecordEvidencePacketUseCase` and read-only packet queries | Implemented | Sufficiency is not inferred. Validated matching rules record packets through engine persistence |
 | Financial analysis | `AnalyzeFinancialDiscrepanciesUseCase` | Implemented | No new money-total reporting |
 | Exceptions | Create, list, and get use cases | Implemented | Assignment, closure, and review notes remain unapproved |
-| Comparison context and comparison | Record, request, get, and list-attempt use cases | Implemented | `Q-1`–`Q-3` remain pending |
+| Comparison context and comparison | Record, read-context, request, get, and list-attempt use cases | Implemented | `Q-1`–`Q-3` remain pending |
 | Technical processing | Query and explicit record use cases | Implemented | No automatic stage recording |
 | Caller-declared outcomes | `RecordDeclaredBoundaryOutcomesUseCase` | Not exposed | The use case is an internal recording path, not a user-facing interaction |
 
@@ -98,7 +98,7 @@ OpenAPI is available at `/docs` and `/openapi.json`.
 | GET | `/ingestion/runs/{run_id}/technical-conditions` | Paginated ingestion technical conditions |
 | POST | `/canonicalization/runs` | Canonicalize one finalized ingestion run |
 | GET | `/canonicalization/runs` | List canonicalization runs with optional search and ingestion-run filter |
-| GET | `/canonicalization/runs/{canonicalization_run_id}` | Retrieve one canonicalization run |
+| GET | `/canonicalization/runs/{canonicalization_run_id}` | Retrieve one canonicalization run and stored success/failure counts |
 
 Ingestion accepts a local directory path. It does not invent file-upload or object-storage behavior.
 
@@ -118,7 +118,9 @@ Ingestion accepts a local directory path. It does not invent file-upload or obje
 | POST | `/matching-runs/{matching_run_id}/execute` | Execute matching evaluation |
 | POST | `/matching-runs/{matching_run_id}/finalize` | Finalize a matching run |
 | POST | `/matching-runs/{matching_run_id}/comparison-units` | Record declared comparison units |
-| POST | `/matching-runs/{matching_run_id}/evidence-packets` | Record an evidence packet |
+| POST | `/matching-runs/{matching_run_id}/evidence-packets` | Record an evidence packet when the existing persistence path allows it |
+| GET | `/matching-runs/{matching_run_id}/evidence-packets` | List stored evidence packets for a matching run |
+| GET | `/matching-runs/{matching_run_id}/evidence-packets/{evidence_packet_id}` | Retrieve one stored evidence packet |
 
 ### Financial analysis and exceptions
 
@@ -135,6 +137,7 @@ Ingestion accepts a local directory path. It does not invent file-upload or obje
 | Method | Path | Behavior |
 | :--- | :--- | :--- |
 | POST | `/matching-runs/{matching_run_id}/comparison-context` | Record declared identity and boundary evaluations |
+| GET | `/matching-runs/{matching_run_id}/comparison-context` | Retrieve stored comparison declarations for one matching run |
 | POST | `/comparisons` | Request a comparison |
 | GET | `/comparisons/{comparison_id}` | Retrieve a comparison, including conditions and technical conditions |
 | GET | `/comparisons` | List stored comparison headers, or attempts when `input_identity` is supplied |
@@ -225,7 +228,7 @@ The process listens on `127.0.0.1:8000` unless overridden. Interactive documenta
 ## 11. Testing
 
 ```bash
-pytest tests/unit/test_api_contracts.py tests/unit/test_query_ingestion_run.py
+pytest tests/unit/test_api_contracts.py tests/unit/test_query_ingestion_run.py tests/unit/test_query_evidence_packets.py
 pytest tests/integration/test_api_postgres.py
 ```
 
@@ -235,7 +238,8 @@ Integration tests use the isolated `<POSTGRES_DB>_test` database, or `MIZAN_TEST
 
 - `/health/live` reports process liveness only.
 - `/health/ready` reports whether the configured database answers `SELECT 1`.
-- Request logs include a correlation ID. Clients may send `X-Request-ID`; otherwise the API generates one and returns it.
+- Request logs include a correlation ID. Clients may send `X-Request-ID`; otherwise the API generates one and returns it. Configured CORS origins can read that header because it is listed in `expose_headers`.
+- Comparison list `completion_state` accepts only the stored comparison completion values.
 - Unexpected failures are logged with the correlation ID after secret redaction.
 - The API reuses application transaction boundaries. It does not add a second commit path.
 
@@ -251,3 +255,5 @@ Integration tests use the isolated `<POSTGRES_DB>_test` database, or `MIZAN_TEST
 - Exception assignment, closure, and review notes are not implemented.
 - Pagination is in-process over the application result set.
 - No deployment platform, TLS termination, or public exposure is provided.
+- Validated Phase 8.8 matching rules record evidence through the engine persistence path. Additional `POST` evidence-packet recording is rejected for those runs. Stored packets remain readable.
+- Phase 8.19 extends this adapter. See [phase-8.19-closure-2027-01-01.md](./phase-8.19-closure-2027-01-01.md).

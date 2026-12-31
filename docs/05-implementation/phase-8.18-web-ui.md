@@ -160,6 +160,10 @@ Analytics filters apply to the already returned records: date range, run, bounda
 - `POST /matching-runs/{matching_run_id}/finalize`
 - `POST /matching-runs/{matching_run_id}/comparison-units`
 - `POST /matching-runs/{matching_run_id}/evidence-packets`
+- `GET /matching-runs/{matching_run_id}/outcomes`
+- `GET /matching-runs/{matching_run_id}/evidence-packets`
+
+Matching execute leaves the run open (`finalize: false`) so stored outcomes and engine-recorded packets can be inspected before finalization. Validated matching rules reject additional packet writes; the UI reports that API failure and does not invent a successful recording.
 
 ### Results
 
@@ -167,6 +171,8 @@ Analytics filters apply to the already returned records: date range, run, bounda
 - `GET /matching-runs/{matching_run_id}/outcomes`
 - `GET /matching-runs/{matching_run_id}/units`
 - `GET /matching-runs/{matching_run_id}/financial-conditions`
+- `GET /matching-runs/{matching_run_id}/evidence-packets`
+- `GET /matching-runs/{matching_run_id}/evidence-packets/{evidence_packet_id}`
 - `POST /matching-runs/{matching_run_id}/financial-analysis`
 
 ### Exceptions
@@ -179,6 +185,7 @@ Analytics filters apply to the already returned records: date range, run, bounda
 ### Run comparison
 
 - `POST /matching-runs/{matching_run_id}/comparison-context`
+- `GET /matching-runs/{matching_run_id}/comparison-context`
 - `POST /comparisons`
 - `GET /comparisons/{comparison_id}`
 - `GET /comparisons` for the stored comparison catalogue
@@ -220,8 +227,8 @@ The UI does not invent missing operations.
 | No dashboard aggregate endpoint | Overview and Analytics use health, metadata, paginated collection totals, catalogues, and one selected run result. |
 | Matching-run list has no confirmed-match counts | Confirmed matches are shown only after a run result is loaded. Catalogue charts do not invent those counts. |
 | Collection larger than 200 rows | The UI shows the stored total and does not chart a partial page as the full distribution. |
-| No GET evidence packet | Results show whether a packet was recorded. The packet identifier stays in technical details when needed. |
-| No GET comparison context | Operators record a declared identity definition, then request a comparison. |
+| Evidence packet GET was missing in Phase 8.18 | Phase 8.19 added stored packet list and detail reads. Results inspect those packets. |
+| Comparison context GET was missing in Phase 8.18 | Phase 8.19 added stored context reads. Operators can reload a previously recorded identity. |
 | No file upload | Directory selection under `MIZAN_API_INGESTION_ROOT` only. |
 | No exception assignment, closure, or notes | Exceptions screen is read-only for those workflows. |
 | Bank boundary execution deferred | The start form does not submit that boundary. |
@@ -306,3 +313,4 @@ Backend tests include the operator catalogue unit and integration coverage.
 - Browser verification covered the reported workflows, not every possible interaction.
 - Technical processing still requires a subject identifier for explicit recording. That field is kept in a technical-details disclosure because ordinary Finance Operations work does not record stage outcomes by hand.
 - Closure does not claim full production readiness.
+- Phase 8.19 completes remaining stored reads and operator workflows. See [phase-8.19-closure-2027-01-01.md](./phase-8.19-closure-2027-01-01.md).
