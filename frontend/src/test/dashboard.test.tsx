@@ -35,6 +35,18 @@ describe("Dashboard", () => {
             oq_006: "unresolved",
           });
         }
+        if (url.includes("/system/operational-status")) {
+          return json({
+            database_healthy: true,
+            open_ingestion_run_count: 0,
+            open_canonicalization_run_count: 0,
+            open_matching_run_count: 1,
+            automatic_retry: false,
+            automatic_resume: false,
+            interrupted_run_detection: "operator_inspection",
+            open_run_notice: "This run has no terminal status.",
+          });
+        }
         if (url.includes("/exceptions")) {
           return json({ items: [], pagination: { limit: 1, offset: 0, total: 4, returned: 0 }, summary: { exceptions_total: 4 } });
         }
@@ -57,6 +69,8 @@ describe("Dashboard", () => {
     renderWithProviders(<DashboardPage />);
     expect(screen.getByText(/Checking API health/)).toBeInTheDocument();
     expect(await screen.findByText("Live")).toBeInTheDocument();
+    expect(await screen.findByText("Open matching runs")).toBeInTheDocument();
+    expect((await screen.findAllByText("1")).length).toBeGreaterThan(0);
     expect((await screen.findAllByText("4")).length).toBeGreaterThan(0);
     expect(screen.getByText(/Choose a matching run by rule name/)).toBeInTheDocument();
   });
@@ -78,6 +92,6 @@ describe("Dashboard", () => {
       ),
     );
     renderWithProviders(<DashboardPage />);
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
   });
 });

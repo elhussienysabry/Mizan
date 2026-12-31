@@ -40,6 +40,7 @@ import type {
   PaginatedItems,
   StageOutcome,
   StageOutcomeList,
+  OperationalStatus,
   SystemMetadata,
   TechnicalCondition,
   TechnicalConditionList,
@@ -52,6 +53,8 @@ export const api = {
     apiRequest<HealthReady>("/health/ready", { signal, acceptStatuses: [503] }),
   database: (signal?: AbortSignal) => apiRequest<HealthDatabase>("/health/database", { signal }),
   metadata: (signal?: AbortSignal) => apiRequest<SystemMetadata>("/system/metadata", { signal }),
+  operationalStatus: (signal?: AbortSignal) =>
+    apiRequest<OperationalStatus>("/system/operational-status", { signal }),
 
   listIngestionSources: (signal?: AbortSignal) =>
     apiRequest<{ items: IngestionSource[] }>("/ingestion/sources", { signal }),

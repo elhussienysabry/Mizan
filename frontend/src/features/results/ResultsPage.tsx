@@ -127,6 +127,9 @@ export function ResultsPage() {
       {resultQuery.data ? (
         <>
           <Card title="Run summary">
+            {resultQuery.data.run.open_run_notice ? (
+              <Notice>{resultQuery.data.run.open_run_notice}</Notice>
+            ) : null}
             <dl className="grid gap-3 md:grid-cols-3">
               <KeyValue label="Status" value={<StatusBadge value={resultQuery.data.run.run_status} />} />
               <KeyValue label="Engine-evaluated outcomes" value={String(resultQuery.data.run.engine_evaluated_outcome_count)} />

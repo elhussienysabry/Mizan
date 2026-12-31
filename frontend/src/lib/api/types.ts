@@ -29,6 +29,17 @@ export type SystemMetadata = {
   oq_006: string;
 };
 
+export type OperationalStatus = {
+  database_healthy: boolean;
+  open_ingestion_run_count: number;
+  open_canonicalization_run_count: number;
+  open_matching_run_count: number;
+  automatic_retry: boolean;
+  automatic_resume: boolean;
+  interrupted_run_detection: string;
+  open_run_notice: string;
+};
+
 export type IngestionRunCreate = {
   source_directory: string;
   snapshot_reference?: string | null;
@@ -65,6 +76,8 @@ export type IngestionRunRecord = {
   started_at: string | null;
   run_status: string;
   finalized_at: string | null;
+  terminal?: boolean;
+  open_run_notice?: string | null;
 };
 
 export type IngestionRunListItem = IngestionRunRecord & {
@@ -184,6 +197,8 @@ export type CanonicalizationRun = {
   started_at: string | null;
   run_status: string;
   finalized_at: string | null;
+  terminal?: boolean;
+  open_run_notice?: string | null;
   finalized?: boolean;
   eligible_records?: number | null;
   successful_records?: number;
@@ -251,6 +266,8 @@ export type MatchingRunSummary = {
   run_status: string;
   started_at: string | null;
   finalized_at: string | null;
+  terminal?: boolean;
+  open_run_notice?: string | null;
   limitation_context: Record<string, unknown> | null;
   engine_evaluated_outcome_count: number;
   caller_declared_outcome_count: number;

@@ -30,6 +30,10 @@ export function DashboardPage() {
     queryKey: queryKeys.metadata,
     queryFn: ({ signal }) => api.metadata(signal),
   });
+  const operational = useQuery({
+    queryKey: queryKeys.operationalStatus,
+    queryFn: ({ signal }) => api.operationalStatus(signal),
+  });
   const exceptions = useQuery({
     queryKey: queryKeys.exceptions({ limit: 1, offset: 0 }),
     queryFn: ({ signal }) => api.listExceptions({ limit: 1, offset: 0 }, signal),
@@ -108,8 +112,29 @@ export function DashboardPage() {
                 label="Database"
                 value={ready.data?.database.healthy ? "Healthy" : "Unavailable"}
               />
+              <KeyValue
+                label="Open matching runs"
+                value={
+                  operational.data ? String(operational.data.open_matching_run_count) : "—"
+                }
+              />
+              <KeyValue
+                label="Open ingestion runs"
+                value={
+                  operational.data ? String(operational.data.open_ingestion_run_count) : "—"
+                }
+              />
             </dl>
           )}
+          {operational.data ? (
+            <p className="mt-3 text-sm text-muted">
+              Open runs stay visible until they reach a terminal status. MIZAN does not
+              automatically retry or resume them.
+            </p>
+          ) : null}
+          {operational.isError ? (
+            <ErrorState message={formatApiError(operational.error)} />
+          ) : null}
         </Card>
         <Card title="System metadata" kicker="Runtime">
           {metadata.isLoading ? (

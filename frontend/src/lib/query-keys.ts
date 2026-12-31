@@ -3,6 +3,7 @@ export const queryKeys = {
   ready: ["health", "ready"] as const,
   database: ["health", "database"] as const,
   metadata: ["system", "metadata"] as const,
+  operationalStatus: ["system", "operational-status"] as const,
   ingestionRun: (id: string) => ["ingestion", "run", id] as const,
   ingestionSnapshotRuns: (id: string, offset: number) =>
     ["ingestion", "snapshot", id, offset] as const,

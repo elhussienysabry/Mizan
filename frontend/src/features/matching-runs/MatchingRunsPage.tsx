@@ -419,6 +419,7 @@ export function MatchingRunsPage() {
                 },
               ]}
             />
+            {runQuery.data.open_run_notice ? <Notice>{runQuery.data.open_run_notice}</Notice> : null}
             <dl className="grid gap-3 md:grid-cols-3">
               <KeyValue label="Status" value={<StatusBadge value={runQuery.data.run_status} />} />
               <KeyValue label="Rule version" value={runQuery.data.rule_version_label} />

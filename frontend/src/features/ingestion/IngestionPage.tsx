@@ -242,6 +242,9 @@ export function IngestionPage() {
         {runQuery.isError ? <ErrorState message={formatApiError(runQuery.error)} /> : null}
         {runQuery.data ? (
           <div className="mt-4 grid gap-3">
+            {runQuery.data.run.open_run_notice ? (
+              <Notice>{runQuery.data.run.open_run_notice}</Notice>
+            ) : null}
             <dl className="grid gap-3 md:grid-cols-3">
               <KeyValue label="Status" value={<StatusBadge value={runQuery.data.run.run_status} />} />
               <KeyValue label="Validation results" value={String(runQuery.data.validation_result_count)} />
@@ -362,6 +365,10 @@ export function IngestionPage() {
         </div>
         {canonQuery.isError ? <ErrorState message={formatApiError(canonQuery.error)} /> : null}
         {canonQuery.data ? (
+          <>
+          {canonQuery.data.open_run_notice ? (
+            <Notice>{canonQuery.data.open_run_notice}</Notice>
+          ) : null}
           <dl className="mt-3 grid gap-3 md:grid-cols-3">
             <KeyValue label="Status" value={statusLabel(canonQuery.data.run_status)} />
             <KeyValue label="Finalized" value={formatWhen(canonQuery.data.finalized_at)} />
@@ -386,6 +393,7 @@ export function IngestionPage() {
               value={String(canonQuery.data.canonical_records ?? "—")}
             />
           </dl>
+          </>
         ) : null}
         {canonQuery.data?.run_status === "PARTIALLY_COMPLETED" ? (
           <Notice>

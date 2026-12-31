@@ -19,7 +19,7 @@ export function formatWhen(value: string | null | undefined): string {
 
 export function statusLabel(status: string): string {
   const labels: Record<string, string> = {
-    RUNNING: "In progress",
+    RUNNING: "Open",
     COMPLETED: "Completed",
     PARTIALLY_COMPLETED: "Completed with limitations",
     FAILED: "Failed",
