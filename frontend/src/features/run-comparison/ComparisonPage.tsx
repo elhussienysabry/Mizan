@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ProvenanceBadge } from "@/components/finance/ProvenanceBadge";
 import {
@@ -17,8 +17,9 @@ import { DataTable, Td } from "@/components/ui/table";
 import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 import { ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { MotionPage } from "@/components/ui/motion-page";
+import { useSearchSelection } from "@/hooks/useSearchSelection";
 import { api } from "@/lib/api/endpoints";
-import { formatApiError } from "@/lib/api/errors";
+import { ApiClientError, formatApiError } from "@/lib/api/errors";
 import type { ComparisonContextCreate, ComparisonResult, MatchingRunListItem } from "@/lib/api/types";
 import { isUuid } from "@/lib/ids";
 import { formatWhen, matchingRunDescription, matchingRunLabel, statusLabel } from "@/lib/labels";
@@ -28,14 +29,15 @@ import { useToast } from "@/components/ui/toast-context";
 
 export function ComparisonPage() {
   const { push } = useToast();
+  const queryClient = useQueryClient();
   const [baseline, setBaseline] = useState("");
   const [target, setTarget] = useState("");
   const [baselineRun, setBaselineRun] = useState<MatchingRunListItem | undefined>();
   const [targetRun, setTargetRun] = useState<MatchingRunListItem | undefined>();
   const [orders, setOrders] = useState(true);
   const [payments, setPayments] = useState(true);
-  const [comparisonId, setComparisonId] = useState("");
-  const [contextRunId, setContextRunId] = useState("");
+  const [comparisonId, setComparisonId] = useSearchSelection("comparison");
+  const [contextRunId, setContextRunId] = useSearchSelection("run");
   const [identityRef, setIdentityRef] = useState("ui-identity-v1");
   const [ordersComplete, setOrdersComplete] = useState(true);
   const [paymentsComplete, setPaymentsComplete] = useState(true);
@@ -77,12 +79,13 @@ export function ComparisonPage() {
           payments ? "payments_to_gateway_settlements" : null,
         ].filter((item): item is string => Boolean(item)),
       }),
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       if (typeof result.comparison_id === "string") {
         setComparisonId(result.comparison_id);
         rememberId("comparison", result.comparison_id);
       }
       push("Comparison request stored.");
+      await queryClient.invalidateQueries({ queryKey: ["comparisons"] });
     },
     onError: (error) => {
       push(formatApiError(error), "danger");
@@ -105,8 +108,9 @@ export function ComparisonPage() {
       }
       return api.recordComparisonContext(contextRunId, contextPayload);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       push("Comparison context recorded.");
+      await queryClient.invalidateQueries({ queryKey: queryKeys.comparisonContext(contextRunId) });
     },
     onError: (error) => {
       push(formatApiError(error), "danger");
@@ -120,6 +124,27 @@ export function ComparisonPage() {
   const recent = useQuery({
     queryKey: ["comparisons", "catalogue", ""],
     queryFn: ({ signal }) => api.listComparisons({ limit: 50, offset: 0 }, signal),
+  });
+  const contextQuery = useQuery({
+    queryKey: queryKeys.comparisonContext(contextRunId),
+    queryFn: ({ signal }) => api.getComparisonContext(contextRunId, signal),
+    enabled: isUuid(contextRunId),
+    retry: false,
+  });
+  const missingContext =
+    contextQuery.error instanceof ApiClientError && contextQuery.error.status === 404;
+  const attemptsQuery = useQuery({
+    queryKey: queryKeys.comparisonAttempts(detail.data?.input_identity ? String(detail.data.input_identity) : "", 0),
+    queryFn: ({ signal }) =>
+      api.listComparisons(
+        {
+          input_identity: String(detail.data?.input_identity ?? ""),
+          limit: 50,
+          offset: 0,
+        },
+        signal,
+      ),
+    enabled: Boolean(detail.data?.input_identity),
   });
 
   const shown: ComparisonResult | undefined = detail.data ?? create.data;
@@ -150,7 +175,7 @@ export function ComparisonPage() {
       <Card title="Record comparison context">
         <Notice>
           Each run needs a declared identity definition and boundary evaluations before a
-          comparison can proceed. There is no GET endpoint for stored comparison context.
+          comparison can proceed. Stored declarations are read back after they are recorded.
         </Notice>
         <div className="mt-3 grid gap-3">
           <RunSelector
@@ -205,6 +230,38 @@ export function ComparisonPage() {
           </Button>
           {recordContext.isError ? <ErrorState message={formatApiError(recordContext.error)} /> : null}
           {recordContext.data ? <SuccessBanner>Comparison context recorded.</SuccessBanner> : null}
+          {contextQuery.isLoading ? <LoadingState label="Loading stored comparison context" /> : null}
+          {missingContext ? (
+            <Notice>
+              No comparison context is stored for this run yet. Record declarations before requesting
+              a comparison.
+            </Notice>
+          ) : null}
+          {contextQuery.isError && !missingContext ? (
+            <ErrorState message={formatApiError(contextQuery.error)} />
+          ) : null}
+          {contextQuery.data ? (
+            <div className="rounded-[2px] border border-line bg-surface p-3 text-sm">
+              <p className="font-medium">Stored comparison context</p>
+              <p>Identity: {contextQuery.data.identity_definition.identity_definition_ref}</p>
+              <ul className="mt-2 grid gap-1 text-ink-soft">
+                {Object.values(contextQuery.data.identity_definition.boundaries).map((item) => (
+                  <li key={item.boundary}>
+                    {item.boundary}: {item.anchor_member_role}
+                    {item.anchor_reference_field ? ` · ${item.anchor_reference_field}` : ""}
+                  </li>
+                ))}
+              </ul>
+              <ul className="mt-2 grid gap-1 text-ink-soft">
+                {contextQuery.data.boundary_evaluations.map((item) => (
+                  <li key={item.boundary}>
+                    {item.boundary}: {item.complete ? "complete" : "incomplete"}
+                    {item.reason ? ` · ${item.reason}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       </Card>
 
@@ -274,8 +331,22 @@ export function ComparisonPage() {
       {detail.isLoading ? <LoadingState label="Loading comparison" /> : null}
       {detail.isError ? <ErrorState message={formatApiError(detail.error)} /> : null}
       {shown ? <ComparisonResultView result={shown} /> : <ContextualEmptyState title="No comparison loaded" />}
+      {attemptsQuery.data && attemptsQuery.data.items.length > 0 ? (
+        <Card title="Attempts for this comparison identity">
+          <DataTable headers={["Attempt", "Completion", "Comparability"]}>
+            {attemptsQuery.data.items.map((item, index) => (
+              <tr key={String(item.comparison_id ?? index)}>
+                <Td>{String(item.attempt_number ?? index + 1)}</Td>
+                <Td>{statusLabel(String(item.completion_state ?? "—"))}</Td>
+                <Td>{String(item.comparability_state ?? "—")}</Td>
+              </tr>
+            ))}
+          </DataTable>
+        </Card>
+      ) : null}
 
       <Card title="Stored comparisons">
+        {recent.isError ? <ErrorState message={formatApiError(recent.error)} /> : null}
         {recent.data?.items.length === 0 ? (
           <ContextualEmptyState title="No stored comparisons yet" />
         ) : null}
@@ -335,6 +406,13 @@ function ComparisonResultView({ result }: { result: ComparisonResult }) {
         </div>
       </Card>
       <Card title="Limitations">
+        {String(result.comparability_state ?? "") === "Not Comparable" ||
+        String(result.completion_state ?? "") === "Refused" ? (
+          <Notice>
+            This comparison is limited or refused. Differences are not classified beyond the stored
+            comparison result, and provenance remains as recorded on each run.
+          </Notice>
+        ) : null}
         {limitations.length === 0 ? (
           <ContextualEmptyState title="No comparison limitations reported" />
         ) : (

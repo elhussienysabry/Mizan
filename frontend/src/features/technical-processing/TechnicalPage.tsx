@@ -14,6 +14,7 @@ import { DataTable, Td } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { MotionPage } from "@/components/ui/motion-page";
 import { usePage } from "@/hooks/usePage";
+import { useSearchSelection } from "@/hooks/useSearchSelection";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
 import { isUuid } from "@/lib/ids";
@@ -35,7 +36,9 @@ export function TechnicalPage() {
   const { push } = useToast();
   const stagePage = usePage();
   const conditionPage = usePage();
-  const [matchingRunId, setMatchingRunId] = useState("");
+  const [matchingRunId, setMatchingRunId] = useSearchSelection("run");
+  const [stageOutcomeId, setStageOutcomeId] = useState("");
+  const [conditionId, setConditionId] = useState("");
   const [stageName, setStageName] = useState("");
   const [scopeKind, setScopeKind] = useState("");
   const [confirm, setConfirm] = useState<"stage" | "condition" | null>(null);
@@ -75,6 +78,16 @@ export function TechnicalPage() {
   const conditions = useQuery({
     queryKey: queryKeys.technicalConditions(conditionFilters),
     queryFn: ({ signal }) => api.listTechnicalConditions(conditionFilters, signal),
+  });
+  const stageDetail = useQuery({
+    queryKey: ["stage-outcomes", stageOutcomeId],
+    queryFn: ({ signal }) => api.getStageOutcome(stageOutcomeId, signal),
+    enabled: isUuid(stageOutcomeId),
+  });
+  const conditionDetail = useQuery({
+    queryKey: ["technical-conditions", conditionId],
+    queryFn: ({ signal }) => api.getTechnicalCondition(conditionId, signal),
+    enabled: isUuid(conditionId),
   });
   const recordStage = useMutation({
     mutationFn: () =>
@@ -132,7 +145,11 @@ export function TechnicalPage() {
             id="tech-run-selector"
             label="Filter by matching run"
             value={matchingRunId}
-            onChange={(id) => setMatchingRunId(id)}
+            onChange={(id) => {
+              setMatchingRunId(id);
+              stagePage.reset();
+              conditionPage.reset();
+            }}
           />
           <Field label="Stage name" htmlFor="tech_stage">
             <Select id="tech_stage" value={stageName} onChange={(event) => setStageName(event.target.value)}>
@@ -158,7 +175,11 @@ export function TechnicalPage() {
           <>
             <DataTable headers={["Stage", "Outcome", "Subject", "Reason"]}>
               {stages.data.items.map((item) => (
-                <tr key={item.stage_outcome_id}>
+                <tr
+                  key={item.stage_outcome_id}
+                  className="cursor-pointer"
+                  onClick={() => setStageOutcomeId(item.stage_outcome_id)}
+                >
                   <Td>{item.stage_name}</Td>
                   <Td>
                     <StatusBadge value={item.processing_outcome} />
@@ -175,6 +196,15 @@ export function TechnicalPage() {
             />
           </>
         ) : null}
+        {stageDetail.isError ? <ErrorState message={formatApiError(stageDetail.error)} /> : null}
+        {stageDetail.data ? (
+          <dl className="mt-3 grid gap-2 text-sm">
+            <p className="font-medium">Selected stage outcome</p>
+            <p>Stage: {stageDetail.data.stage_name}</p>
+            <p>Outcome: {stageDetail.data.processing_outcome}</p>
+            <p>Reason: {stageDetail.data.reason_code ?? stageDetail.data.unresolved_marker ?? "—"}</p>
+          </dl>
+        ) : null}
       </Card>
 
       <Card title="Technical conditions">
@@ -187,7 +217,11 @@ export function TechnicalPage() {
           <>
             <DataTable headers={["Scope", "Subject", "Code", "Unresolved"]}>
               {conditions.data.items.map((item) => (
-                <tr key={item.condition_id}>
+                <tr
+                  key={item.condition_id}
+                  className="cursor-pointer"
+                  onClick={() => setConditionId(item.condition_id)}
+                >
                   <Td>{item.scope_kind}</Td>
                   <Td mono>{item.subject_target_id}</Td>
                   <Td>{item.condition_code ?? "—"}</Td>
@@ -201,6 +235,15 @@ export function TechnicalPage() {
               onNext={() => conditionPage.next(conditions.data.pagination.total)}
             />
           </>
+        ) : null}
+        {conditionDetail.isError ? <ErrorState message={formatApiError(conditionDetail.error)} /> : null}
+        {conditionDetail.data ? (
+          <dl className="mt-3 grid gap-2 text-sm">
+            <p className="font-medium">Selected technical condition</p>
+            <p>Scope: {conditionDetail.data.scope_kind}</p>
+            <p>Code: {conditionDetail.data.condition_code ?? "—"}</p>
+            <p>Unresolved: {conditionDetail.data.unresolved_marker ?? "—"}</p>
+          </dl>
         ) : null}
       </Card>
 

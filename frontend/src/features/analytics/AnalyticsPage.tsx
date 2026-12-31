@@ -409,6 +409,10 @@ export function AnalyticsPage() {
         </div>
       </Card>
 
+      {catalogueRuns.isError ? <ErrorState message={formatApiError(catalogueRuns.error)} /> : null}
+      {catalogueIngestion.isError ? (
+        <ErrorState message={formatApiError(catalogueIngestion.error)} />
+      ) : null}
       {resultQuery.isError ? <ErrorState message={formatApiError(resultQuery.error)} /> : null}
       {runId && result && !statusOk ? (
         <Notice>The selected run status is {result.run.run_status}, which does not match the status filter.</Notice>

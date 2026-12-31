@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { z } from "zod";
+import { ProvenanceBadge } from "@/components/finance/ProvenanceBadge";
 import {
   CanonicalizationRunSelector,
   IngestionRunSelector,
@@ -26,6 +27,7 @@ import { MotionPage } from "@/components/ui/motion-page";
 import { useToast } from "@/components/ui/toast-context";
 import { motion } from "motion/react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useSearchSelection } from "@/hooks/useSearchSelection";
 import { motionTiming, transitionFor } from "@/lib/motion";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
@@ -58,7 +60,7 @@ export function MatchingRunsPage() {
   const queryClient = useQueryClient();
   const { push } = useToast();
   const reduced = usePrefersReducedMotion();
-  const [runId, setRunId] = useState("");
+  const [runId, setRunId] = useSearchSelection("run");
   const [confirm, setConfirm] = useState<"execute" | "finalize" | "start" | null>(null);
   const [unitsJson, setUnitsJson] = useState("[]");
   const [packetOutcomeId, setPacketOutcomeId] = useState("");
@@ -98,10 +100,11 @@ export function MatchingRunsPage() {
   });
   const start = useMutation({
     mutationFn: api.createMatchingRun,
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       rememberId("matching", result.matching_run_id);
       setRunId(result.matching_run_id);
       push("Matching run created.");
+      await queryClient.invalidateQueries({ queryKey: ["matching"] });
     },
     onError: (error) => {
       push(formatApiError(error), "danger");
@@ -116,8 +119,8 @@ export function MatchingRunsPage() {
     mutationFn: ({ id, finalize }: { id: string; finalize: boolean }) =>
       api.executeMatchingRun(id, finalize),
     onSuccess: async () => {
-      push("Matching execution finished.");
-      await queryClient.invalidateQueries({ queryKey: queryKeys.matchingRun(runId) });
+      push("Matching execution finished. The run remains open until you finalize it.");
+      await queryClient.invalidateQueries({ queryKey: ["matching"] });
     },
     onError: (error) => {
       push(formatApiError(error), "danger");
@@ -127,7 +130,7 @@ export function MatchingRunsPage() {
     mutationFn: (id: string) => api.finalizeMatchingRun(id),
     onSuccess: async () => {
       push("Matching run finalized.");
-      await queryClient.invalidateQueries({ queryKey: queryKeys.matchingRun(runId) });
+      await queryClient.invalidateQueries({ queryKey: ["matching"] });
     },
     onError: (error) => {
       push(formatApiError(error), "danger");
@@ -146,8 +149,9 @@ export function MatchingRunsPage() {
       }
       return api.recordComparisonUnits(runId, units as ComparisonUnitCreate[]);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       push("Comparison units recorded.");
+      await queryClient.invalidateQueries({ queryKey: ["matching"] });
     },
     onError: (error) => {
       push(formatApiError(error), "danger");
@@ -156,8 +160,9 @@ export function MatchingRunsPage() {
   const recordPacket = useMutation({
     mutationFn: () =>
       api.recordEvidencePacket(runId, { boundary_outcome_id: packetOutcomeId, references: [], markers: [] }),
-    onSuccess: () => {
+    onSuccess: async () => {
       push("Evidence packet recorded.");
+      await queryClient.invalidateQueries({ queryKey: ["matching"] });
     },
     onError: (error) => {
       push(formatApiError(error), "danger");
@@ -167,6 +172,11 @@ export function MatchingRunsPage() {
   const open = runQuery.data
     ? isMatchingRunOpen(runQuery.data.run_status, runQuery.data.finalized_at)
     : false;
+  const outcomesQuery = useQuery({
+    queryKey: queryKeys.matchingOutcomes(runId, 0),
+    queryFn: ({ signal }) => api.listOutcomes(runId, { limit: 50, offset: 0 }, signal),
+    enabled: isUuid(runId),
+  });
   const canonicalizationOptions = useQuery({
     queryKey: ["canonicalization", "catalogue", ingestion?.run_id ?? "", ""],
     queryFn: ({ signal }) =>
@@ -440,10 +450,47 @@ export function MatchingRunsPage() {
                 is not finalized.
               </p>
             ) : null}
-            {execute.data ? <SuccessBanner>Execute completed with status {execute.data.run_status}.</SuccessBanner> : null}
+            {execute.data ? (
+              <SuccessBanner>
+                Execute completed with status {execute.data.run_status}.
+                {open
+                  ? " The run remains open so stored outcomes and evidence packets can be inspected before finalization."
+                  : ""}
+              </SuccessBanner>
+            ) : null}
             {finalize.data ? <SuccessBanner>Finalize completed with status {finalize.data.run_status}.</SuccessBanner> : null}
             {execute.isError ? <ErrorState message={formatApiError(execute.error)} /> : null}
             {finalize.isError ? <ErrorState message={formatApiError(finalize.error)} /> : null}
+            {outcomesQuery.isError ? <ErrorState message={formatApiError(outcomesQuery.error)} /> : null}
+            {outcomesQuery.data?.items && outcomesQuery.data.items.length > 0 ? (
+              <div className="grid gap-2">
+                <p className="text-sm font-medium">Recorded outcomes</p>
+                <p className="text-sm text-ink-soft">
+                  Engine-evaluated and caller-declared outcomes stay separate. Select an outcome to
+                  record an evidence packet while the run is open.
+                </p>
+                <ul className="grid gap-2">
+                  {outcomesQuery.data.items.map((item) => (
+                    <li key={item.boundary_outcome_id}>
+                      <button
+                        type="button"
+                        className="w-full rounded-[2px] border border-line bg-surface px-3 py-2 text-left text-sm"
+                        onClick={() => setPacketOutcomeId(item.boundary_outcome_id)}
+                      >
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span>{item.disposition}</span>
+                          <ProvenanceBadge value={item.disposition_provenance} />
+                          <span>{item.evidence_packet_id ? "Packet recorded" : "No packet"}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {outcomesQuery.data?.items?.length === 0 ? (
+              <p className="text-sm text-muted">No boundary outcomes are stored for this run yet.</p>
+            ) : null}
             <TechnicalDetailsDisclosure
               copyValue={[
                 runQuery.data.matching_run_id,
@@ -465,8 +512,9 @@ export function MatchingRunsPage() {
 
       <Card title="Advanced recording">
         <Notice>
-          Declared comparison units and evidence packets are advanced technical records. Ordinary
-          matching execution does not require this section.
+          Engine execution already records comparison units, outcomes, and evidence packets for
+          validated matching rules. Additional packet recording is available only when the
+          application contract still allows it. Inspect stored packets on the Results screen.
         </Notice>
         <TechnicalDetailsDisclosure title="Record declared comparison units or an evidence packet">
           <Field label="Units JSON" htmlFor="units_json">
@@ -477,8 +525,13 @@ export function MatchingRunsPage() {
           </Button>
           {recordUnits.isError ? <ErrorState message={formatApiError(recordUnits.error)} /> : null}
           {recordUnits.data ? <SuccessBanner>Comparison units recorded.</SuccessBanner> : null}
-          <Field label="Boundary outcome ID" htmlFor="packet_outcome">
-            <Input id="packet_outcome" value={packetOutcomeId} onChange={(event) => setPacketOutcomeId(event.target.value)} />
+          <Field label="Selected boundary outcome" htmlFor="packet_outcome">
+            <Input
+              id="packet_outcome"
+              value={packetOutcomeId}
+              onChange={(event) => setPacketOutcomeId(event.target.value)}
+              placeholder="Select an outcome above, or paste its identifier"
+            />
           </Field>
           <Button
             className="mt-3"
@@ -521,11 +574,11 @@ export function MatchingRunsPage() {
       <ConfirmDialog
         open={confirm === "execute"}
         title="Execute matching evaluation?"
-        description="This calls the existing execute endpoint. Matching rules are evaluated by the engine, not by the browser."
+        description="This evaluates matching rules on the engine. The run stays open so stored outcomes and evidence packets can be inspected before finalization."
         confirmLabel="Execute"
         pending={execute.isPending}
         onCancel={() => setConfirm(null)}
-        onConfirm={() => execute.mutate({ id: runId, finalize: true }, { onSettled: () => setConfirm(null) })}
+        onConfirm={() => execute.mutate({ id: runId, finalize: false }, { onSettled: () => setConfirm(null) })}
       />
       <ConfirmDialog
         open={confirm === "finalize"}

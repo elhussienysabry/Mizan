@@ -105,7 +105,11 @@ describe("matching results provenance", () => {
             confirmed_match_count: 1,
           });
         }
-        if (url.includes("/units") || url.includes("/financial-conditions")) {
+        if (
+          url.includes("/units") ||
+          url.includes("/financial-conditions") ||
+          url.includes("/evidence-packets")
+        ) {
           return json({
             matching_run_id: RUN_ID,
             items: [],

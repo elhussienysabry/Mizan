@@ -20,6 +20,7 @@ import { WorkflowStepper } from "@/components/ui/workflow-stepper";
 import { ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { MotionPage } from "@/components/ui/motion-page";
 import { usePage } from "@/hooks/usePage";
+import { useSearchSelection } from "@/hooks/useSearchSelection";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
 import type { IngestionSource } from "@/lib/api/types";
@@ -45,8 +46,8 @@ export function IngestionPage() {
   const [source, setSource] = useState<IngestionSource | undefined>();
   const [snapshotReference, setSnapshotReference] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [selectedRunId, setSelectedRunId] = useState("");
-  const [canonId, setCanonId] = useState("");
+  const [selectedRunId, setSelectedRunId] = useSearchSelection("run");
+  const [canonId, setCanonId] = useSearchSelection("canonicalization");
   const validationPage = usePage();
   const conditionPage = usePage();
 
@@ -115,6 +116,17 @@ export function IngestionPage() {
     queryFn: ({ signal }) => api.getCanonicalizationRun(canonId, signal),
     enabled: isUuid(canonId),
   });
+  const snapshotRuns = useQuery({
+    queryKey: queryKeys.ingestionSnapshotRuns(runQuery.data?.run.snapshot_id ?? "", 0),
+    queryFn: ({ signal }) =>
+      api.listIngestionRunsForSnapshot(
+        runQuery.data!.run.snapshot_id,
+        { limit: 50, offset: 0 },
+        signal,
+      ),
+    enabled: Boolean(runQuery.data?.run.snapshot_id),
+  });
+  const ingestionFinalized = runQuery.data?.run.run_status === "finalized";
   const canonicalize = useMutation({
     mutationFn: api.createCanonicalizationRun,
     onSuccess: async (result) => {
@@ -241,6 +253,19 @@ export function IngestionPage() {
               <p>Run: {runQuery.data.run.run_id}</p>
               <p>Snapshot: {runQuery.data.run.snapshot_id}</p>
             </TechnicalDetailsDisclosure>
+            {snapshotRuns.isError ? <ErrorState message={formatApiError(snapshotRuns.error)} /> : null}
+            {snapshotRuns.data && snapshotRuns.data.items.length > 0 ? (
+              <div className="grid gap-2">
+                <p className="text-sm font-medium">Other runs on this snapshot</p>
+                <ul className="grid gap-1 text-sm text-ink-soft">
+                  {snapshotRuns.data.items.map((item) => (
+                    <li key={item.run_id}>
+                      {statusLabel(item.run_status)} · {formatWhen(item.started_at)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </Card>
@@ -274,6 +299,7 @@ export function IngestionPage() {
           </Card>
           <Card title="Ingestion technical conditions">
             {conditionQuery.isLoading ? <LoadingState /> : null}
+            {conditionQuery.isError ? <ErrorState message={formatApiError(conditionQuery.error)} /> : null}
             {conditionQuery.data?.items.length === 0 ? (
               <ContextualEmptyState title="No technical conditions on this page" />
             ) : null}
@@ -308,12 +334,17 @@ export function IngestionPage() {
         </Notice>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
-            disabled={!isUuid(selectedRunId)}
+            disabled={!isUuid(selectedRunId) || !ingestionFinalized}
             loading={canonicalize.isPending}
             onClick={() => canonicalize.mutate({ ingestion_run_id: selectedRunId })}
           >
             Canonicalize selected ingestion run
           </Button>
+          {isUuid(selectedRunId) && runQuery.data && !ingestionFinalized ? (
+            <p className="mt-2 text-sm text-muted">
+              Canonicalization requires a finalized ingestion run.
+            </p>
+          ) : null}
         </div>
         {canonicalize.isError ? <ErrorState message={formatApiError(canonicalize.error)} /> : null}
         {canonicalize.data ? (
@@ -329,11 +360,38 @@ export function IngestionPage() {
             onChange={(id) => setCanonId(id)}
           />
         </div>
+        {canonQuery.isError ? <ErrorState message={formatApiError(canonQuery.error)} /> : null}
         {canonQuery.data ? (
           <dl className="mt-3 grid gap-3 md:grid-cols-3">
             <KeyValue label="Status" value={statusLabel(canonQuery.data.run_status)} />
             <KeyValue label="Finalized" value={formatWhen(canonQuery.data.finalized_at)} />
+            <KeyValue
+              label="Eligible records"
+              value={
+                canonQuery.data.eligible_records == null
+                  ? "Not available"
+                  : String(canonQuery.data.eligible_records)
+              }
+            />
+            <KeyValue
+              label="Successful records"
+              value={String(canonQuery.data.successful_records ?? "—")}
+            />
+            <KeyValue
+              label="Failed records"
+              value={String(canonQuery.data.failed_records ?? "—")}
+            />
+            <KeyValue
+              label="Canonical records"
+              value={String(canonQuery.data.canonical_records ?? "—")}
+            />
           </dl>
+        ) : null}
+        {canonQuery.data?.run_status === "PARTIALLY_COMPLETED" ? (
+          <Notice>
+            This canonicalization run completed with limitations. Successful and failed records stay
+            separate; partial success is not treated as a complete success.
+          </Notice>
         ) : null}
         {canonList.data && canonList.data.items.length === 0 && selectedRunId ? (
           <p className="mt-3 text-sm text-ink-soft">No canonicalization run is stored yet.</p>

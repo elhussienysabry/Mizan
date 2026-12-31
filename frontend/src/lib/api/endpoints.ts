@@ -4,6 +4,7 @@ import type {
   CanonicalizationRunCreate,
   CanonicalizationRunListItem,
   ComparisonListItem,
+  ComparisonContext,
   ComparisonContextCreate,
   ComparisonResult,
   ComparisonUnit,
@@ -176,6 +177,19 @@ export const api = {
       method: "POST",
       body,
     }),
+  listEvidencePackets: (
+    runId: string,
+    page: { limit: number; offset: number },
+    signal?: AbortSignal,
+  ) =>
+    apiRequest<PaginatedItems<EvidencePacket> & { matching_run_id: string }>(
+      withQuery(`/matching-runs/${runId}/evidence-packets`, page),
+      { signal },
+    ),
+  getEvidencePacket: (runId: string, packetId: string, signal?: AbortSignal) =>
+    apiRequest<EvidencePacket>(`/matching-runs/${runId}/evidence-packets/${packetId}`, {
+      signal,
+    }),
   analyzeFinancials: (runId: string) =>
     apiRequest<FinancialAnalysisResult>(`/matching-runs/${runId}/financial-analysis`, {
       method: "POST",
@@ -210,10 +224,12 @@ export const api = {
     apiRequest<ExceptionDetail>(`/exceptions/${exceptionId}`, { signal }),
 
   recordComparisonContext: (runId: string, body: ComparisonContextCreate) =>
-    apiRequest<Record<string, unknown>>(`/matching-runs/${runId}/comparison-context`, {
+    apiRequest<ComparisonContext>(`/matching-runs/${runId}/comparison-context`, {
       method: "POST",
       body,
     }),
+  getComparisonContext: (runId: string, signal?: AbortSignal) =>
+    apiRequest<ComparisonContext>(`/matching-runs/${runId}/comparison-context`, { signal }),
   createComparison: (body: {
     baseline_run_id: string;
     target_run_id: string;

@@ -17,6 +17,7 @@ import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 import { ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
 import { MotionPage } from "@/components/ui/motion-page";
 import { usePage } from "@/hooks/usePage";
+import { useSearchSelection } from "@/hooks/useSearchSelection";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
 import { isUuid } from "@/lib/ids";
@@ -29,10 +30,10 @@ export function ExceptionsPage() {
   const queryClient = useQueryClient();
   const { push } = useToast();
   const page = usePage();
-  const [matchingRunId, setMatchingRunId] = useState("");
+  const [matchingRunId, setMatchingRunId] = useSearchSelection("run");
   const [createRunId, setCreateRunId] = useState("");
   const [conditionId, setConditionId] = useState("");
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useSearchSelection("exception");
   const [search, setSearch] = useState("");
   const [confirmCreate, setConfirmCreate] = useState(false);
 
@@ -98,6 +99,7 @@ export function ExceptionsPage() {
             }}
           />
           {conditionsQuery.isLoading ? <LoadingState label="Loading financial conditions" /> : null}
+          {conditionsQuery.isError ? <ErrorState message={formatApiError(conditionsQuery.error)} /> : null}
           {conditionsQuery.data?.items.length === 0 ? (
             <ContextualEmptyState title="This run has no recorded financial conditions" />
           ) : null}

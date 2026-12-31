@@ -16,6 +16,11 @@ export const queryKeys = {
   matchingOutcomes: (id: string, offset: number) =>
     ["matching", "outcomes", id, offset] as const,
   matchingUnits: (id: string, offset: number) => ["matching", "units", id, offset] as const,
+  evidencePackets: (id: string, offset: number) =>
+    ["matching", "evidence", id, offset] as const,
+  evidencePacket: (runId: string, packetId: string) =>
+    ["matching", "evidence", runId, packetId] as const,
+  comparisonContext: (id: string) => ["comparisons", "context", id] as const,
   financialConditions: (id: string, offset: number) =>
     ["matching", "financial", id, offset] as const,
   exceptions: (filters: Record<string, string | number | undefined>) =>

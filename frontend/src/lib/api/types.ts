@@ -119,7 +119,7 @@ export type MatchingRuleVersionListItem = {
 export type ComparisonListItem = {
   comparison_id: string;
   input_identity: string;
-  attempt_number: number;
+  attempt_number?: number;
   baseline_run_id: string;
   target_run_id: string;
   requested_boundary_scope: string[];
@@ -185,7 +185,7 @@ export type CanonicalizationRun = {
   run_status: string;
   finalized_at: string | null;
   finalized?: boolean;
-  eligible_records?: number;
+  eligible_records?: number | null;
   successful_records?: number;
   failed_records?: number;
   canonical_records?: number;
@@ -403,6 +403,19 @@ export type EvidencePacket = {
   matching_run_id: string;
   boundary_outcome_id: string;
   assembled_at: string | null;
+  references?: Array<{
+    evidence_reference_id: string;
+    target_kind: string;
+    target_id: string;
+    cited_location: string | null;
+    cited_value_context: string | null;
+  }>;
+  markers?: Array<{
+    evidence_marker_id: string;
+    marker_kind: string;
+    marker_context: string | null;
+    related_reference_id: string | null;
+  }>;
 };
 
 export type ComparisonUnitCreate = {
@@ -463,6 +476,19 @@ export type ComparisonContextCreate = {
     complete: boolean;
     reason?: string | null;
   }>;
+};
+
+export type ComparisonContextBoundary =
+  ComparisonContextCreate["identity_definition"]["boundaries"][number];
+
+export type ComparisonContext = {
+  matching_run_id: string;
+  identity_definition: {
+    identity_definition_ref: string;
+    boundaries: Record<string, ComparisonContextBoundary>;
+  };
+  boundary_evaluations: ComparisonContextCreate["boundary_evaluations"];
+  reused_existing: boolean;
 };
 
 export type ComparisonResult = Record<string, unknown> & {
