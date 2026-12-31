@@ -16,7 +16,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-31` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Document** | [technical-design-overview.md](./technical-design-overview.md) (`Approved`) |
 | **Primary Upstream Sources** | Data Architecture, Architecture, Domain, Product, and Business documents listed in §11 |
@@ -88,7 +88,7 @@ The physical model must preserve the following upstream decisions. Details that 
 | `candidate_set`, `candidate_set_member` | Records plausible candidates associated with an `Ambiguous Candidate` outcome only; no ranking or selection. | Derived unresolved candidates |
 | `financial_discrepancy_condition` | Records an observable financial condition associated with an outcome, without asserting loss, fraud, or root cause. | Derived financial assessment |
 | `financial_condition_amount` | Stores compared amounts, documented settlement components, and unexplained residuals as exact decimals, keeping each role distinct. | Derived financial values |
-| `technical_processing_condition` | Records file-, record-, run-, or comparison-scoped technical conditions separately from boundary outcomes and financial conditions. | Derived technical assessment |
+| `technical_processing_condition` | Records stage-level technical conditions scoped to a file, record, validation result, canonical record, comparison unit, or matching run, separately from boundary outcomes and financial conditions. Comparison-scoped conditions remain in `run_comparison_technical_condition` (`ADR-012`). | Derived technical assessment |
 | `evidence_packet` | Preserves the evidence artifact assembled for one boundary outcome. | Derived evidence artifact |
 | `reference_target` | Shared reference-target row used to point explicitly to exactly one existing source or derived target. | Reference target registry |
 | `evidence_reference` | Links a packet to a real preserved or derived target through explicit references. | Reference to source/derived evidence |
@@ -99,6 +99,8 @@ The physical model must preserve the following upstream decisions. Details that 
 ### 3.2 Proposed Table Specifications
 
 `[Assumption]` The specifications below are compact implementation-planning proposals, not executable DDL. Notation: `PK` primary key, `FK` foreign key, `NN` required, `NULL` optional, `UQ` unique constraint, `CK` check constraint. Proposed `UUID` surrogate keys, `TIMESTAMPTZ`, `JSONB`, `BYTEA`, and unconstrained `NUMERIC` are local implementation choices pending review; precision, scale, and rounding remain open (§6). Every run-scoped relation carries `run_id` and a proposed `UQ (run_id, <pk>)` so that composite foreign keys can enforce same-run relationships. Fields marked *provisional* depend on unresolved source contracts or controlled vocabularies (`OQ-003`, `OQ-005`, `OQ-012`, `OQ-014`).
+
+`[Project Decision]` **Run reference (Phase 8.12).** The implementation separates three run identities: `processing_run.run_id`, `canonicalization_run.canonicalization_run_id`, and `matching_run.matching_run_id`. The existing `matching_run` aggregate is the run reference for matching, exception, comparison, and technical processing records. The Phase 8.12 relations `run_stage_outcome` and `technical_processing_condition` therefore reference `matching_run.matching_run_id`. No separate `reconciliation_run` relation is introduced; where earlier rows in this document keep the conceptual `reconciliation_run` / `run_id` wording, they do not override this reference (`ADR-012`). `reconciliation_run` is a reference-target token only: it resolves to an existing `matching_run` row and does not represent a separate aggregate or database entity.
 
 #### 3.2.1 Input, preservation, and validation
 
@@ -176,7 +178,7 @@ The physical model must preserve the following upstream decisions. Details that 
 | `reconciliation_run.completed_at` | `TIMESTAMPTZ` | `NULL` | Terminal completion time where reached. |
 | `reconciliation_run.limitation_context` | `JSONB` | `NULL` | Declared limitations/partial completion context; shape provisional. |
 | `run_stage_outcome.stage_outcome_id` | `UUID` | `PK`, `NN` | Per-subject stage processing outcome, separate from boundary disposition. |
-| `run_stage_outcome.run_id` | `UUID` | `FK` → `reconciliation_run`, `NN` | Run scope. |
+| `run_stage_outcome.matching_run_id` | `UUID` | `FK` → `matching_run`, `NN` | Run scope. References the existing `matching_run` aggregate (`ADR-012`). |
 | `run_stage_outcome.stage_name` | `TEXT` | `NN` | Declared stage; controlled vocabulary provisional. |
 | `run_stage_outcome.subject_target_id` | `UUID` | `FK` → `reference_target`, `NN` | Subject (for example raw record, canonical record, unit, or run). Subject-kind compatibility with the stage and run is transactionally validated. |
 | `run_stage_outcome.processing_outcome` | `TEXT` | `NN` | Processed/rejected/not-applicable/limitation outcome; controlled vocabulary provisional. |
@@ -263,9 +265,9 @@ The physical model must preserve the following upstream decisions. Details that 
 | `financial_condition_amount.currency` | `TEXT` | `NN` | `CK (currency = 'EGP')`. |
 | `financial_condition_amount.availability` | `TEXT` | `NN` | Controlled availability state; `CK` pairs available state with non-null value and unavailable/missing state with `NULL`. |
 | `technical_processing_condition.condition_id` | `UUID` | `PK`, `NN` | One technical condition, kept separate from financial conditions and boundary dispositions. |
-| `technical_processing_condition.run_id` | `UUID` | `FK` → `reconciliation_run`, `NN` | Run scope. |
+| `technical_processing_condition.matching_run_id` | `UUID` | `FK` → `matching_run`, `NN` | Run scope. References the existing `matching_run` aggregate (`ADR-012`). |
 | `technical_processing_condition.subject_target_id` | `UUID` | `FK` → `reference_target`, `NN` | Exactly one real subject target; kind-to-scope and run alignment are transactionally validated. |
-| `technical_processing_condition.scope_kind` | `TEXT` | `NN` | File, record, validation, run, comparison, or other declared scope; controlled vocabulary provisional. |
+| `technical_processing_condition.scope_kind` | `TEXT` | `NN` | Stage-level subject scope: `source_file`, `raw_source_record`, `validation_result`, `canonical_record`, `comparison_unit`, or `reconciliation_run` (the existing reference-target token for a `matching_run` row). These exact tokens are approved (§3.2.5). Comparison-scoped conditions stay in `run_comparison_technical_condition` (`ADR-012`). |
 | `technical_processing_condition.condition_code` | `TEXT` | `NULL` | Technical condition code where available. |
 | `technical_processing_condition.unresolved_marker` | `TEXT` | `NULL` | Explicit unresolved marker; `CK` requires `condition_code` or `unresolved_marker`. |
 | `technical_processing_condition.recorded_at` | `TIMESTAMPTZ` | `NN` | Record creation time. |
@@ -297,6 +299,52 @@ The physical model must preserve the following upstream decisions. Details that 
 
 `[Assumption]` Proposed constraints for this group: all condition and packet child rows are same-run through composite foreign keys; foreign keys default to restrict-on-update/delete. `financial_discrepancy_condition` and `technical_processing_condition` remain separate relations with no conversion path. `reference_target` is the provisional shared-target direction; its limitations are described in §4.4.
 
+#### 3.2.5 Technical processing vocabulary — approved (Phase 8.12)
+
+`[Project Decision]` On `2026-12-31`, the Project Owner formally approved Phase 8.12 (Technical Processing Path) and approved the exact token values and `STAGE_SCOPE_KINDS` compatibility map below (`ADR-012`). The tokens match the implemented domain contracts, database check constraints, and migration. No runtime behavior changed. `reconciliation_run` is a reference-target token only; it resolves to an existing `matching_run` database row and does not represent a separate aggregate or database entity.
+
+**Stage names (`run_stage_outcome.stage_name`)**
+
+| Exact token | Meaning | Applicable subject scope | Why required | Grounding |
+| :--- | :--- | :--- | :--- | :--- |
+| `ingestion_and_validation` | Ingestion and validation stage result for a subject. | `source_file`, `raw_source_record`, `validation_result`, `reconciliation_run` | Records stage results for execution step 3. | Design semantics (step 3); snake_case token is an engineering choice. |
+| `canonical_processing` | Canonical processing stage result for a subject. | `raw_source_record`, `validation_result`, `canonical_record`, `reconciliation_run` | Records stage results for execution step 4. | Design semantics (step 4); token is an engineering choice. |
+| `comparison_unit_preparation` | Comparison unit preparation stage result for a subject. | `canonical_record`, `comparison_unit`, `reconciliation_run` | Records stage results for execution step 5. | Design semantics (step 5); token is an engineering choice. |
+| `matching_evaluation` | Boundary matching evaluation stage result for a subject. | `comparison_unit`, `reconciliation_run` | Records stage results for execution step 6. | Design semantics (step 6); token is an engineering choice. |
+| `run_completion` | Run completion stage result for the run subject. | `reconciliation_run` | Records stage results for execution step 8. | Design semantics (step 8); token is an engineering choice. |
+
+**Processing outcomes (`run_stage_outcome.processing_outcome`)**
+
+| Exact token | Meaning | Applicable stage or scope | Why required | Grounding |
+| :--- | :--- | :--- | :--- | :--- |
+| `processed` | The subject was processed successfully at the stage. | Any stage, for its applicable scopes | Reports completed stage processing. | Design semantics (processed successfully); token is an engineering choice. |
+| `rejected` | The subject was rejected at the stage; requires a `reason_code` or `unresolved_marker`. | Any stage that can reject a subject | Keeps rejection distinct from a financial disposition. | Design semantics (rejected with reason or unresolved marker); token is an engineering choice. |
+| `not_applicable` | The stage does not apply to the subject. | Any stage, for its applicable scopes | Prevents a missing result from being read as processed or rejected. | Design semantics (not applicable); token is an engineering choice. |
+| `limited_not_executed` | The stage was limited or not executed; requires a `reason_code` or `unresolved_marker`. | Any stage where execution is limited or skipped | Makes partial coverage explicit. | Design semantics (limited/not executed with reason or unresolved marker); token is an engineering choice. |
+
+**Scope kinds (`technical_processing_condition.scope_kind`)**
+
+| Exact token | Meaning | Applicable stage or scope | Why required | Grounding |
+| :--- | :--- | :--- | :--- | :--- |
+| `source_file` | One supplied source file. | `ingestion_and_validation` | Links a condition to preserved file evidence. | Design semantics (file scope); token matches the existing relation. |
+| `raw_source_record` | One preserved raw source record. | `ingestion_and_validation`, `canonical_processing` | Links a condition to one preserved record. | Design semantics (record scope); token matches the existing relation. |
+| `validation_result` | One validation result row. | `ingestion_and_validation`, `canonical_processing` | Links a condition to a recorded validation result. | Design semantics; token matches the existing relation. |
+| `canonical_record` | One canonical record row. | `canonical_processing`, `comparison_unit_preparation` | Links a condition to a derived canonical record. | Design semantics (record scope); token matches the existing relation. |
+| `comparison_unit` | One comparison unit row. | `comparison_unit_preparation`, `matching_evaluation` | Links a condition to the unit being processed or evaluated. | Design semantics (unit scope); token matches the existing relation. |
+| `reconciliation_run` | The run-level subject, resolving to a `matching_run` row. | All five stages; the only scope for `run_completion` | Represents a run-level condition or stage result. | Existing shared reference-target token; the name is an engineering choice and does not name a separate aggregate (`ADR-012`). |
+
+**Stage-to-subject compatibility (`STAGE_SCOPE_KINDS` in the domain contract)**
+
+| Stage token | Allowed scope tokens | Why this compatibility |
+| :--- | :--- | :--- |
+| `ingestion_and_validation` | `source_file`, `raw_source_record`, `validation_result`, `reconciliation_run` | Validation results concern files, records, their results, or the run-level operation. |
+| `canonical_processing` | `raw_source_record`, `validation_result`, `canonical_record`, `reconciliation_run` | Canonicalization reads raw records and validation results and writes canonical records. |
+| `comparison_unit_preparation` | `canonical_record`, `comparison_unit`, `reconciliation_run` | Unit preparation consumes canonical records and produces comparison units. |
+| `matching_evaluation` | `comparison_unit`, `reconciliation_run` | Matching evaluates comparison units at a boundary. |
+| `run_completion` | `reconciliation_run` | Run completion is a run-level operation only. |
+
+The database `CHECK` constraints on both tables accept exactly these approved tokens. The approved stage-to-scope map is enforced in the repository contract, not by a database constraint.
+
 ---
 
 ## 4. Relationships and Referential Integrity
@@ -308,7 +356,7 @@ The physical model must preserve the following upstream decisions. Details that 
 - **Preserved record to derived data:** `validation_result` evaluates one source file or one raw record. Within one run, a valid raw record produces at most one `canonical_record`; invalid or rejected records remain traceable through validation and stage outcomes but produce no canonical record.
 - **Composition:** One `canonical_record` has zero or many `canonical_amount` rows and may participate in zero or many `comparison_unit` rows through `comparison_unit_member`. Membership supports `1:1`, `1:N`, and `N:1` compositions without forcing pairing or resolving the preserved settlement-to-bank cardinality wording conflict ([company-profile.md](../01-business/company-profile.md) §5.4 versus `BR-010`).
 - **Outcomes and composition:** A `boundary_outcome` is associated with one `comparison_unit` and its disposition is one of the three defined values. Each outcome also records `disposition_provenance`: `engine_evaluated` for an outcome the engine produced by evaluation, or `caller_declared` for a disposition supplied by an external caller (`ADR-011`). A `Confirmed Match` outcome has one `match_group` and no candidate set; an `Ambiguous Candidate` outcome has one `candidate_set` and no match group; an `Unmatched / Exception` outcome has neither. A declared outcome follows the same disposition-aligned structure; its composition is declared, not evaluated. These are cross-table invariants because a foreign key cannot test another table's disposition or child existence.
-- **Conditions:** One boundary outcome may have zero or many `financial_discrepancy_condition` rows; each condition has zero or many `financial_condition_amount` rows. Documented components and unexplained residuals remain distinct. `technical_processing_condition` is separate and references a file, raw record, validation result, comparison unit, run, or run comparison according to its scope.
+- **Conditions:** One boundary outcome may have zero or many `financial_discrepancy_condition` rows; each condition has zero or many `financial_condition_amount` rows. Documented components and unexplained residuals remain distinct. `technical_processing_condition` is separate and references a source file, raw source record, validation result, canonical record, comparison unit, or matching run according to its scope. Comparison-scoped technical conditions stay in `run_comparison_technical_condition` with the Phase 8.11 comparison tables; they are not stored in `technical_processing_condition` (`ADR-012`).
 - **Evidence:** One `boundary_outcome` has one `evidence_packet` (target invariant); a packet has zero or many `evidence_reference` and `evidence_marker` rows. A missing target is represented by a marker, never by a fabricated reference. One marker may optionally relate to a reference in the same packet.
 
 ### 4.2 Eligibility and Processing State
@@ -421,6 +469,7 @@ The following states are distinct and must not be collapsed:
 | Mechanism | Proposed Responsibility | Limits |
 | :--- | :--- | :--- |
 | **Database permissions** | Runtime application roles receive `SELECT`/`INSERT` on preserved evidence and append-only history relations, with `UPDATE`/`DELETE` withheld; a narrow update grant on operational lifecycle fields of `reconciliation_run` is proposed. Migration/owner roles are separate from runtime roles. | Permissions are policy and configuration, not yet implemented or tested. Owners or superusers can bypass them; schema migrations must be reviewed so grants stay aligned. |
+| **Database triggers (append-only history)** | Phase 8.10, Phase 8.11, and Phase 8.12 relations reject `UPDATE`, `DELETE`, and `TRUNCATE` through `BEFORE` triggers. For Phase 8.12, `mizan_technical_processing_guard()` protects `run_stage_outcome` and `technical_processing_condition`. | Triggers protect against direct SQL mutation, but not against a migration or owner that drops or disables them. |
 | **Application / repository write boundaries** | Repositories expose insert/read operations only for source evidence, outcomes, conditions, packets, and comparison history; no update/delete methods exist for those relations. Run status transitions use a bounded service that touches only operational lifecycle fields before terminal state. Derived rows always carry their `run_id` and links and are written through same-run transactions. | Application discipline can be bypassed by ad hoc scripts unless all access goes through the approved role and interfaces. No code exists yet. |
 | **Transactional persistence** | Each logical write commits atomically with its required parent rows, composite foreign keys, checks, and validation of cross-table invariants; failed writes roll back without altering preserved evidence or prior history. Partial processing commits its produced records with explicit technical conditions and limitations rather than silently dropping or repairing them. | Ordinary foreign keys and checks cannot express every invariant listed in §4.5 and §5; those require explicit transaction/completion validation and tests. Long-running or multi-transaction workflows need safeguards against treating an incomplete run as complete. |
 
@@ -428,7 +477,7 @@ The following states are distinct and must not be collapsed:
 
 `[Project Decision]` `run_comparison` and `run_comparison_item` store the proposed comparison structure and the categories `added`, `dropped`, `changed`, and `regrouped`. The stored structure records a baseline/target run pair, category, and linked outcomes. It does not define a final stable outcome identity algorithm, matching of outcomes across runs, or the rules that classify an item as changed or regrouped. Those remain unresolved under `OQ-004`; `declared_identity_context` is optional provisional context only and cannot be treated as a finalized identity specification.
 
-`[Verified Fact]` Comparison never rewrites outcomes. A difference between runs under `Identical Condition` is recorded as a run-level technical condition, not a financial discrepancy (`PR-060`, `PR-061`, `PR-068`; [run-comparison-design.md](./run-comparison-design.md) §3.4). Comparison rows are insert-once and reference both runs by composite key. The identity definition reference is stored per comparison, so a comparison remains interpretable after a later identity definition changes. The identity **component list** remains open under `OQ-004`; the storage structure does not depend on which components are declared.
+`[Verified Fact]` Comparison never rewrites outcomes. A difference between runs under `Identical Condition` is recorded as a comparison-scoped technical condition in `run_comparison_technical_condition`, not as a financial discrepancy and not as a stage-level `technical_processing_condition` (`PR-060`, `PR-061`, `PR-068`; [run-comparison-design.md](./run-comparison-design.md) §3.4). Comparison rows are insert-once and reference both runs by composite key. The identity definition reference is stored per comparison, so a comparison remains interpretable after a later identity definition changes. The identity **component list** remains open under `OQ-004`; the storage structure does not depend on which components are declared.
 
 `[Project Decision]` Provenance is not a classification input. A pair of outcomes whose `disposition_provenance` values differ is never classified as `changed`, because the difference describes who produced each row, not a financial change (`ADR-011`).
 
@@ -566,3 +615,5 @@ Architecture, domain, product, and business:
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Added comparison comparability state, completion state, limitations, per-run identity definition references, identity key, identity state, boundary, and difference detail to the existing comparison structures; added `unchanged` to the classification check; corrected §7.2 to reference the defined comparison behavior and to scope the open part to the identity component list. Added §1.2 stating the distinction between approval of this design document and approval of the Proposed ADRs it depends on (`ADR-006`–`ADR-010`). No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
 | `2026-12-28` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Added `boundary_outcome.disposition_provenance` (`TEXT`, non-null, no default, `CHECK` in `caller_declared`/`engine_evaluated`) per `ADR-011`; split the outcome-existence and completion rules by provenance; added one-outcome-per-unit immutability, constraint-table entries, a new §9.1 historical data policy, and an upstream traceability row. No matching rule, eligibility rule, Open Question, or other approved decision changed. Project Owner re-review required. |
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded `ADR-012` Phase 8.12 directions: `run_stage_outcome` and `technical_processing_condition` reference `matching_run.matching_run_id`; the existing `reconciliation_run` reference-target token resolves to a `matching_run` row and no separate run aggregate exists; comparison-scoped conditions stay in `run_comparison_technical_condition`. Added §3.2.5 with the exact vocabulary tokens, meanings, scope compatibility, and grounding. Documented the append-only triggers. No approval state or Open Question changed; Project Owner re-review is required. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Project Owner | Approved Phase 8.12 with the exact controlled vocabulary tokens and `STAGE_SCOPE_KINDS` compatibility map in §3.2.5 as implemented. Confirmed the `matching_run` reference and the separation of stage-level and comparison-scoped technical conditions. No runtime behavior or Open Question changed. |

@@ -15,7 +15,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-31` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Related Documents** | [architecture-overview.md](./architecture-overview.md); [system-context-and-boundaries.md](./system-context-and-boundaries.md); [architecture-decisions.md](./architecture-decisions.md); [component-architecture.md](./component-architecture.md); [assumptions-and-constraints.md](../01-business/assumptions-and-constraints.md); [business-requirements.md](../01-business/business-requirements.md); [reconciliation-domain-model.md](../02-domain/reconciliation-domain-model.md); [conservative-matching-rules.md](../02-domain/conservative-matching-rules.md); [discrepancy-and-exception-taxonomy.md](../02-domain/discrepancy-and-exception-taxonomy.md); [product-scope-and-mvp.md](../03-product/product-scope-and-mvp.md); [product-requirements.md](../03-product/product-requirements.md) |
 
@@ -83,6 +83,8 @@ Synthetic CSV inputs (Orders, Payments, Gateway Settlements, Bank Transactions)
 ```
 
 Source Data Preservation occurs before or independently of validation outcomes and implies no physical storage mechanism or schema. Run Management supplies run identity, snapshot, period, and rule/configuration context to processing. Reprocessing and Comparison uses recorded outcomes and run history. Persistence supports retained context without defining a schema.
+
+`[Project Decision]` Phase 8.13 (End-to-End Integration) is approved (`ADR-013`). The implemented application workflow composes the existing stages. The PostgreSQL end-to-end tests use this order: synthetic CSV inputs; matching rule version registration; ingestion and validation snapshot; canonicalization; matching run start; matching execution and default finalization; financial discrepancy analysis; financial exception creation; explicit technical processing records; explicit run comparison; and read-only result retrieval. Matching rule version registration is independent of ingestion and, in those tests, occurs before ingestion. Stage-outcome recording remains explicit. Result retrieval is an application query. It is not a dashboard, public API, or CLI (`OQ-006`).
 
 ### 2.2 Source Data Flow versus Business Financial Lifecycle
 
@@ -1052,3 +1054,5 @@ flowchart TB
 | `2026-12-17` | `Draft / Pending Review` | Documentation / Coding Agent | Refined raw source preservation before validation and invalid/rejected-record traceability, qualified boundary outcomes for financial classification, separated `OQ-004` matching criteria from `OQ-022` timing classification, aligned `OQ-023` narrative with the register classification, and aligned Persistence supporting direction. No identifiers or statuses changed. |
 | `2026-12-28` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the `ADR-011` provenance model in stage H and its separate-dimensions table: each disposition records `engine_evaluated` or `caller_declared`, and a declared outcome is never an evaluated result. No stage, guardrail, Open Question, or status changed. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.13 implemented workflow order, explicit stage recording, and read-only result retrieval. No stage definition, Open Question, or approval status changed. |
+| `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.13 and `ADR-013`. No new interface, comparison-behavior change, or Open Question resolution is approved. |

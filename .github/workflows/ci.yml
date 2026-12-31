@@ -56,6 +56,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Install PostgreSQL client tools
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -72,6 +75,9 @@ jobs:
           python -m alembic upgrade head
           python -m alembic current
           python -m alembic check
+
+      - name: Database health check
+        run: python -m mizan.interfaces.cli.main db-health
 
       - name: Run full test suite
         run: python -m pytest -q --disable-warnings

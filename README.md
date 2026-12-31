@@ -1,8 +1,9 @@
 # MIZAN — Financial Reconciliation & Investigation Engine
 
-> **Design study — architecture and documentation only.** No reconciliation engine, business
-> database table, API endpoint, CLI command, synthetic dataset, or executed verification evidence
-> is implemented yet. The Northstar Commerce scenario below is fictional and illustrative.
+> **Local Developer Tool.** MIZAN implements ingestion, canonicalization, matching,
+> discrepancy analysis, exception management, run comparison, and technical processing
+> against PostgreSQL. There is no public API and no approved production deployment
+> platform. The Northstar Commerce scenario below is fictional and illustrative.
 >
 > **Portfolio overview:** [elhussieny.site/projects/mizan](https://elhussieny.site/projects/mizan)
 
@@ -15,8 +16,9 @@ workflow:
 The project matches records conservatively, keeps every run traceable, and leaves source
 data unchanged. It never makes automatic financial adjustments, refunds, or journal entries.
 
-**Status: initial foundation.** The design documentation is complete for most areas. No
-business logic, database table, API endpoint, CLI command, dataset, or test evidence exists yet.
+**Status: implemented local workflows, not a production service.** Operators use the
+Typer CLI and PostgreSQL. FastAPI is present as a dependency; the API surface is empty.
+Backup retention, availability targets, and a production platform remain owner decisions.
 
 ## Architecture
 
@@ -48,9 +50,8 @@ a real need appears.
 Python 3.11 or newer, PostgreSQL, Polars, FastAPI, Typer, Pytest, Hypothesis, and Docker for
 local development. This list follows the intended stack in `PD-13`.
 
-`ADR-006` (PostgreSQL persistence) and `ADR-007` (Python and Polars) are still **Proposed**.
-The configuration uses them as the intended direction. It adds no ORM, no schema, and no
-driver, because that choice belongs to the persistence design.
+`ADR-006` (PostgreSQL persistence) and `ADR-007` (Python and Polars) are **Accepted**.
+SQLAlchemy 2.x, Psycopg 3, and Alembic implement the database foundation.
 
 ## Local environment
 
@@ -71,7 +72,8 @@ make lint
 make test
 ```
 
-Useful commands: `make help`, `make down`, `make logs`, and `make psql`.
+Useful commands: `make help`, `make down`, `make logs`, `make psql`, `make migrate`,
+`make health`, and `make backup`.
 
 The application container is optional and does not start by default. Use
 `docker compose --profile app up` only when you need it.
@@ -79,9 +81,7 @@ The application container is optional and does not start by default. Use
 ## Database foundation
 
 PostgreSQL runs in Docker, SQLAlchemy 2.x talks to it through the Psycopg 3 driver, and
-Alembic manages the schema version. Only the Alembic version table exists. No MIZAN business
-table is created, because the physical table design is still a proposal and `ADR-006` is
-**Proposed**.
+Alembic manages the schema version. Apply migrations before running workflows.
 
 | Layer | File |
 | :--- | :--- |
@@ -97,6 +97,9 @@ Database commands:
 docker compose up -d postgres      # start PostgreSQL
 python -m alembic current          # show the applied revision
 python -m alembic upgrade head     # apply pending migrations
+python -m mizan.interfaces.cli.main db-health
+python -m mizan.interfaces.cli.main ingest DIRECTORY
+python -m mizan.interfaces.cli.main canonicalize --ingestion-run-id UUID
 pytest -m integration              # run database integration tests
 ```
 
@@ -109,11 +112,12 @@ create it when it is missing. They never point at the developer database.
 
 ## Documentation
 
-The approved documentation is the source of truth and stays unchanged:
+The approved documentation is the source of truth. Operational procedures added in
+Phase 8.14 are draft until the Project Owner reviews them:
 
 - [`docs/DOCUMENTATION_INDEX.md`](docs/DOCUMENTATION_INDEX.md) — navigation and per-folder status.
 - [`docs/DOCUMENTATION_GOVERNANCE.md`](docs/DOCUMENTATION_GOVERNANCE.md) — approval and status rules.
 - [`docs/DOCUMENTATION_STATUS_SNAPSHOT.md`](docs/DOCUMENTATION_STATUS_SNAPSHOT.md) — current status and readiness.
 - [`docs/10-delivery/implementation-readiness-assessment.md`](docs/10-delivery/implementation-readiness-assessment.md) — readiness rating and entry criteria.
-
-Implementation is not authorized. The Project Owner must record the start authorization first.
+- [`docs/10-delivery/operations-runbook.md`](docs/10-delivery/operations-runbook.md) — local startup, backup, restore, and troubleshooting.
+- [`docs/10-delivery/production-readiness-assessment.md`](docs/10-delivery/production-readiness-assessment.md) — Phase 8.14 operational assessment.

@@ -79,6 +79,15 @@ class DatabaseSettings:
         """Return a log-safe description of the target, without credentials."""
         return f"{self.host}:{self.port}/{self.database}"
 
+    def __post_init__(self) -> None:
+        """Reject unusable numeric settings. Password presence is checked at load."""
+        if not 1 <= self.port <= 65535:
+            raise DatabaseConfigurationError("POSTGRES_PORT must be between 1 and 65535.")
+        if self.connect_timeout < 1:
+            raise DatabaseConfigurationError(
+                "MIZAN_DB_CONNECT_TIMEOUT must be a positive whole number of seconds."
+            )
+
     def with_database(self, database: str) -> DatabaseSettings:
         """Return a copy of the settings that points at another database."""
         return DatabaseSettings(
@@ -117,12 +126,19 @@ class DatabaseSettings:
                 "Copy .env.example to .env and set local values."
             )
 
+        password = merged["POSTGRES_PASSWORD"]
+        if not password:
+            raise DatabaseConfigurationError(
+                "Missing database configuration: POSTGRES_PASSWORD. "
+                "Copy .env.example to .env and set local values."
+            )
+
         return cls(
             host=merged["POSTGRES_HOST"].strip(),
             port=_parse_port(merged["POSTGRES_PORT"]),
             database=merged["POSTGRES_DB"].strip(),
             user=merged["POSTGRES_USER"].strip(),
-            password=merged["POSTGRES_PASSWORD"],
+            password=password,
             connect_timeout=connect_timeout,
         )
 
@@ -137,6 +153,9 @@ class DatabaseSettings:
         if not url.host or not url.database or not url.username:
             return None
 
+        if url.password is None or url.password == "":
+            raise DatabaseConfigurationError("DATABASE_URL must include a database password.")
+
         drivername = url.drivername
         if drivername == "postgresql":
             drivername = "postgresql+psycopg"
@@ -146,7 +165,7 @@ class DatabaseSettings:
             port=url.port or 5432,
             database=url.database,
             user=url.username,
-            password=url.password or "",
+            password=url.password,
             connect_timeout=connect_timeout,
             drivername=drivername,
         )

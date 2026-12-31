@@ -20,13 +20,22 @@ from mizan.application.use_cases import (
     IngestionExecutionError,
     IngestionExecutionResult,
 )
-from mizan.infrastructure.database.engine import get_session_factory
+from mizan.infrastructure.database.backup import (
+    DatabaseBackupError,
+    backup_database,
+    restore_database,
+)
+from mizan.infrastructure.database.engine import dispose_engine, get_session_factory
+from mizan.infrastructure.database.health import check_database_health
 from mizan.infrastructure.database.repositories.canonicalization import (
     CanonicalizationRunCreationError,
 )
+from mizan.infrastructure.database.settings import DatabaseConfigurationError, DatabaseSettings
+from mizan.infrastructure.logging import configure_logging
 from mizan.infrastructure.processing.mapping_configuration import (
     MappingConfigurationNotFoundError,
 )
+from mizan.shared.utilities.redaction import redact_text
 
 SessionFactoryProvider = Callable[[], sessionmaker[Session]]
 
@@ -35,6 +44,18 @@ _CANONICALIZATION_INPUT_ERROR_CAUSES = (
     CanonicalizationRunCreationError,
     MappingConfigurationNotFoundError,
 )
+
+
+def _operator_text(value: object) -> str:
+    """Return operator-facing text with configured secrets removed."""
+    extra_secrets: list[str] = []
+    try:
+        settings = DatabaseSettings.from_env()
+    except DatabaseConfigurationError:
+        settings = None
+    if settings is not None:
+        extra_secrets.extend((settings.password, settings.sqlalchemy_url()))
+    return redact_text(str(value), extra_secrets=extra_secrets)
 
 
 def _print_result(result: IngestionExecutionResult) -> None:
@@ -89,7 +110,7 @@ def _print_canonicalization_result(result: CanonicalizationExecutionResult) -> N
 
 
 def _print_canonicalization_error(error: CanonicalizationExecutionError) -> None:
-    typer.echo(f"Canonicalization failed [{error.stage}]: {error}", err=True)
+    typer.echo(f"Canonicalization failed [{error.stage}]: {_operator_text(error)}", err=True)
     if error.canonicalization_run_id is not None:
         typer.echo(
             f"  Canonicalization run ID: {error.canonicalization_run_id}",
@@ -128,6 +149,7 @@ def build_app(*, session_factory_provider: SessionFactoryProvider | None = None)
     @app.callback()
     def _root() -> None:
         """MIZAN local technical workflows."""
+        configure_logging()
 
     @app.command("ingest")
     def ingest(
@@ -188,11 +210,14 @@ def build_app(*, session_factory_provider: SessionFactoryProvider | None = None)
             )
             result = use_case.execute(request)
         except IngestionExecutionError as exc:
-            typer.echo(f"Ingestion failed [{exc.stage}]: {exc}", err=True)
+            typer.echo(f"Ingestion failed [{exc.stage}]: {_operator_text(exc)}", err=True)
             raise typer.Exit(code=2 if exc.stage == "input_validation" else 1) from exc
         except Exception as exc:
-            typer.echo(f"Ingestion failed: {exc}", err=True)
+            typer.echo(f"Ingestion failed: {_operator_text(exc)}", err=True)
             raise typer.Exit(code=1) from exc
+        finally:
+            if session_factory_provider is None:
+                dispose_engine()
         _print_result(result)
 
     @app.command("canonicalize")
@@ -229,12 +254,91 @@ def build_app(*, session_factory_provider: SessionFactoryProvider | None = None)
             _print_canonicalization_error(exc)
             raise typer.Exit(code=_canonicalization_error_exit_code(exc)) from exc
         except Exception as exc:
-            typer.echo(f"Canonicalization failed: {exc}", err=True)
+            typer.echo(f"Canonicalization failed: {_operator_text(exc)}", err=True)
             raise typer.Exit(code=1) from exc
+        finally:
+            if session_factory_provider is None:
+                dispose_engine()
         _print_canonicalization_result(result)
         exit_code = _canonicalization_result_exit_code(result)
         if exit_code != 0:
             raise typer.Exit(code=exit_code)
+
+    @app.command("db-health")
+    def db_health() -> None:
+        """Check that the configured PostgreSQL database is reachable."""
+        result = check_database_health()
+        typer.echo(_operator_text(result.detail))
+        if not result.healthy:
+            raise typer.Exit(code=1)
+
+    @app.command("db-backup")
+    def db_backup(
+        output: Annotated[
+            Path,
+            typer.Option(
+                "--output",
+                help="Destination path for a custom-format PostgreSQL dump.",
+            ),
+        ],
+    ) -> None:
+        """Write a logical dump of the configured database."""
+        try:
+            settings = DatabaseSettings.from_env()
+            written = backup_database(settings, output)
+        except (DatabaseConfigurationError, DatabaseBackupError) as exc:
+            typer.echo(f"Database backup failed: {_operator_text(exc)}", err=True)
+            raise typer.Exit(code=1) from exc
+        except Exception as exc:
+            typer.echo(f"Database backup failed: {_operator_text(exc)}", err=True)
+            raise typer.Exit(code=1) from exc
+        typer.echo(f"Database backup written: {written}")
+        typer.echo(f"  Source: {settings.safe_target}")
+
+    @app.command("db-restore")
+    def db_restore(
+        dump: Annotated[
+            Path,
+            typer.Option(
+                "--dump",
+                exists=True,
+                dir_okay=False,
+                readable=True,
+                help="Custom-format dump created by db-backup.",
+            ),
+        ],
+        target_database: Annotated[
+            str,
+            typer.Option(
+                "--target-database",
+                help="Empty database that will receive the restore.",
+            ),
+        ],
+        allow_configured_database: Annotated[
+            bool,
+            typer.Option(
+                "--allow-configured-database",
+                help="Authorize restore into the configured development database.",
+            ),
+        ] = False,
+    ) -> None:
+        """Restore a dump into an empty isolated database."""
+        try:
+            settings = DatabaseSettings.from_env()
+            restored = restore_database(
+                settings,
+                dump,
+                target_database=target_database,
+                configured_database=settings.database,
+                allow_configured_database=allow_configured_database,
+            )
+        except (DatabaseConfigurationError, DatabaseBackupError) as exc:
+            typer.echo(f"Database restore failed: {_operator_text(exc)}", err=True)
+            raise typer.Exit(code=1) from exc
+        except Exception as exc:
+            typer.echo(f"Database restore failed: {_operator_text(exc)}", err=True)
+            raise typer.Exit(code=1) from exc
+        typer.echo(f"Database restore completed: {settings.host}:{settings.port}/{restored}")
 
     return app
 

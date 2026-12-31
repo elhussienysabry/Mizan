@@ -16,7 +16,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-29` |
+| **Last Updated** | `2026-12-31` |
 | **Revision Review** | Approved by Project Owner on `2026-12-29` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [canonical-processing-design.md](./canonical-processing-design.md) (`Approved`) |
@@ -224,6 +224,14 @@ The Project Owner approved preparing these recommendations. They are not impleme
 
 `[Verified Fact]` The approved policy does not make an unavailable source field available. Policy approval and source capability stay separate.
 
+### 7.4 Phase 8.13 matching rule version registration and result retrieval
+
+`[Project Decision]` Phase 8.13 (End-to-End Integration) is approved (`ADR-013`). Matching remains read-only and continues to apply the approved Phase 8.7 and Phase 8.8 rules. Phase 8.13 adds no matching rule, tolerance, ranking, score, or candidate-selection policy.
+
+`[Verified Fact]` `RegisterMatchingRuleVersionUseCase` is the application path that registers one immutable matching rule configuration version. It builds the payload with the existing matching-rule builder, validates it with the existing validator, reuses an identical existing version label, and rejects a conflicting definition for the same label. It invents no rule content.
+
+`[Verified Fact]` After matching execution, `GetMatchingRunResultUseCase` returns stored comparison units, including one-sided eligible, ineligible, and undetermined units, and stored boundary outcomes with provenance and linked evidence-packet identifiers. The query does not evaluate matching and does not write outcomes.
+
 ---
 
 ## 8. References
@@ -262,3 +270,5 @@ Architecture, product, and business:
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the Project Owner-approved Phase 8.7 final policy package. Converted the boundary and Open Question proposals into Project Decisions. Added §7.2 Phase 8.8 supported-boundary matrix and §7.3 source-contract recommendations. External source changes remain unimplemented. No code, schema, migration, or application behavior changed. Project Owner re-review required. |
 | `2026-12-29` | `Approved` | Project Owner | Approved the revised Phase 8.7 document and accepted `ADR-006` and `ADR-007`. Updated the technology-direction note. No code, schema, migration, or application behavior changed. |
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Clarified in §7.2 that each declared scope in the run binds one gateway and one bank account. Updated active ADR status references for `ADR-006` and `ADR-007`. No boundary scope, policy, status, or approval changed. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded Phase 8.13 matching rule version registration and read-only result retrieval in §7.4. No matching rule, tolerance, criterion, composition rule, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Project Owner | Formal approval of Phase 8.13 and `ADR-013`, including application registration of matching rule versions. No matching rule or Open Question changed. |

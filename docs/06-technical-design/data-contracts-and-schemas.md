@@ -16,12 +16,12 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-31` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [physical-database-design.md](./physical-database-design.md) (`Approved`) |
 | **Primary Upstream Sources** | Data Architecture, Domain, Architecture, Product, and Business documents listed in §7 |
 
-This document is `Approved`. All contract names, field groups, type choices, and version identifiers are proposals pending review. They are not final JSON Schemas, SQL DDL, Python classes, or API specifications. `ADR-006` and `ADR-007` are **Accepted** on `2026-12-29`; `ADR-008`–`ADR-010` remain **Proposed**. `ADR-011` (Boundary Outcome Provenance) is **Accepted** and controls the provenance field on the Boundary Outcome Contract.
+This document is `Approved`. All contract names, field groups, type choices, and version identifiers are proposals pending review. They are not final JSON Schemas, SQL DDL, Python classes, or API specifications. `ADR-006` and `ADR-007` are **Accepted** on `2026-12-29`; `ADR-008`–`ADR-010` remain **Proposed**. `ADR-011` (Boundary Outcome Provenance) is **Accepted** and controls the provenance field on the Boundary Outcome Contract. `ADR-012` (Technical Processing Path and Run Reference, Phase 8.12) is **Accepted** on `2026-12-31`, including its exact controlled vocabularies and compatibility map.
 
 ### 1.2 Purpose and Scope
 
@@ -80,11 +80,13 @@ This document is `Approved`. All contract names, field groups, type choices, and
 `[Verified Fact]` **Separate issue recorded `2026-12-28`, not fixed here.** This row names a `boundary_outcome_member` relation. No such relation exists in [physical-database-design.md](./physical-database-design.md) §3.2.3, in the implemented matching models, or in migration `20261228_0004`. The real structure is `match_group` and `candidate_set`, each with its own member relation. The mapping is therefore inconsistent. It is outside the `ADR-011` amendment and is left unchanged for Project Owner review.
 | Evidence Reference Contract | `evidence_packet`, `evidence_reference`, `reference_target` |
 | Comparison Result Contract | `run_comparison`, `run_comparison_item` |
-| Reconciliation Run Context Contract | `reconciliation_run`, `rule_configuration_version` |
+| Reconciliation Run Context Contract | `processing_run`, `canonicalization_run`, `matching_run`, `rule_configuration_version` |
 
 `[Verified Fact]` The mapping is one-directional and does not imply that every contract field has a column, or that every relation belongs to exactly one contract. `run_stage_outcome` and `technical_processing_condition` carry stage and technical context across several contracts.
 
 `[Verified Fact]` Run status, stage-level processing outcome, boundary-level disposition, financial conditions, and technical conditions are separate dimensions. A `Candidate Set` is never a `Match Group`, an `Ambiguous Candidate` is never a `Confirmed Match`, and a technical failure is never a financial discrepancy.
+
+`[Project Decision]` **Run reference (Phase 8.12).** The implementation separates three run identities: `processing_run.run_id`, `canonicalization_run.canonicalization_run_id`, and `matching_run.matching_run_id`. Matching, exception, comparison, and technical processing records reference the existing `matching_run` aggregate through `matching_run_id`; no separate `reconciliation_run` relation exists. `reconciliation_run` is a reference-target token only: it resolves to an existing `matching_run` row and does not represent a separate aggregate or database entity. The older `reconciliation_run` / `run_id` wording in the contract descriptions above is conceptual run context and does not introduce a second run entity (`ADR-012`). Phase 8.12 is formally approved, including the exact controlled vocabularies and compatibility map in [physical-database-design.md](./physical-database-design.md) §3.2.5.
 
 ---
 
@@ -98,7 +100,7 @@ This document is `Approved`. All contract names, field groups, type choices, and
 
 **Financial amounts and currency.** Each financial amount carries its financial concept (for example order value, captured amount, settlement gross, net payout, or bank credit), an exact decimal value, `EGP` currency, and availability state. Original source amount text remains in the raw record. Binary floating point and silent rounding are prohibited; documented components and unexplained residuals remain distinct. Final precision, scale, and rounding rules remain pending approval.
 
-**Run and snapshot identity.** Source files and raw records reference their snapshot. The run context binds one `run_id` to one snapshot and one rule/configuration version. Every derived record carries or resolves to `run_id`; records from different runs or snapshots must not be mixed. Reprocessing creates a new run with a new identity and retains earlier runs.
+**Run and snapshot identity.** Source files and raw records reference their snapshot. The run context binds one execution to one snapshot and one rule/configuration version. Matching and technical processing records resolve to `matching_run.matching_run_id`; ingestion and canonicalization records resolve to their own run identities (`processing_run.run_id` and `canonicalization_run.canonicalization_run_id`). Every derived record carries or resolves to its run; records from different runs or snapshots must not be mixed. Reprocessing creates a new run with a new identity and retains earlier runs.
 
 **Contract versioning.** Each contract identifies its contract name and version in proposed metadata carried at the boundary, and historical outputs remain associated with the version that produced them. Changes should be additive where practical; a breaking change requires a new contract version. Contract versions, database schema versions, rule/configuration versions, and configuration format versions are separate concerns.
 
@@ -187,3 +189,5 @@ Architecture, domain, product, and business:
 | `2026-12-22` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Heading-level correction: raised §3.1 from `####` to `###` so it sits directly under `## 3`, without changing its content or any contract. No decision, ADR status, Open Question, identifier, or approval status changed; Project Owner re-review required. |
 | `2026-12-28` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Added `disposition_provenance` (`caller_declared` / `engine_evaluated`) to the Boundary Outcome Contract and to contract validation, per `ADR-011`. Recorded the `boundary_outcome_member` mapping inconsistency in §3.1 as a separate issue and left it unfixed. No other contract, rule, Open Question, or approval status changed; Project Owner re-review required. |
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded `ADR-012` Phase 8.12 run-reference direction: matching and technical processing records reference `matching_run` through `matching_run_id`; the run context mapping now names `processing_run`, `canonicalization_run`, and `matching_run`. No contract field, decision, Open Question, or approval status changed; Project Owner re-review is required. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Project Owner | Formal approval of Phase 8.12 and `ADR-012`, including the `matching_run` run reference, the `reconciliation_run` reference-target clarification, and the exact controlled vocabularies and compatibility map. No contract field or Open Question changed. |

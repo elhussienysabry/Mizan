@@ -1,6 +1,6 @@
 # Development image for MIZAN.
-# It installs the package in editable mode. No application entry point exists yet,
-# because no business logic is implemented.
+# It installs the package in editable mode and runs as a non-root user.
+# The default command prints the package version. Use the CLI for workflows.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -20,5 +20,5 @@ RUN adduser --disabled-password --gecos "" --uid 1000 mizan \
  && chown -R mizan:mizan /app
 USER mizan
 
-# Placeholder command: it only checks that the package imports.
+# Default command: confirm that the package imports. Use the CLI for workflows.
 CMD ["python", "-c", "import mizan; print(mizan.__version__)"]

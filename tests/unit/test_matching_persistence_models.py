@@ -176,6 +176,8 @@ def test_repository_exposes_no_update_or_delete_operation() -> None:
         "create_run",
         "finalize_run",
         "get_run",
+        "list_boundary_outcomes",
+        "list_comparison_units",
         "record_boundary_evaluation",
         "record_comparison_units",
         "record_declared_boundary_outcomes",

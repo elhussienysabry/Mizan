@@ -55,3 +55,16 @@ def get_engine() -> Engine:
 def get_session_factory() -> sessionmaker[Session]:
     """Return the process-wide session factory."""
     return build_session_factory(get_engine())
+
+
+def dispose_engine() -> None:
+    """Dispose the process-wide engine and clear cached factories."""
+    if get_engine.cache_info().currsize:
+        try:
+            get_engine().dispose()
+        finally:
+            get_session_factory.cache_clear()
+            get_engine.cache_clear()
+        return
+    get_session_factory.cache_clear()
+    get_engine.cache_clear()

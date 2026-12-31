@@ -16,12 +16,12 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-28` |
+| **Last Updated** | `2026-12-31` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [ingestion-and-validation-design.md](./ingestion-and-validation-design.md), [canonical-processing-design.md](./canonical-processing-design.md), [matching-engine-design.md](./matching-engine-design.md) (`Approved`) |
 | **Primary Upstream Sources** | Architecture, Domain, Data Architecture, Product, and Business documents listed in §8 |
 
-This document is `Approved`. It defines proposed execution coordination and run-level behavior, not an orchestration framework, run-state enumeration, interface design, or implementation. PostgreSQL persistence and Python/Polars processing are accepted directions (`ADR-006`, `ADR-007`, `2026-12-29`); explicit run identity and controlled reprocessing remain **Proposed** under `ADR-010`.
+This document is `Approved`. It defines proposed execution coordination and run-level behavior, not an orchestration framework, run-state enumeration, interface design, or implementation. PostgreSQL persistence and Python/Polars processing are accepted directions (`ADR-006`, `ADR-007`, `2026-12-29`); explicit run identity and controlled reprocessing remain **Proposed** under `ADR-010`. Phase 8.13 (End-to-End Integration) is formally approved under `ADR-013`.
 
 ### 1.2 Purpose and Scope
 
@@ -65,6 +65,30 @@ flowchart TB
 | **8. Complete the run** | Record the execution status achieved, incomplete stages, processing coverage, and every limitation, technical condition, and partial result. Run completion never hides or changes recorded outcomes and must not present partial execution as full success. | `PR-062`; [data-flow-and-processing-architecture.md](../04-architecture/data-flow-and-processing-architecture.md) §3.K |
 
 `[Verified Fact]` A run's completion status is a statement about execution, not a statement about financial correctness. Reprocessing the same snapshot and rule version creates a distinct run and preserves prior run history. This document ends at recorded outcomes. Comparing two runs is a separate declared operation defined in [run-comparison-design.md](./run-comparison-design.md); execution neither triggers it automatically nor depends on it.
+
+### 2.1 Phase 8.13 implemented workflow
+
+`[Project Decision]` Phase 8.13 (End-to-End Integration) is approved (`ADR-013`). The implemented application path composes existing use cases. It does not introduce a workflow engine, public API, CLI, or dashboard.
+
+`[Verified Fact]` The PostgreSQL end-to-end tests execute the following order:
+
+1. Synthetic CSV inputs are written for the five source files.
+2. `RegisterMatchingRuleVersionUseCase` registers one immutable matching rule version.
+3. Ingestion and validation preserve the files and produce one input snapshot.
+4. Canonicalization produces canonical records from valid preserved records.
+5. Matching run start binds snapshot, ingestion run, canonicalization run, rule version, and declared boundaries.
+6. Matching execution evaluates eligible units and, by default, finalizes the matching run.
+7. Financial discrepancy analysis records conditions for engine-evaluated outcomes.
+8. Financial exception creation records exceptions against those conditions.
+9. Technical processing records are written only when a caller explicitly records a stage outcome or technical condition.
+10. Run comparison is requested explicitly after both runs are finalized.
+11. `GetMatchingRunResultUseCase` retrieves the matching-run result view. Comparison results are retrieved through the existing comparison query.
+
+`[Verified Fact]` Matching rule version registration is independent of ingestion. The end-to-end tests register the rule version before ingestion. Matching run start requires the registered rule version, the snapshot, the ingestion run, and the canonicalization run.
+
+`[Verified Fact]` Stage-outcome recording is not automatic. Matching execution, discrepancy analysis, and exception creation do not write `run_stage_outcome` or `technical_processing_condition` rows. Those rows appear in the result view only after explicit recording.
+
+`[Verified Fact]` The coherent result view is `MatchingRunResult`. It is read-only. It keeps these dimensions separate: run status and lifecycle fields; comparison units by boundary and eligibility; boundary outcomes and provenance; financial discrepancy conditions and typed amount roles; technical stage outcomes and technical conditions; and financial exception records. It computes no KPI, score, or financial conclusion. Immutable exception history remains on the existing exception-detail query. Run comparison results remain on the existing comparison query.
 
 ---
 
@@ -114,6 +138,10 @@ The five result dimensions below are distinct and must never be treated as inter
 
 `[Verified Fact]` A completed run can carry `Unmatched / Exception` and `Ambiguous Candidate` boundary dispositions alongside technical conditions and partial stage coverage. These coexist as separate records; the run status must not mask them, and no automatic closure, write-off, or financial action follows from any combination.
 
+`[Project Decision]` Phase 8.12 (Technical Processing Path) is approved (`ADR-012`). The stage processing outcomes and stage-level technical conditions defined here are stored in `run_stage_outcome` and `technical_processing_condition`, referencing `matching_run` through `matching_run_id`. The approved stage names, processing outcomes, scope kinds, and compatibility map are in [physical-database-design.md](./physical-database-design.md) §3.2.5. Comparison-scoped technical conditions, such as an `Identical Condition` difference between runs, are recorded in the Phase 8.11 comparison table `run_comparison_technical_condition`. They belong to one comparison and have a comparison-specific ownership and lifecycle; they are not stage-level processing conditions and must not be stored in `technical_processing_condition`. The two models are not merged.
+
+`[Project Decision]` Phase 8.13 (End-to-End Integration) is approved (`ADR-013`). `GetMatchingRunResultUseCase` reads the stored dimensions above for one matching run and returns them as separate fields. The query writes nothing. Boundary outcomes remain distinct from stage processing outcomes. Financial discrepancy conditions remain distinct from technical processing conditions.
+
 ---
 
 ## 6. Traceability
@@ -124,7 +152,7 @@ Every execution result is stored as a MIZAN-derived record linked to its executi
 | :--- | :--- |
 | **Run ID** | Every stage result, technical condition, unit, boundary outcome, and evidence packet references the run that produced it. |
 | **Input snapshot** | Each run binds to one fixed snapshot; every raw record, source file, and canonical record traces to that snapshot and is not shared silently with a different snapshot. |
-| **Rule/configuration version** | Each run binds to one immutable rule/configuration version. Run-scoped execution records inherit their rule-version context through their `run_id` relationship to `reconciliation_run`; no duplicated `rule_version_id` column is required on every derived table. Applied rules carry provisional labeling where applicable. |
+| **Rule/configuration version** | Each run binds to one immutable rule/configuration version. Matching and technical processing records inherit their rule-version context through their `matching_run_id` relationship to `matching_run`; no duplicated `rule_version_id` column is required on every derived table. Applied rules carry provisional labeling where applicable. |
 | **Source evidence** | Canonical records trace to preserved raw records, source files, and source locations where available; boundary evidence packets trace through participating canonical records to the same preserved evidence. |
 | **Comparison units** | Every boundary disposition links to the exact unit evaluated, including its member canonical records and composition (`1:1`, `1:N`, `N:1`). |
 | **Boundary outcomes** | Outcomes, evidence packets, and any derived discrepancy conditions link back to their unit, boundary, and run, and every outcome records its producing path as `disposition_provenance`. Conditions never replace the outcome record. |
@@ -196,3 +224,7 @@ Product and business:
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Stated that execution ends at recorded outcomes and that comparison is the separate operation in `run-comparison-design.md`; narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
 | `2026-12-28` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the `ADR-011` provenance model: §1.2 scope note, §2 step 7 and completion-diagram wording, the §5 boundary-disposition row, and the §6 outcome traceability row. Evaluated coverage is separated from declared outcomes. No execution rule, matching rule, or Open Question changed. Project Owner re-review required. |
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded `ADR-012` Phase 8.12 directions: run-scoped matching and technical processing records reference `matching_run_id` to `matching_run`; comparison-scoped technical conditions stay in `run_comparison_technical_condition` and are separate from stage-level `technical_processing_condition`. No execution rule, Open Question, or approval status changed; Project Owner re-review is required. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Project Owner | Formal approval of Phase 8.12 and `ADR-012`, including the exact controlled vocabularies and compatibility map in physical database design §3.2.5. Confirmed the separate ownership and lifecycle of stage-level `technical_processing_condition` and comparison-scoped `run_comparison_technical_condition`. No execution rule or Open Question changed. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the approved Phase 8.13 implemented workflow, the read-only `MatchingRunResult` view, explicit stage-outcome recording, and the separate retrieval of exception history and run comparison. No execution rule, Open Question, or approval status changed; Project Owner re-review is required. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Project Owner | Formal approval of Phase 8.13 and `ADR-013`. Confirmed end-to-end integration of the existing workflow and the read-only result view. No execution rule or Open Question changed. |

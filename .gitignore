@@ -27,6 +27,8 @@ coverage.xml
 *.db
 *.sqlite3
 *.duckdb
+*.dump
+backups/
 data/local/
 artifacts/
 logs/

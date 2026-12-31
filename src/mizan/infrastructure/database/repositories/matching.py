@@ -43,11 +43,15 @@ from mizan.domain.matching.contracts import (
     EvidencePacket,
     EvidenceReference,
     EvidenceTargetKind,
+    MatchingContractError,
     MemberSide,
     ProvenanceSource,
     ReconciliationBoundary,
     RelationshipComposition,
     UnitEligibility,
+)
+from mizan.domain.matching.contracts import (
+    ComparisonUnitMember as ComparisonUnitMemberContract,
 )
 from mizan.domain.matching.rules import MatchingRuleValidationError
 from mizan.infrastructure.database.engine import session_scope
@@ -156,6 +160,36 @@ class RecordedBoundaryOutcomeRecord:
     match_group_id: uuid.UUID | None = None
     candidate_set_id: uuid.UUID | None = None
     composition_member_record_ids: tuple[uuid.UUID, ...] = ()
+
+
+@dataclass(frozen=True)
+class ComparisonUnitRead:
+    """Read view of one stored comparison unit, including one-sided units."""
+
+    comparison_unit_id: uuid.UUID
+    matching_run_id: uuid.UUID
+    boundary: ReconciliationBoundary
+    composition: RelationshipComposition
+    eligibility: UnitEligibility
+    eligibility_basis: str | None
+    recorded_at: datetime
+    members: tuple[ComparisonUnitMemberContract, ...]
+
+
+@dataclass(frozen=True)
+class BoundaryOutcomeRead:
+    """Read view of one stored boundary outcome with its comparison unit link."""
+
+    boundary_outcome_id: uuid.UUID
+    matching_run_id: uuid.UUID
+    comparison_unit_id: uuid.UUID
+    boundary: ReconciliationBoundary
+    disposition: BoundaryDisposition
+    disposition_provenance: ProvenanceSource
+    reason_code: str | None
+    unresolved_marker: str | None
+    recorded_at: datetime
+    evidence_packet_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -506,6 +540,27 @@ def _derive_final_status(
     return "COMPLETED", None
 
 
+def _read_unit_member(
+    boundary: ReconciliationBoundary,
+    canonical_record_id: uuid.UUID,
+    canonical_record_type: str,
+) -> ComparisonUnitMemberContract:
+    if canonical_record_type in boundary.first_stage_record_types:
+        side = MemberSide.FIRST_STAGE
+    elif canonical_record_type in boundary.second_stage_record_types:
+        side = MemberSide.SECOND_STAGE
+    else:
+        raise MatchingIntegrityError(
+            f"member record type {canonical_record_type!r} does not belong to boundary "
+            f"{boundary.value!r}"
+        )
+    return ComparisonUnitMemberContract(
+        canonical_record_id=canonical_record_id,
+        canonical_record_type=canonical_record_type,
+        side=side,
+    )
+
+
 def _owns_outcome(session: Session, model: type[object], boundary_outcome_id: uuid.UUID) -> bool:
     """Return True when the composition table already owns the given outcome."""
     rows = session.scalars(
@@ -601,6 +656,123 @@ class MatchingRepository:
                     f"rule configuration version not found: {row.rule_version_id}"
                 )
             return _to_run_record(row, rule_version)
+
+    def list_comparison_units(self, matching_run_id: uuid.UUID) -> tuple[ComparisonUnitRead, ...]:
+        """Read all comparison units and members of one run in deterministic order."""
+        with self._session_factory() as session:
+            unit_rows = list(
+                session.scalars(
+                    select(ComparisonUnitModel)
+                    .where(ComparisonUnitModel.matching_run_id == matching_run_id)
+                    .order_by(ComparisonUnitModel.boundary, ComparisonUnitModel.comparison_unit_id)
+                ).all()
+            )
+            if not unit_rows:
+                return ()
+            member_rows = list(
+                session.scalars(
+                    select(ComparisonUnitMember)
+                    .where(ComparisonUnitMember.matching_run_id == matching_run_id)
+                    .order_by(
+                        ComparisonUnitMember.comparison_unit_id,
+                        ComparisonUnitMember.canonical_record_id,
+                    )
+                ).all()
+            )
+            record_ids = tuple({row.canonical_record_id for row in member_rows})
+            record_types = {
+                record_id: record_type
+                for record_id, record_type in session.execute(
+                    select(
+                        CanonicalRecord.canonical_record_id,
+                        CanonicalRecord.canonical_record_type,
+                    ).where(CanonicalRecord.canonical_record_id.in_(record_ids))
+                ).all()
+            }
+            members_by_unit: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = {}
+            for row in member_rows:
+                record_type = record_types.get(row.canonical_record_id)
+                if record_type is None:
+                    raise MatchingIntegrityError(
+                        "comparison unit member references a missing canonical record: "
+                        f"{row.canonical_record_id}"
+                    )
+                members_by_unit.setdefault(row.comparison_unit_id, []).append(
+                    (row.canonical_record_id, record_type)
+                )
+
+            units: list[ComparisonUnitRead] = []
+            for row in unit_rows:
+                try:
+                    boundary = ReconciliationBoundary(row.boundary)
+                    members = tuple(
+                        _read_unit_member(boundary, record_id, record_type)
+                        for record_id, record_type in members_by_unit.get(
+                            row.comparison_unit_id, []
+                        )
+                    )
+                    units.append(
+                        ComparisonUnitRead(
+                            comparison_unit_id=row.comparison_unit_id,
+                            matching_run_id=row.matching_run_id,
+                            boundary=boundary,
+                            composition=RelationshipComposition(row.composition),
+                            eligibility=UnitEligibility(row.eligibility_state),
+                            eligibility_basis=row.eligibility_basis,
+                            recorded_at=row.recorded_at,
+                            members=members,
+                        )
+                    )
+                except (ValueError, MatchingContractError) as exc:
+                    raise MatchingIntegrityError(
+                        f"stored comparison unit {row.comparison_unit_id} is invalid: {exc}"
+                    ) from exc
+            return tuple(units)
+
+    def list_boundary_outcomes(self, matching_run_id: uuid.UUID) -> tuple[BoundaryOutcomeRead, ...]:
+        """Read all boundary outcomes of one run in deterministic order."""
+        with self._session_factory() as session:
+            outcome_rows = list(
+                session.scalars(
+                    select(BoundaryOutcome)
+                    .where(BoundaryOutcome.matching_run_id == matching_run_id)
+                    .order_by(
+                        BoundaryOutcome.boundary,
+                        BoundaryOutcome.comparison_unit_id,
+                        BoundaryOutcome.boundary_outcome_id,
+                    )
+                ).all()
+            )
+            packet_rows = list(
+                session.scalars(
+                    select(EvidencePacketModel).where(
+                        EvidencePacketModel.matching_run_id == matching_run_id
+                    )
+                ).all()
+            )
+        packet_by_outcome = {row.boundary_outcome_id: row.evidence_packet_id for row in packet_rows}
+        outcomes: list[BoundaryOutcomeRead] = []
+        for row in outcome_rows:
+            try:
+                outcomes.append(
+                    BoundaryOutcomeRead(
+                        boundary_outcome_id=row.boundary_outcome_id,
+                        matching_run_id=row.matching_run_id,
+                        comparison_unit_id=row.comparison_unit_id,
+                        boundary=ReconciliationBoundary(row.boundary),
+                        disposition=BoundaryDisposition(row.disposition),
+                        disposition_provenance=ProvenanceSource(row.disposition_provenance),
+                        reason_code=row.reason_code,
+                        unresolved_marker=row.unresolved_marker,
+                        recorded_at=row.recorded_at,
+                        evidence_packet_id=packet_by_outcome.get(row.boundary_outcome_id),
+                    )
+                )
+            except ValueError as exc:
+                raise MatchingIntegrityError(
+                    f"stored boundary outcome {row.boundary_outcome_id} is invalid: {exc}"
+                ) from exc
+        return tuple(outcomes)
 
     def create_comparison_unit(self, unit: ComparisonUnit, *, recorded_at: datetime) -> None:
         """Insert one comparison unit with its members in one transaction."""
@@ -1265,6 +1437,8 @@ class MatchingRepository:
 
 
 __all__ = [
+    "BoundaryOutcomeRead",
+    "ComparisonUnitRead",
     "FinalizedMatchingRunRecord",
     "MatchingIntegrityError",
     "MatchingPersistenceError",

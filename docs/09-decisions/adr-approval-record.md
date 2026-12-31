@@ -15,7 +15,7 @@ The ADR content stays where it is written: [architecture-decisions.md](../04-arc
 
 **In Scope:**
 
-- `ADR-001` to `ADR-010` and their recorded status.
+- `ADR-001` to `ADR-013` and their recorded status.
 - The relationship between document approval and decision approval.
 - The other proposed decisions outside the ADR register, recorded only as a pointer.
 - Follow-up needed before each decision is treated as approved.
@@ -37,7 +37,7 @@ The ADR content stays where it is written: [architecture-decisions.md](../04-arc
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` (`PD-01`, `CN-11`) |
 | **Review Workstream** | Architecture approval review. This is this folder's activity inside the current phase, not a new project phase. |
-| **Last Updated** | `2026-12-29` |
+| **Last Updated** | `2026-12-31` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 
@@ -47,7 +47,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 
 ## 4. Context
 
-`[Verified Fact]` Ten ADRs exist, `ADR-001` to `ADR-010`. They are held in `04-architecture/architecture-decisions.md`, not in `09-decisions/`. [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) previously named an `08-decisions/` folder that does not exist; that legacy path reference has been corrected to the approved folder structure (`09-decisions/` for review records, with ADR content still in `04-architecture/architecture-decisions.md`). Moving the ADR records remains a Project Owner decision.
+`[Verified Fact]` Thirteen ADRs exist, `ADR-001` to `ADR-013`. They are held in `04-architecture/architecture-decisions.md`, not in `09-decisions/`. [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) previously named an `08-decisions/` folder that does not exist; that legacy path reference has been corrected to the approved folder structure (`09-decisions/` for review records, with ADR content still in `04-architecture/architecture-decisions.md`). Moving the ADR records remains a Project Owner decision.
 
 `[Verified Fact]` **Two separate facts about the holding document.** They must not be confused:
 
@@ -84,8 +84,11 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | `ADR-008` | Separation of Business Reconciliation Outcomes and Technical Processing Outcomes | **Proposed** | Report technical processing conditions separately from financial reconciliation outcomes. A failed input is not a discrepancy. | Error handling, execution, exceptions, reporting, audit | `OQ-017`, `OQ-005` | **No.** Proposed; not approved. | Project Owner review. The design already applies the separation as a proposed direction. |
 | `ADR-009` | Evidence and Provenance as First-Class Architectural Concerns | **Proposed** | Store evidence and provenance with every outcome: source references, original values, missing evidence, run context. | Evidence management, persistence, lineage, audit, investigation | `OQ-006`, `OQ-025`, `OQ-004` | **No.** Proposed; not approved. | Project Owner review. |
 | `ADR-010` | Explicit Run Identity and Controlled Reprocessing | **Proposed** | Give each run a stable identity bound to snapshot and rule version. Preserve history. Reprocessing is a new run. | Run management, persistence, comparison, reliability, audit | `OQ-025`, `OQ-023`, `OQ-022` | **No.** Proposed; not approved. | Project Owner review. |
+| `ADR-011` | Boundary Outcome Provenance | **Accepted** (Project Owner, `2026-12-28`) | Every persisting boundary outcome records `disposition_provenance` as `caller_declared` or `engine_evaluated`, with no default. | Boundary outcomes, persistence, run comparison, evidence | `OQ-004`, `OQ-006`, `OQ-025` | **Yes.** Accepted on `2026-12-28`. | No owner decision remains for the decision; implementation follows the approved amendment. |
+| `ADR-012` | Technical Processing Path and Run Reference (Phase 8.12) | **Accepted** (Project Owner, `2026-12-31`) | Phase 8.12 is formally approved with the Technical Processing Path scope. Stage outcomes and technical conditions reference `matching_run.matching_run_id`; `reconciliation_run` is only the reference-target token resolving to a `matching_run` row; stage-level conditions stay in `technical_processing_condition` and comparison-scoped conditions stay in `run_comparison_technical_condition`; the exact controlled vocabularies and `STAGE_SCOPE_KINDS` map in physical design §3.2.5 are approved as implemented. | Technical processing tables, run reference, comparison conditions, physical design | `OQ-017`, `OQ-005` | **Yes.** Accepted on `2026-12-31`, including the exact vocabularies and compatibility map. | None. Implement the approved decisions without runtime vocabulary change. |
+| `ADR-013` | End-to-End Integration (Phase 8.13) | **Accepted** (Project Owner, `2026-12-31`) | Phase 8.13 is formally approved with the End-to-End Integration scope: matching rule version registration through an application use case; read-only retrieval of a coherent matching run result; integration of the existing workflow; PostgreSQL end-to-end testing with synthetic CSV inputs; and verification of lineage, provenance, partial processing, idempotency, and source-data preservation. Existing persistence is reused. No migration is required. `Q-1`–`Q-3` remain pending. | Application use cases, read-only result retrieval, end-to-end verification | `OQ-006`; `Q-1`, `Q-2`, `Q-3` | **Yes.** Accepted on `2026-12-31` for the Phase 8.13 scope. | None for the approved scope. Do not add a public API, dashboard, automatic stage recording, or comparison-behavior change. |
 
-`[Verified Fact]` `ADR-006`, `ADR-007`, and `ADR-011` carry the status `Accepted`. No ADR carries `Superseded`.
+`[Verified Fact]` `ADR-006`, `ADR-007`, `ADR-011`, `ADR-012`, and `ADR-013` carry the status `Accepted`. `ADR-012` accepts the Phase 8.12 scope, run reference, comparison separation, and exact controlled vocabularies and compatibility map. `ADR-013` accepts the Phase 8.13 End-to-End Integration scope. No ADR carries `Superseded`.
 
 ### 5.3 Summary by Status
 
@@ -95,12 +98,12 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | :--- | :---: | :--- |
 | **Recorded — Established Project Decision** (restates an existing `PD-NNN`) | 5 | `ADR-001`, `ADR-002`, `ADR-003`, `ADR-004`, `ADR-005` |
 | **Proposed** | 3 | `ADR-008`, `ADR-009`, `ADR-010` |
-| **Accepted** (Project Owner) | 2 | `ADR-006`, `ADR-007` |
+| **Accepted** (Project Owner) | 5 | `ADR-006`, `ADR-007`, `ADR-011`, `ADR-012`, `ADR-013` |
 | **Superseded** | 0 | — |
 | **Deferred** | 0 | — |
-| **Total** | 10 | `ADR-001`–`ADR-010` |
+| **Total** | 13 | `ADR-001`–`ADR-013` |
 
-**Approved decisions.** `[Verified Fact]` `ADR-006` and `ADR-007` are `Accepted` by the Project Owner on `2026-12-29`. Five ADR records restate decisions that are already Project Decisions in the baseline: `PD-12`, `PD-09`, `PD-08`, `PD-11`, and `PD-10` (`ADR-001` to `ADR-005`). Those baseline decisions stay binding. The ADR records that restate them have no ADR-level approval entry, and the file metadata still reads `Draft / Pending Review` (§4).
+**Approved decisions.** `[Verified Fact]` `ADR-006` and `ADR-007` are `Accepted` by the Project Owner on `2026-12-29`. `ADR-011` is `Accepted` on `2026-12-28`. `ADR-012` is formally `Accepted` on `2026-12-31` for Phase 8.12, including its scope, run reference, condition separation, and exact controlled vocabularies and compatibility map. `ADR-013` is formally `Accepted` on `2026-12-31` for Phase 8.13 End-to-End Integration. Five ADR records restate decisions that are already Project Decisions in the baseline: `PD-12`, `PD-09`, `PD-08`, `PD-11`, and `PD-10` (`ADR-001` to `ADR-005`). Those baseline decisions stay binding. The ADR records that restate them have no ADR-level approval entry, and the file metadata still reads `Draft / Pending Review` (§4).
 
 **Proposed decisions.** `[Verified Fact]` Three ADRs are `Proposed`: `ADR-008`, `ADR-009`, and `ADR-010`. None may be presented as approved, and none is approved by documentation work in another folder.
 
@@ -112,6 +115,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 | :--- | :--- | :--- |
 | `ADR-001` to `ADR-005` | Already made. Each record restates a binding Project Decision (`PD-08` to `PD-12`), and those decisions are not made again. | An approval entry on the ADR record. The `ADR-001` dependency-direction principles are approved in principle in component-architecture §11.3; package mapping is deferred. |
 | `ADR-006`, `ADR-007` | Made and accepted on `2026-12-29`. | No owner decision remains. Schema and migration design remain separate. |
+| `ADR-011`, `ADR-012`, `ADR-013` | Made and accepted on `2026-12-28` and `2026-12-31`. | No owner decision remains for these records. `Q-1`, `Q-2`, and `Q-3` remain pending and are not resolved by `ADR-013`. |
 | `ADR-008` to `ADR-010` | Not made. These are proposals. | An explicit Project Owner decision on each one. |
 
 `[Verified Fact]` `ADR-006` and `ADR-007` are recorded as `Accepted` on `2026-12-29`. The folder approval in §4 did not create that status. The explicit Project Owner decisions did. `ADR-008` to `ADR-010` remain `Proposed`.
@@ -124,7 +128,7 @@ This document is **not** `Approved`. The Coding / Documentation Agent must not m
 
 | Location | What is proposed there | Recorded position |
 | :--- | :--- | :--- |
-| [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.5, §3.9 | Entries labelled `Q-1`, `Q-2`, and `Q-3`, including automatic comparison initiation | Proposed; `Q-3` pending. All 14 technical design documents are approved, while this file's metadata remains `Draft / Pending Review`; the proposed entries remain pending |
+| [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.5, §3.9 | Entries labelled `Q-1`, `Q-2`, and `Q-3`, including automatic comparison initiation | Proposed; `Q-1`, `Q-2`, and `Q-3` remain pending, including after Phase 8.13. All 14 technical design documents are approved, while this file's metadata remains `Draft / Pending Review`; the proposed entries remain pending |
 | [reliability-and-recovery-design.md](../07-reliability-security/reliability-and-recovery-design.md) | Idempotency, retry, resume, interrupted-run detection, and recovery boundaries | `[Proposed Decision]` entries remain proposed |
 | [audit-and-operational-traceability-design.md](../07-reliability-security/audit-and-operational-traceability-design.md) | Audit record treatment and audit-write failure behaviour | `[Proposed Decision]` entries remain proposed |
 | [security-design.md](../07-reliability-security/security-design.md) | Threat boundary, protection scope, access control absence | `[Proposed Decision]` entries remain proposed |
@@ -202,3 +206,7 @@ Governance and peers:
 | `2026-12-29` | `Draft / Pending Review` | Project Owner | Accepted `ADR-006` (PostgreSQL) and `ADR-007` (Python + Polars) on `2026-12-29`. Updated the ADR overview, status counts, and open-act sections. `ADR-008` to `ADR-010` remain `Proposed`. No schema, migration, or performance claim is authorized. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Active `ADR-001` gap references now point to component-architecture §11.3, where the gap is registered. No ADR status, Open Question identifier, or approval changed. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Project Owner decision on `2026-12-29`: `ADR-001` dependency-direction principles are approved in principle in component-architecture §11.3; detailed package/module mapping is deferred. The `ADR-006` and `ADR-007` statuses, `ADR-008`–`ADR-010` proposals, and all Open Questions are unchanged. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Added `ADR-011` and `ADR-012` overview rows and updated counts to twelve ADRs with four `Accepted`. `ADR-012` records the Phase 8.12 scope, `matching_run_id` run reference, and separation of stage-level and comparison-scoped conditions; its exact vocabulary tokens remain proposed for approval. `ADR-008`–`ADR-010` remain `Proposed`; no Open Question changed. |
+| `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of `ADR-012`: Phase 8.12 scope, `matching_run_id` reference to the existing `matching_run`, `reconciliation_run` as reference-target token only, separation of stage-level `technical_processing_condition` and comparison-scoped `run_comparison_technical_condition`, and the exact controlled vocabularies and `STAGE_SCOPE_KINDS` compatibility map in physical design §3.2.5. No other ADR status or Open Question changed. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Added the `ADR-013` overview row and updated counts to thirteen ADRs with five `Accepted`. `ADR-013` records the Phase 8.13 End-to-End Integration scope. `ADR-008`–`ADR-010` remain `Proposed`. `Q-1`–`Q-3` remain pending. No Open Question changed. |
+| `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of `ADR-013`: Phase 8.13 End-to-End Integration scope, including rule-version registration, read-only result retrieval, workflow integration, PostgreSQL end-to-end verification, and preservation checks. No other ADR status, `Q-1`–`Q-3` entry, or Open Question changed. |

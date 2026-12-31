@@ -12,7 +12,7 @@
 | **Project Phase** | **`Architecture & System Design`** |
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
-| **Last Updated** | `2026-12-29` |
+| **Last Updated** | `2026-12-31` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner only (Pending Review) |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
@@ -20,7 +20,7 @@
 
 This document is **not** `Approved`. The Coding / Documentation Agent must not mark it `Approved` or approve its contents on behalf of the Project Owner.
 
-`[Project Decision]` Exception recorded on `2026-12-28`: the Project Owner approved `ADR-011` (Boundary Outcome Provenance) directly. That one decision record carries `Accepted` status. The containing document keeps its `Draft / Pending Review` status, and no other ADR status changed.
+`[Project Decision]` Exception recorded on `2026-12-28`: the Project Owner approved `ADR-011` (Boundary Outcome Provenance) directly. That decision record carries `Accepted` status. On `2026-12-31`, the Project Owner formally approved Phase 8.12 (Technical Processing Path) and its decisions recorded in `ADR-012`, including the exact controlled vocabulary tokens and compatibility map. That record carries `Accepted` status. On `2026-12-31`, the Project Owner formally approved Phase 8.13 (End-to-End Integration) and its decisions recorded in `ADR-013`. That record carries `Accepted` status. The containing document keeps its `Draft / Pending Review` status, and no other ADR status changed.
 
 `[Verified Fact]` MIZAN is not implemented. No application code, deployment, schema, API, or measured result exists at the time of this draft.
 
@@ -36,7 +36,7 @@ Architecture decisions are recorded to make the reasoning, alternatives, consequ
 
 - A consistent ADR methodology and status vocabulary.
 - Summary of the existing architectural baseline (`PD-06`–`PD-13`).
-- Eleven ADRs covering architecture style, deployment, input boundary, source integrity, matching philosophy, persistence, processing technology, outcome separation, evidence/provenance, run identity, and boundary-outcome provenance.
+- Thirteen ADRs covering architecture style, deployment, input boundary, source integrity, matching philosophy, persistence, processing technology, outcome separation, evidence/provenance, run identity, boundary-outcome provenance, the technical processing path (Phase 8.12), and end-to-end integration (Phase 8.13).
 - A register of deferred architecture decisions linked to existing Open Questions.
 - A decision dependency map, trade-off summary, and preserved Open Questions/constraints.
 
@@ -337,6 +337,44 @@ Every decision record in §5 contains:
 
 ---
 
+### ADR-012: Technical Processing Path and Run Reference (Phase 8.12)
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-012` (document-local) |
+| **Title** | Technical Processing Path and Run Reference (Phase 8.12) |
+| **Status** | **Accepted** — formal Project Owner approval recorded on `2026-12-31` for the Phase 8.12 scope, run reference, condition separation, and the exact controlled vocabulary tokens and compatibility map in physical design §3.2.5. |
+| **Context** | The implemented Technical Processing Path adds `run_stage_outcome` and `technical_processing_condition`, their domain contracts, repository, use cases, queries, migration, and tests. The physical design uses older run terminology (`run_id`, `reconciliation_run`) and lists comparison as a possible `technical_processing_condition` scope. The implementation references the existing `matching_run` aggregate through `matching_run_id`, and Phase 8.11 already stores comparison-scoped technical conditions in `run_comparison_technical_condition`. |
+| **Decision** | `[Project Decision]` **Phase 8.12 approval and scope.** Phase 8.12 is formally approved with the scope **Technical Processing Path**. The phase includes stage processing outcomes, technical processing conditions, stage and subject scope contracts, persistence and querying of technical processing records, database-level immutability protection, and atomic and idempotent recording. The scope covers `run_stage_outcome` and stage-level `technical_processing_condition`, their contracts, repository, use cases, queries, migration, append-only triggers, and tests. It adds no matching, financial, eligibility, or closure rule. **Run reference.** Stage outcomes and technical conditions reference the existing `matching_run` aggregate through `matching_run_id`. No separate `reconciliation_run` aggregate or database entity is introduced. `reconciliation_run` stays the existing scope reference-target token for compatibility: it is a reference-target token only, resolves to an existing `matching_run` database row, and is not renamed. **Comparison-scoped conditions.** Stage-level technical conditions stay in `technical_processing_condition`. Comparison-scoped technical conditions stay in the Phase 8.11 table `run_comparison_technical_condition`. The two models have different ownership and lifecycle and are not merged: stage-level conditions belong to a processing stage of a matching run, while comparison-scoped conditions belong to one run comparison. **Controlled vocabulary.** The exact stage names, processing outcomes, scope kinds, and `STAGE_SCOPE_KINDS` compatibility map in physical design §3.2.5 are approved exactly as implemented, with no runtime behavior change: stage names `ingestion_and_validation`, `canonical_processing`, `comparison_unit_preparation`, `matching_evaluation`, `run_completion`; processing outcomes `processed`, `rejected`, `not_applicable`, `limited_not_executed`; scope kinds `source_file`, `raw_source_record`, `validation_result`, `canonical_record`, `comparison_unit`, `reconciliation_run`. `[Verified Fact]` The two Phase 8.12 relations also reject `UPDATE`, `DELETE`, and `TRUNCATE` through PostgreSQL triggers, matching the append-only convention of Phase 8.10 and Phase 8.11. |
+| **Alternatives Considered** | (a) Introduce a separate `reconciliation_run` relation and `run_id` column to match the older design text. (b) Merge comparison-scoped conditions into `technical_processing_condition`. (c) Rename the stored `reconciliation_run` reference-target token. (d) Adopt the existing `matching_run` reference, keep stage-level and comparison-scoped conditions separate, keep the compatibility token, and approve the exact implemented vocabularies and compatibility map. |
+| **Rationale** | `matching_run` is the actual existing aggregate in the domain model and schema. All Phase 8.10 and Phase 8.11 relations already reference it through `matching_run_id`, so a new run entity would duplicate identity and require unrelated schema change. Stage-level conditions and comparison-scoped conditions belong to different operations, with different ownership and lifecycle, so each stays in its own table. Keeping the existing `reconciliation_run` reference-target token avoids changing stored values. Approving the exact implemented vocabulary and map keeps runtime behavior unchanged and makes the contract explicit. |
+| **Consequences** | Positive: one run aggregate and one naming convention across matching, exception, comparison, and technical processing records; stage-level and comparison-scoped conditions stay with their owning operations; the exact vocabulary and compatibility map are approved and match the implementation. Negative: older design prose that says `reconciliation_run` or `run_id` must be read with this decision; the `reconciliation_run` token name differs from the `matching_run` relation it resolves to. |
+| **Trade-offs** | Keeping the existing `reconciliation_run` reference-target kind token preserves compatibility with the shared `reference_target` check and existing stored values, at the cost of a name that differs from the `matching_run` relation. Renaming that token would change stored reference-target values and is not part of this decision. |
+| **Related Requirements and Constraints** | `BR-001`, `BR-015`, `BR-018`, `BR-021`, `BR-022`; `PR-004`, `PR-044`–`PR-046`, `PR-054`, `PR-062`–`PR-067`; `CAP-024`, `CAP-032`; `ADR-008` (Proposed). |
+| **Related Open Questions** | No Open Question is resolved, narrowed, or closed. `OQ-017` (routing ownership) and `OQ-005` (validation depth) still limit technical-condition policy. |
+| **References** | [physical-database-design.md](../06-technical-design/physical-database-design.md) §3.2.2, §3.2.4, §3.2.5, §4.1, §7.2; [reconciliation-execution-design.md](../06-technical-design/reconciliation-execution-design.md) §5, §6; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.4, §3.5; [data-contracts-and-schemas.md](../06-technical-design/data-contracts-and-schemas.md) §3.1; [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.C.7 |
+
+---
+
+### ADR-013: End-to-End Integration (Phase 8.13)
+
+| Field | Content |
+| :--- | :--- |
+| **ADR ID** | `ADR-013` (document-local) |
+| **Title** | End-to-End Integration (Phase 8.13) |
+| **Status** | **Accepted** — formal Project Owner approval recorded on `2026-12-31` for the Phase 8.13 End-to-End Integration scope. |
+| **Context** | Phases 8.8 through 8.12 implemented matching evaluation, financial discrepancy analysis, exception management, run comparison, and the technical processing path as separate capabilities. Those components already persist through existing repositories. They were not yet composed into one coherent application workflow, and no application query returned one matching run's stored result dimensions together. Matching rule versions were stored by existing persistence, but registration was not exposed as an application use case. |
+| **Decision** | `[Project Decision]` **Phase 8.13 approval and scope.** Phase 8.13 is formally approved with the scope **End-to-End Integration**. The phase verifies that existing MIZAN components compose into one coherent financial reconciliation workflow, closes genuine application integration gaps, and provides a coherent read-only result view. The approved scope is: (1) matching rule configuration version registration through an application use case; (2) read-only retrieval of a coherent matching run result across existing result dimensions; (3) integration of the existing ingestion-to-matching-to-discrepancy-to-exception workflow; (4) real PostgreSQL end-to-end integration testing using synthetic CSV inputs; (5) verification of lineage, provenance, partial processing, idempotency, and source-data preservation. Phase 8.13 is not a new product, public API, dashboard, or workflow engine. It introduces no new business rule, financial policy, KPI formula, score, or financial conclusion. **Existing architecture preserved.** Matching remains read-only. Source financial records remain unmodified. Caller-declared outcomes remain distinct from engine-evaluated outcomes (`ADR-011`). Financial discrepancy conditions remain separate from technical processing conditions. Stage-level technical conditions remain separate from comparison-scoped technical conditions (`ADR-012`). Existing transaction, integrity, and idempotency guarantees are not weakened. `ADR-008` through `ADR-010` remain **Proposed**. **Run Comparison decisions preserved.** `Q-1`, `Q-2`, and `Q-3` remain pending. Phase 8.13 does not normalize cross-snapshot identities and does not change comparison behavior. `[Verified Fact]` **Engineering implementation.** `RegisterMatchingRuleVersionUseCase` builds and validates a matching rule payload with existing domain and processing functions, registers one immutable rule configuration version, reuses an identical existing label, and rejects a conflicting definition for the same label. `GetMatchingRunResultUseCase` composes existing repositories and returns `MatchingRunResult`, a read-only view that keeps result dimensions separate: run status and lifecycle fields; comparison units by boundary and eligibility; boundary outcomes and provenance; financial discrepancy conditions and typed amount roles; technical processing stage outcomes and conditions; and financial exception records. Immutable exception history remains on the existing exception-detail query. Run comparison results remain on the existing comparison query. The matching repository adds read-only `list_comparison_units` and `list_boundary_outcomes`. No database migration is required. Stage-outcome recording remains explicit; matching execution does not automatically write `run_stage_outcome` or `technical_processing_condition` rows. The end-to-end tests register a rule version, ingest synthetic CSV files, canonicalize, start and execute matching, analyze discrepancies, create exceptions, record technical processing, compare runs, and retrieve results. |
+| **Alternatives Considered** | (a) Leave the existing use cases uncomposed and document only component-level tests. (b) Introduce a new workflow engine, public API, CLI, or dashboard as the integration surface. (c) Persist a new blended run-result table or introduce a Phase 8.13 migration. (d) Compose the existing application use cases, add rule-version registration and a read-only result query, reuse existing persistence, and verify the workflow with PostgreSQL end-to-end tests. |
+| **Rationale** | Option (d) closes the application integration gaps without expanding product scope. A workflow engine, API, or dashboard is outside the approved Phase 8.13 boundary and remains deferred under `OQ-006`. A new result table would duplicate stored dimensions and risk blending them. Reusing existing repositories keeps financial, technical, matching, exception, and comparison records in their current stores. |
+| **Consequences** | Positive: one application path can register a rule version, execute the existing workflow, and retrieve a coherent read-only result view; the four PostgreSQL scenarios verify composition, partial processing, idempotency, lineage, and source-file preservation. Negative: the result query does not replace existing specialized queries for exception history or run comparison; technical stage outcomes remain absent until they are recorded explicitly. |
+| **Trade-offs** | A composed read view improves coherence, at the cost of callers still using separate queries for comparison results and exception history. Keeping stage recording explicit preserves the Phase 8.12 contract, at the cost of empty technical dimensions until a caller records those rows. |
+| **Related Requirements and Constraints** | `BR-001`, `BR-002`, `BR-015`, `BR-017`, `BR-018`, `BR-021`, `BR-022`; `PR-001`–`PR-006`, `PR-044`–`PR-051`, `PR-054`, `PR-056`, `PR-062`–`PR-068`; `CAP-024`, `CAP-026`–`CAP-030`, `CAP-032`, `CAP-036`–`CAP-039`. |
+| **Related Open Questions** | No Open Question is resolved, narrowed, or closed. `OQ-006` (interaction surface) remains open; Phase 8.13 adds no public API, CLI, or dashboard. `Q-1`, `Q-2`, and `Q-3` remain pending. |
+| **References** | [reconciliation-execution-design.md](../06-technical-design/reconciliation-execution-design.md) §2, §5; [matching-engine-design.md](../06-technical-design/matching-engine-design.md) §7; [persistence-and-run-management-design.md](../06-technical-design/persistence-and-run-management-design.md) §3; [testing-strategy-and-technical-verification.md](../06-technical-design/testing-strategy-and-technical-verification.md) §6.3; [run-comparison-design.md](../06-technical-design/run-comparison-design.md) §3.3, §3.9; [data-flow-and-processing-architecture.md](./data-flow-and-processing-architecture.md) §2.1; [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) §5.C.8 |
+
+---
+
 ## 6. Deferred Architecture Decisions
 
 All items below are `[Open Question]` or deferred design matters. None is resolved here.
@@ -375,6 +413,8 @@ flowchart TB
     I["ADR-009\nEvidence & Provenance"]
     J["ADR-010\nRun Identity & Reprocessing"]
     K["ADR-011\nBoundary Outcome Provenance"]
+    L["ADR-012\nTechnical Processing Path"]
+    M["ADR-013\nEnd-to-End Integration"]
 
     B --> A
     C --> B
@@ -396,6 +436,12 @@ flowchart TB
     F --> K
     I --> F
     J --> K
+    H --> L
+    F --> L
+    J --> L
+    L --> M
+    J --> M
+    K --> M
 ```
 
 ### 7.1 Reading the Map
@@ -405,6 +451,8 @@ flowchart TB
 - `ADR-005` (Conservative Matching) depends conceptually on outcome separation (`ADR-008`) and evidence (`ADR-009`).
 - `ADR-009` (Evidence) and `ADR-010` (Run identity) relate to persistence (`ADR-006`).
 - `ADR-011` (Boundary Outcome provenance) rests on outcome separation (`ADR-008`) and on evidence and provenance as first-class concerns (`ADR-009`). It constrains stored outcomes (`ADR-006`) and cross-run comparison (`ADR-010`).
+- `ADR-012` (Technical Processing Path) rests on outcome separation (`ADR-008`), persistence (`ADR-006`), and run identity (`ADR-010`). It selects the existing `matching_run` reference, keeps stage-level and comparison-scoped conditions separate, and approves the exact implemented vocabularies and compatibility map.
+- `ADR-013` (End-to-End Integration) composes the existing matching, discrepancy, exception, technical-processing, and comparison capabilities. It keeps result dimensions separate, reuses existing persistence, and does not resolve `Q-1`, `Q-2`, or `Q-3`.
 - These relationships are conceptual, not mandatory technical dependencies. Exact module dependencies remain for `component-architecture.md`.
 
 ---
@@ -512,3 +560,7 @@ All `OQ-001`–`OQ-027` remain unchanged and unresolved. Relevant to this docume
 | `2026-12-29` | `Draft` / `Pending Review` *(ADR-006, ADR-007, ADR-011 Accepted)* | Project Owner | Accepted `ADR-006` (PostgreSQL persistence store) and `ADR-007` (Python + Polars processing runtime). Polars is optional, not mandatory across all paths. No schema, migration, or performance claim is authorized. `ADR-008` to `ADR-010` remain `Proposed`. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Phase 8.8 consistency sweep. Updated active `ADR-006` and `ADR-007` status wording to Accepted and linked the `ADR-001` module-boundary gap to component-architecture §11.3. No ADR status, decision, rule, Open Question, or approval changed. |
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Project Owner decision on `2026-12-29`: dependency-direction principles are approved in principle in component-architecture §11.3, and detailed package/module mapping is deferred. `ADR-001` and all other ADR statuses are unchanged. |
+| `2026-12-31` | `Draft / Pending Review` *(ADR-012 Accepted)* | Documentation / Coding Agent | Added `ADR-012` (Technical Processing Path and Run Reference, Phase 8.12) recording the Project Owner directions: the Phase 8.12 scope is the implemented Technical Processing Path, referenced through `matching_run_id` to the existing `matching_run`, comparison-scoped conditions stay in Phase 8.11 `run_comparison_technical_condition`, and the exact vocabulary tokens remain a proposed decision. Updated the in-scope ADR count and dependency map. No Open Question or other ADR status changed. |
+| `2026-12-31` | `Draft / Pending Review` *(ADR-012 Accepted)* | Project Owner | Formal approval of Phase 8.12 (Technical Processing Path), including the phase scope, the `matching_run_id` reference to the existing `matching_run`, the separation of stage-level `technical_processing_condition` from comparison-scoped `run_comparison_technical_condition`, the `reconciliation_run` reference-target clarification, and the exact implemented controlled vocabularies and `STAGE_SCOPE_KINDS` compatibility map in physical design §3.2.5. No runtime behavior, Open Question, or other ADR status changed. |
+| `2026-12-31` | `Draft / Pending Review` *(ADR-013 Accepted)* | Documentation / Coding Agent | Added `ADR-013` (End-to-End Integration, Phase 8.13) recording the approved Phase 8.13 scope, the rule-version registration use case, the read-only matching-run result query, reuse of existing persistence, and the decision that no Phase 8.13 migration is required. Updated the in-scope ADR count and dependency map. `ADR-008`–`ADR-010` remain `Proposed`. `Q-1`–`Q-3` remain pending. No Open Question or other ADR status changed. |
+| `2026-12-31` | `Draft / Pending Review` *(ADR-013 Accepted)* | Project Owner | Formal approval of Phase 8.13 (End-to-End Integration), including matching rule version registration through an application use case, read-only retrieval of a coherent matching run result, integration of the existing workflow, PostgreSQL end-to-end verification with synthetic CSV inputs, and verification of lineage, provenance, partial processing, idempotency, and source-data preservation. No new business rule, public API, dashboard, comparison-behavior change, or Open Question resolution is approved. |

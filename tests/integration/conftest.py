@@ -99,6 +99,8 @@ def truncate_test_tables() -> Callable[..., None]:
         "run_comparison_uncompared_group",
         "run_comparison_condition",
         "run_comparison_technical_condition",
+        "run_stage_outcome",
+        "technical_processing_condition",
     )
 
     def _truncate(

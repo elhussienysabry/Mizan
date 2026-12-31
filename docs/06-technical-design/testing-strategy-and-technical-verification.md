@@ -16,7 +16,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-31` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md) and the component technical designs referenced in §8 (`Approved`) |
 | **Primary Upstream Sources** | Product, Domain, Architecture, Data Architecture, and Business documents listed in §8 |
@@ -174,6 +174,25 @@ No new identifier is introduced. Each mapping rests on the content of the named 
 
 ---
 
+### 6.3 Phase 8.13 End-to-End Acceptance Scenarios
+
+`[Project Decision]` Phase 8.13 (End-to-End Integration) is approved (`ADR-013`). The approved verification includes real PostgreSQL end-to-end integration testing with synthetic CSV inputs.
+
+`[Verified Fact]` The four scenarios live in `tests/integration/test_end_to_end_integration_postgres.py`. They use the actual application use-case chain and the isolated test database. They do not use the configured development database. This section records the implemented scenarios. It does not add a coverage percentage or a pass threshold.
+
+| Scenario | Test | Purpose | Demonstrated behavior |
+| :--- | :--- | :--- | :--- |
+| **1. Full successful reconciliation** | `test_full_successful_reconciliation_flow_is_coherent` | Verify a complete successful path from synthetic CSV files through matching, discrepancy analysis, explicit stage recording, and result retrieval. | Five source files are ingested; eight records validate and canonicalize; four eligible units at Orders↔Payments and Payments↔Gateway Settlements receive engine-evaluated `Confirmed Match` outcomes with evidence packets. Discrepancy analysis returns no condition and remains safe on repeat. Five stage outcomes are recorded explicitly, one for each approved stage name. Source CSV bytes remain unchanged. A missing matching-run identifier returns `not_found` and writes nothing. |
+| **2. Mixed financial and eligibility outcomes** | `test_mixed_scenario_covers_all_dispositions_conditions_and_exceptions` | Verify mixed confirmed, unmatched, ambiguous, ineligible, and undetermined cases together with discrepancy, exception, and technical records. | One invalid order amount is preserved, not canonicalized, and given no boundary outcome. Orders↔Payments includes `Confirmed Match`, `Unmatched / Exception` for no counterpart and for amount outside tolerance, `Ambiguous Candidate`, one `Ineligible` cancelled order, and one `Undetermined` payment with an unavailable merchant-order reference. Payments↔Gateway Settlements includes five confirmed matches and one unmatched extra line. Analysis records four financial conditions, including typed amount roles `400.00`, `350.00`, and `50.00` EGP for the amount difference, present-record amounts `80.00` and `200.00`, and missing-counterpart amounts marked missing. Exception creation is idempotent and stores one `created` history event, retrieved through the exception-detail query. A rejected stage outcome and a technical condition for the invalid raw record remain separate from financial records. Repeated analysis, exception creation, stage recording, and technical-condition recording reuse the existing rows. |
+| **3. Partial processing and duplicate-execution safety** | `test_partial_processing_success_and_duplicate_execution_safety` | Verify partial processing success and safe handling of duplicate execution. | One invalid order is excluded from canonicalization; eight valid records complete matching with four confirmed matches. Source files remain unchanged. Re-executing or re-finalizing the same matching run fails at `run_state` and leaves the stored result unchanged. Re-running the workflow reuses the identical rule version, creates distinct snapshot, ingestion, canonicalization, and matching-run identities, and leaves the earlier run intact. Registering the same rule-version label with a conflicting definition is rejected. |
+| **4. Run comparison between two finalized runs** | `test_run_comparison_between_two_finalized_real_runs` | Verify comparison of two finalized runs produced by the real workflow, and preservation of both source runs. | Baseline and target runs share one rule version and use different snapshots. Target payment `P2` is `190.00` EGP against order `200.00` EGP. Comparison completes under `Different Declared Condition`. Amount-difference conditions for `REF-2` and `GW-2` are `newly_observed`. `REF-2` and `GW-2` are classified `Changed Outcome` from `Confirmed Match` to `Unmatched / Exception`. `REF-1` and `GW-1` remain `Confirmed Match` on both runs and are classified `Regrouped Outcome` because the stored composition member identifiers differ across snapshots. That classification is the documented `Q-2` limitation; it is not a confirmed financial change. Comparison does not mutate either source run. Repeated comparison reuses the stored comparison. |
+
+`[Verified Fact]` Scenario 4 does not claim that `Regrouped Outcome` means the underlying business relationship changed. `Q-1`, `Q-2`, and `Q-3` remain pending. Cross-snapshot identity normalization is outside Phase 8.13.
+
+`[Verified Fact]` These scenarios do not establish a public API, CLI, dashboard, automatic stage-outcome recording, automatic comparison initiation, KPI coverage, or new financial conclusions.
+
+---
+
 ## 7. Dependencies and Open Questions
 
 `[Open Question]` No existing Open Question is resolved by this document.
@@ -233,3 +252,5 @@ Product, domain, architecture, and business:
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Replaced the eight-row invariant summary with explicit coverage of all twelve domain invariants from `reconciliation-domain-model.md` §9, including invariant 1 (no universal cross-system identifier), invariant 9 (repeatability is not correctness), and invariant 10 (packet completeness is not evidence sufficiency); added the Run Comparison verification area and scenario class; narrowed the `OQ-004` effect to the identity component list. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Added §6.2: the local verification route is a Phase 8.8 implementation deliverable, with rationale and acceptance criteria. Updated active ADR status text for `ADR-006` and `ADR-007`. No approval, decision, Open Question, or implementation status changed. |
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded the Project Owner decision on `2026-12-29`: the local verification route is approved as the first Phase 8.8 deliverable. Once separately authorized, Phase 8.8 begins by establishing the route before matching evaluation logic. The route is approved but not built or executed; the acceptance criteria are preserved. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Added §6.3 recording the four Phase 8.13 PostgreSQL end-to-end scenarios and the `Q-2` regrouping limitation. No coverage target, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Project Owner | Formal approval of Phase 8.13 and `ADR-013`, including PostgreSQL end-to-end verification with synthetic CSV inputs. `Q-1`–`Q-3` remain pending. |
