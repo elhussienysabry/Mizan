@@ -1,0 +1,13 @@
+$ mizan canonicalization show 247c6783-8004-4a67-b970-6ac0b6fdd4b5
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ MIZAN / CANONICALIZATION RUN                                                 │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Run                 247c6783-8004-4a67-b970-6ac0b6fdd4b5
+Ingestion run       0ce96cc1-d532-4bf4-9aeb-2c8aa9275b7e
+Status              COMPLETED                           
+Eligible records    18                                  
+Successful records  18                                  
+Failed records      0                                   
+Canonical records   18                                  
+✓ Canonicalization run inspected.

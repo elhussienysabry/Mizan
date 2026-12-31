@@ -1,0 +1,9 @@
+$ mizan exceptions create --matching-run-id 5f5449b3-0a96-4aa8-b06c-b26c9b2e1533 --condition-id 1528183f-e8e8-4827-8c26-9608a09e0feb
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ MIZAN / EXCEPTION CREATED                                                    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Exception        5c3ad0c4-0a0f-488e-9653-2f3cdc906266
+Reused existing  False                               
+Category         amount_difference_observed          
+✓ Exception recorded.

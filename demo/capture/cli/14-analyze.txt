@@ -1,0 +1,38 @@
+$ mizan analyze 5f5449b3-0a96-4aa8-b06c-b26c9b2e1533
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ MIZAN / FINANCIAL ANALYSIS                                                                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Run              5f5449b3-0a96-4aa8-b06c-b26c9b2e1533
+Conditions       4                                   
+Reused existing  True                                
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Condition 1                                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Category    ambiguous_relationship_unresolved                
+Unresolved  ambiguous_candidates_prevent_financial_comparison
+Amounts     —                                                
+Condition   2f441320-6c45-400e-a30c-8df3fcaeed70             
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Condition 2                                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Category    missing_counterpart_observed                       
+Unresolved  missing_counterpart_financial_conclusion_unresolved
+Amounts     present_record_amount=80.00 EGP; missing missing   
+Condition   fef2470b-dbdd-4075-acc7-a3235582f8a4               
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Condition 3                                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Category    amount_difference_observed                                                                
+Unresolved  —                                                                                         
+Amounts     first_stage_amount=400.00 EGP; second_stage_amount=350.00 EGP; amount_difference=50.00 EGP
+Condition   1528183f-e8e8-4827-8c26-9608a09e0feb                                                      
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Condition 4                                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Category    missing_counterpart_observed                       
+Unresolved  missing_counterpart_financial_conclusion_unresolved
+Amounts     present_record_amount=200.00 EGP; missing missing  
+Condition   4c44c0d6-b6d8-4b95-b204-fbb491af83de               
+✓ Financial discrepancy analysis completed.
+Next: mizan exceptions create --matching-run-id ... --condition-id ...

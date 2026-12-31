@@ -1,0 +1,10 @@
+$ mizan matching register-rule --version-label northstar-demo-v1
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ MIZAN / MATCHING RULE                                                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Rule version     94642b33-d05a-4809-9925-2c81a0004e6f
+Label            northstar-demo-v1                   
+Reused existing  False                               
+✓ Matching rule version is stored.
+Next: mizan matching start ...

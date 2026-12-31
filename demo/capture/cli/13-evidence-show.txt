@@ -1,0 +1,44 @@
+$ mizan evidence show --matching-run-id 5f5449b3-0a96-4aa8-b06c-b26c9b2e1533 --packet-id 042c85c0-00e7-4ce2-9072-59cc6aacfbb0
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ MIZAN / EVIDENCE PACKET                                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Packet      042c85c0-00e7-4ce2-9072-59cc6aacfbb0
+Run         5f5449b3-0a96-4aa8-b06c-b26c9b2e1533
+Outcome     a32fe7cc-2c30-42a4-be89-059de8e30ddd
+References  10                                  
+Markers     0                                   
+┏━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Kind               ┃ Location                           ┃ Context                                                    ┃
+┡━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ raw_source_record  │ payments.csv:row 6                 │ scope=northstar-online-card; event_type=capture;           │
+│                    │                                    │ event_status=captured; event_amount=90.00 EGP;             │
+│                    │                                    │ gateway_reference=GW-UNAV;                                 │
+│                    │                                    │ merchant_order_reference=<unavailable>                     │
+│ comparison_unit    │                                    │ scope=northstar-online-card;                               │
+│                    │                                    │ boundary=payments_to_gateway_settlements; composition=1:1; │
+│                    │                                    │ eligibility=Eligible; member_count=2; one_sided=False;     │
+│                    │                                    │ eligibility_basis=exact_key_present                        │
+│ source_file        │ gateway_settlement_lines.csv       │ scope=northstar-online-card; source_category=Gateway       │
+│                    │                                    │ Settlements                                                │
+│ validation_result  │ gateway_settlement_lines.csv:row 6 │ scope=northstar-online-card;                               │
+│                    │                                    │ ingestion_validation_outcome=valid                         │
+│ raw_source_record  │ gateway_settlement_lines.csv:row 6 │ scope=northstar-online-card;                               │
+│                    │                                    │ settlement_batch_id=NS-SET-20260106; line_type=capture;    │
+│                    │                                    │ line_amount=90.00 EGP; gateway_reference=GW-UNAV           │
+│ source_file        │ payments.csv                       │ scope=northstar-online-card; source_category=Payment       │
+│                    │                                    │ Transactions                                               │
+│ canonical_record   │ payments.csv:row 6                 │ scope=northstar-online-card; event_type=capture;           │
+│                    │                                    │ event_status=captured; event_amount=90.00 EGP;             │
+│                    │                                    │ gateway_reference=GW-UNAV;                                 │
+│                    │                                    │ merchant_order_reference=<unavailable>                     │
+│ reconciliation_run │                                    │ scope=northstar-online-card;                               │
+│                    │                                    │ boundary=payments_to_gateway_settlements;                  │
+│                    │                                    │ reason=exact_key_and_amount_confirmed                      │
+│ canonical_record   │ gateway_settlement_lines.csv:row 6 │ scope=northstar-online-card;                               │
+│                    │                                    │ settlement_batch_id=NS-SET-20260106; line_type=capture;    │
+│                    │                                    │ line_amount=90.00 EGP; gateway_reference=GW-UNAV           │
+│ validation_result  │ payments.csv:row 6                 │ scope=northstar-online-card;                               │
+│                    │                                    │ ingestion_validation_outcome=valid                         │
+└────────────────────┴────────────────────────────────────┴────────────────────────────────────────────────────────────┘
+✓ Evidence packet inspected.

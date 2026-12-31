@@ -1,0 +1,16 @@
+$ mizan exceptions show 5c3ad0c4-0a0f-488e-9653-2f3cdc906266
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ MIZAN / EXCEPTION                                                            │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Exception        5c3ad0c4-0a0f-488e-9653-2f3cdc906266
+Run              5f5449b3-0a96-4aa8-b06c-b26c9b2e1533
+Condition        1528183f-e8e8-4827-8c26-9608a09e0feb
+Category         amount_difference_observed          
+Evidence packet  1f568ee3-22cb-4ee6-bb72-dc5fc8e30b59
+┏━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Event   ┃ Recorded                         ┃
+┡━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ created │ 2026-12-31 23:07:39.686975+00:00 │
+└─────────┴──────────────────────────────────┘
+✓ Exception inspected. Assignment and closure are not implemented.
