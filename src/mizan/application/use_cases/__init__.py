@@ -63,6 +63,13 @@ from mizan.application.use_cases.query_financial_exceptions import (
     get_financial_exception,
     list_financial_exceptions,
 )
+from mizan.application.use_cases.query_matching_run_result import (
+    GetMatchingRunResultRequest,
+    GetMatchingRunResultUseCase,
+    MatchingRunResult,
+    MatchingRunResultQueryError,
+    get_matching_run_result,
+)
 from mizan.application.use_cases.query_technical_processing import (
     GetStageOutcomeRequest,
     GetStageOutcomeResult,
@@ -132,6 +139,16 @@ from mizan.application.use_cases.record_technical_condition import (
     RecordTechnicalConditionResult,
     RecordTechnicalConditionUseCase,
     record_technical_condition,
+)
+from mizan.application.use_cases.register_matching_rule_version import (
+    DEFAULT_MATCHING_RULE_PROVISIONAL_LABEL,
+    MatchingRuleScope,
+    MatchingRuleScopeSourceFile,
+    MatchingRuleVersionRegistrationError,
+    MatchingRuleVersionRegistrationResult,
+    RegisterMatchingRuleVersionRequest,
+    RegisterMatchingRuleVersionUseCase,
+    register_matching_rule_version,
 )
 from mizan.application.use_cases.request_run_comparison import (
     RequestRunComparisonRequest,
@@ -250,4 +267,17 @@ __all__ = [
     "list_technical_conditions",
     "record_stage_outcome",
     "record_technical_condition",
+    "DEFAULT_MATCHING_RULE_PROVISIONAL_LABEL",
+    "GetMatchingRunResultRequest",
+    "GetMatchingRunResultUseCase",
+    "MatchingRuleScope",
+    "MatchingRuleScopeSourceFile",
+    "MatchingRuleVersionRegistrationError",
+    "MatchingRuleVersionRegistrationResult",
+    "MatchingRunResult",
+    "MatchingRunResultQueryError",
+    "RegisterMatchingRuleVersionRequest",
+    "RegisterMatchingRuleVersionUseCase",
+    "get_matching_run_result",
+    "register_matching_rule_version",
 ]

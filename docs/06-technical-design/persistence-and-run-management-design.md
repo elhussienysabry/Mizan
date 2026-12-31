@@ -16,7 +16,7 @@
 | **Document Owner** | Project Owner |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner |
-| **Last Updated** | `2026-12-19` |
+| **Last Updated** | `2026-12-31` |
 | **Governing Standards** | [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) (`Approved`) |
 | **Governing Technical Design Documents** | [technical-design-overview.md](./technical-design-overview.md), [physical-database-design.md](./physical-database-design.md), [data-contracts-and-schemas.md](./data-contracts-and-schemas.md), [ingestion-and-validation-design.md](./ingestion-and-validation-design.md), [canonical-processing-design.md](./canonical-processing-design.md), [matching-engine-design.md](./matching-engine-design.md), [reconciliation-execution-design.md](./reconciliation-execution-design.md), [exception-and-investigation-design.md](./exception-and-investigation-design.md) (`Approved`) |
 | **Primary Upstream Sources** | Data Architecture, Architecture, Domain, Product, and Business documents listed in §8 |
@@ -69,6 +69,10 @@ This document is `Approved`. It defines conceptual persistence responsibilities 
 | **Status separation** | Run status describes execution progress, completion, or failure. Stage processing outcomes and boundary dispositions are recorded separately and are never changed, masked, or replaced by run status. |
 
 `[Verified Fact]` Reprocessing creates a new run. A prior run's identity, binding, stage outcomes, boundary dispositions, conditions, and evidence packets remain preserved. A historical result is never edited in place; if a reviewer needs to act on a different interpretation or input, that action produces a new run while preserving the prior run and its recorded results. Comparison between runs is a separate operation defined in [run-comparison-design.md](./run-comparison-design.md); this document supplies the preserved history it reads.
+
+`[Project Decision]` Phase 8.13 (End-to-End Integration) is approved (`ADR-013`). Matching rule configuration versions are registered through `RegisterMatchingRuleVersionUseCase` onto the existing rule-configuration store. Repeated registration of the same label with the same definition reuses the stored version. A conflicting definition for the same label is rejected. Each matching run still binds one immutable rule version. Phase 8.13 introduces no new database relation and no migration.
+
+`[Verified Fact]` `GetMatchingRunResultUseCase` reads existing matching, discrepancy, technical-processing, and exception stores. The matching repository adds read-only listing of comparison units and boundary outcomes. The query does not insert, update, or delete records.
 
 ---
 
@@ -188,3 +192,5 @@ Product and business:
 | `2026-12-19` | `Approved` | Project Owner | Approved this document on `2026-12-19`. No technical content, decisions, assumptions, or Open Questions changed. |
 | `2026-12-19` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Consistency remediation after the Cross-Document Consistency Review, including upstream traceability added to existing identifiers. Replaced the claim that run comparison is not a supported capability with the defined separation of responsibilities: this document retains history, and comparison is the separate operation specified in `run-comparison-design.md`. Narrowed the `OQ-004` effect to the identity component list and tolerances. No decision, ADR status, Open Question, or approval status changed. Project Owner re-review required. |
 | `2026-12-29` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Phase 8.8 consistency sweep. Corrected active `ADR-006` and `ADR-007` status references to Accepted. No decision, rule, Open Question, or approval status changed. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Documentation / Coding Agent | Recorded Phase 8.13 rule-version registration, read-only result retrieval, and the absence of a Phase 8.13 migration. No run-identity rule, Open Question, or approval status changed. Project Owner re-review required. |
+| `2026-12-31` | `Approved` *(revision pending re-review)* | Project Owner | Formal approval of Phase 8.13 and `ADR-013`. Confirmed reuse of existing persistence and no new schema. No Open Question changed. |

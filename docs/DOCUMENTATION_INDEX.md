@@ -215,7 +215,7 @@ Three different things are often confused. They are separated here.
 | **Approved document** | The Project Owner has reviewed the document and accepted it as baseline. | 25 documents record `Approved` in their own metadata, including `DOCUMENTATION_GOVERNANCE.md`; all ten folders are approved at folder level. The Project Owner approved all 14 documents in `06-technical-design/`, including `run-comparison-design.md`, whose file metadata remains `Draft / Pending Review`. The `08-testing/` folder is approved, while two of its files remain `Draft / Pending Review` in metadata. |
 | **Pending document** | The document's own metadata does not record approval. Its content may still change. | 34 documents by file metadata: 11 `Draft` and 23 `Draft / Pending Review`. This count follows the files, not folder-level approval; see §4 and §5.C.2. |
 | **Proposed decision** | A decision is stated inside a document but is **not** accepted, even when the document is approved. | `ADR-008`–`ADR-010` (Proposed); the three proposed entries Q-1, Q-2, Q-3 in `run-comparison-design.md` §3.9; the `[Proposed Decision]` entries in the three `07-reliability-security/` documents and in `08-testing/`; provisional `BG`/`KPI` labels under `OQ-026`. |
-| **Accepted decision** | A single decision record the Project Owner has approved, even when the containing document is not approved. | `ADR-011` (Boundary Outcome Provenance), accepted by the Project Owner on `2026-12-28`; `ADR-012` (Technical Processing Path and Run Reference, Phase 8.12), formally approved by the Project Owner on `2026-12-31`, including the Phase 8.12 scope, run reference, condition separation, and exact controlled vocabularies and compatibility map. Both sit in `architecture-decisions.md`, whose own status stays `Draft / Pending Review`. |
+| **Accepted decision** | A single decision record the Project Owner has approved, even when the containing document is not approved. | `ADR-011` (Boundary Outcome Provenance), accepted by the Project Owner on `2026-12-28`; `ADR-012` (Technical Processing Path and Run Reference, Phase 8.12), formally approved by the Project Owner on `2026-12-31`, including the Phase 8.12 scope, run reference, condition separation, and exact controlled vocabularies and compatibility map; `ADR-013` (End-to-End Integration, Phase 8.13), formally approved by the Project Owner on `2026-12-31`, including the Phase 8.13 scope, rule-version registration, read-only result retrieval, workflow integration, and PostgreSQL end-to-end verification. All three sit in `architecture-decisions.md`, whose own status stays `Draft / Pending Review`. |
 
 `[Verified Fact]` An approved document can contain a proposed decision. Approval of a document does not approve every proposal inside it, and approval of a proposal is not implied by the document's status.
 
@@ -300,8 +300,8 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | [architecture-overview.md](./04-architecture/architecture-overview.md) | `Draft / Pending Review` | Architecture principles and component overview. |
 | [system-context-and-boundaries.md](./04-architecture/system-context-and-boundaries.md) | `Draft / Pending Review` | System boundary and in/out-of-scope capabilities. |
 | [component-architecture.md](./04-architecture/component-architecture.md) | `Draft / Pending Review` | 16 logical components across seven groups, numbered 1–16, including Reprocessing and Comparison. |
-| [data-flow-and-processing-architecture.md](./04-architecture/data-flow-and-processing-architecture.md) | `Draft / Pending Review` | Stages A–L, boundary flow, stage K comparison, failure paths. |
-| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006` and `ADR-007` **Accepted** (`2026-12-29`); `ADR-008`–`ADR-010` **Proposed**; `ADR-011` **Accepted** (`2026-12-28`); `ADR-012` **Accepted** (`2026-12-31`) for the Phase 8.12 scope, run reference, condition separation, and exact controlled vocabularies and compatibility map. |
+| [data-flow-and-processing-architecture.md](./04-architecture/data-flow-and-processing-architecture.md) | `Draft / Pending Review` | Stages A–L, boundary flow, stage K comparison, failure paths. Records the Phase 8.13 implemented workflow order. |
+| [architecture-decisions.md](./04-architecture/architecture-decisions.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` recorded; `ADR-006` and `ADR-007` **Accepted** (`2026-12-29`); `ADR-008`–`ADR-010` **Proposed**; `ADR-011` **Accepted** (`2026-12-28`); `ADR-012` **Accepted** (`2026-12-31`) for the Phase 8.12 scope, run reference, condition separation, and exact controlled vocabularies and compatibility map; `ADR-013` **Accepted** (`2026-12-31`) for the Phase 8.13 End-to-End Integration scope. |
 
 #### D.5 `05-data-architecture` (5 documents)
 
@@ -327,14 +327,14 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | [data-contracts-and-schemas.md](./06-technical-design/data-contracts-and-schemas.md) | `Approved` | Internal contracts, including Comparison Result. |
 | [ingestion-and-validation-design.md](./06-technical-design/ingestion-and-validation-design.md) | `Approved` | CSV intake, preservation, validation. |
 | [canonical-processing-design.md](./06-technical-design/canonical-processing-design.md) | `Approved` | Canonical representation, amounts, provenance. |
-| [matching-engine-design.md](./06-technical-design/matching-engine-design.md) | `Approved` | Conservative Matching flow, dispositions, composition, and declared versus evaluated dispositions (§4.1). |
-| [reconciliation-execution-design.md](./06-technical-design/reconciliation-execution-design.md) | `Approved` | Boundary orchestration, run results, outcome separation, recorded provenance. |
+| [matching-engine-design.md](./06-technical-design/matching-engine-design.md) | `Approved` | Conservative Matching flow, dispositions, composition, declared versus evaluated dispositions (§4.1), and Phase 8.13 rule-version registration and result retrieval (§7.4). |
+| [reconciliation-execution-design.md](./06-technical-design/reconciliation-execution-design.md) | `Approved` | Boundary orchestration, run results, outcome separation, recorded provenance, and the Phase 8.13 implemented workflow (§2.1). |
 | [exception-and-investigation-design.md](./06-technical-design/exception-and-investigation-design.md) | `Approved` | Financial/technical separation, evidence packets, review. |
-| [persistence-and-run-management-design.md](./06-technical-design/persistence-and-run-management-design.md) | `Approved` | Run identity, snapshot/rule binding, history, reprocessing. |
+| [persistence-and-run-management-design.md](./06-technical-design/persistence-and-run-management-design.md) | `Approved` | Run identity, snapshot/rule binding, history, reprocessing. Records Phase 8.13 rule-version registration and read-only result retrieval. |
 | [api-and-cli-design.md](./06-technical-design/api-and-cli-design.md) | `Approved` | Interface roles and capabilities; surface open (`OQ-006`). |
 | [error-handling-and-idempotency-design.md](./06-technical-design/error-handling-and-idempotency-design.md) | `Approved` | Error taxonomy, failure handling, idempotency intent. |
-| [testing-strategy-and-technical-verification.md](./06-technical-design/testing-strategy-and-technical-verification.md) | `Approved` | Levels, verification areas, all 12 domain invariants, comparison scenarios. |
-| [run-comparison-design.md](./06-technical-design/run-comparison-design.md) | `Draft / Pending Review` | Preconditions, stable outcome identity, four classifications, evidence availability, persistence, 44 verification scenarios. |
+| [testing-strategy-and-technical-verification.md](./06-technical-design/testing-strategy-and-technical-verification.md) | `Approved` | Levels, verification areas, all 12 domain invariants, comparison scenarios, and the four Phase 8.13 end-to-end scenarios (§6.3). |
+| [run-comparison-design.md](./06-technical-design/run-comparison-design.md) | `Draft / Pending Review` | Preconditions, stable outcome identity, four classifications, evidence availability, persistence, 44 verification scenarios. Records the Phase 8.13 cross-snapshot regrouping limitation; `Q-1`–`Q-3` remain pending. |
 | [synthetic-data-generator-design.md](./06-technical-design/synthetic-data-generator-design.md) | `Approved` | Supporting document: synthetic scenario generation. |
 
 #### D.7 `07-reliability-security` (3 documents)
@@ -378,9 +378,9 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | [architecture-review-record.md](./09-decisions/architecture-review-record.md) | `Draft / Pending Review` | Architecture review findings (`AR-01`–`AR-08`), reviewed areas, and the recorded review position. |
 | [requirements-traceability-review.md](./09-decisions/requirements-traceability-review.md) | `Draft / Pending Review` | Requirement-to-design traceability findings (`TR-01`–`TR-03`) and the gaps they record. |
 | [risk-assessment.md](./09-decisions/risk-assessment.md) | `Draft / Pending Review` | 14 project risks (`RISK-01`–`RISK-14`), structural work versus policy decisions, controls, and next actions. |
-| [adr-approval-record.md](./09-decisions/adr-approval-record.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` as restatements of established decisions; `ADR-006` and `ADR-007` as `Accepted`; `ADR-008`–`ADR-010` as `Proposed`. |
+| [adr-approval-record.md](./09-decisions/adr-approval-record.md) | `Draft / Pending Review` | `ADR-001`–`ADR-005` as restatements of established decisions; `ADR-006`, `ADR-007`, `ADR-011`, `ADR-012`, and `ADR-013` as `Accepted`; `ADR-008`–`ADR-010` as `Proposed`. |
 
-`[Verified Fact]` **Folder approval is not ADR approval.** The Project Owner approved this folder. `ADR-006` and `ADR-007` were accepted by separate Project Owner decisions on `2026-12-29`. `ADR-008` to `ADR-010` stay `Proposed`.
+`[Verified Fact]` **Folder approval is not ADR approval.** The Project Owner approved this folder. `ADR-006` and `ADR-007` were accepted by separate Project Owner decisions on `2026-12-29`. `ADR-011` was accepted on `2026-12-28`. `ADR-012` and `ADR-013` were accepted on `2026-12-31`. `ADR-008` to `ADR-010` stay `Proposed`.
 
 #### D.10 `10-delivery` (3 documents)
 
@@ -413,6 +413,24 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 
 ---
 
+#### C.8 Amendment Record — Phase 8.13 End-to-End Integration (`2026-12-31`)
+
+`[Project Decision]` The Project Owner approved Phase 8.13 on `2026-12-31`. The decisions are recorded in `ADR-013`.
+
+| Item | Record |
+| :--- | :--- |
+| Phase 8.13 scope | Phase 8.13 is formally approved with the scope End-to-End Integration. It includes matching rule configuration version registration through an application use case; read-only retrieval of a coherent matching run result across existing result dimensions; integration of the existing ingestion-to-matching-to-discrepancy-to-exception workflow; real PostgreSQL end-to-end integration testing using synthetic CSV inputs; and verification of lineage, provenance, partial processing, idempotency, and source-data preservation. It is not a new product, public API, dashboard, or workflow engine. |
+| Persistence | Existing repositories and persistence are reused. No Phase 8.13 database migration is required. |
+| Result view | `GetMatchingRunResultUseCase` returns separate result dimensions and writes nothing. Exception history and run comparison remain on their existing queries. |
+| Stage recording | Technical stage outcomes and technical conditions remain explicitly recorded. Matching execution does not write them automatically. |
+| Run Comparison | Comparison behavior is unchanged. Cross-snapshot identities are not normalized. `Q-1`, `Q-2`, and `Q-3` remain pending. A cross-snapshot `Regrouped Outcome` is not a confirmed financial change. |
+| Deferred | Automatic stage-outcome recording, public API, CLI, dashboard, automatic run-comparison initiation, new financial policies or conclusions, cross-snapshot identity normalization, and additional reporting or KPI frameworks remain outside Phase 8.13. |
+| Documents amended | `04-architecture/architecture-decisions.md`, `data-flow-and-processing-architecture.md`; `06-technical-design/reconciliation-execution-design.md`, `matching-engine-design.md`, `persistence-and-run-management-design.md`, `testing-strategy-and-technical-verification.md`, `run-comparison-design.md`; `09-decisions/adr-approval-record.md`; and this index. |
+| Document statuses | Unchanged. No file was approved, superseded, added, or removed by this amendment. |
+| Open Questions | Unchanged. No Open Question is resolved, narrowed, or closed. `ADR-008`–`ADR-010` remain `Proposed`. |
+
+---
+
 #### D.11 Cross-Cutting Entry Points
 
 | Need | Start here |
@@ -427,6 +445,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Run comparison behavior | [run-comparison-design.md](./06-technical-design/run-comparison-design.md) |
 | Declared versus evaluated outcomes | [architecture-decisions.md](./04-architecture/architecture-decisions.md) `ADR-011`; [matching-engine-design.md](./06-technical-design/matching-engine-design.md) §4.1 |
 | Technical processing path (Phase 8.12) | [architecture-decisions.md](./04-architecture/architecture-decisions.md) `ADR-012`; [physical-database-design.md](./06-technical-design/physical-database-design.md) §3.2.5 |
+| End-to-end integration (Phase 8.13) | [architecture-decisions.md](./04-architecture/architecture-decisions.md) `ADR-013`; [reconciliation-execution-design.md](./06-technical-design/reconciliation-execution-design.md) §2.1; [testing-strategy-and-technical-verification.md](./06-technical-design/testing-strategy-and-technical-verification.md) §6.3 |
 | Failure and recovery behavior | [reliability-and-recovery-design.md](./07-reliability-security/reliability-and-recovery-design.md) |
 | Audit expectations | [audit-and-operational-traceability-design.md](./07-reliability-security/audit-and-operational-traceability-design.md) |
 | Security boundaries | [security-design.md](./07-reliability-security/security-design.md) |
@@ -527,3 +546,5 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-29` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded `ADR-006` and `ADR-007` as `Accepted` on `2026-12-29`. Updated the ADR and proposed-decision entries. `ADR-008` to `ADR-010` remain `Proposed`. Phase 8.8 start remains unauthorized. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.12 Project Owner directions in `ADR-012` and §5.C.7: the Technical Processing Path is the scope of Phase 8.12; technical processing records reference `matching_run` through `matching_run_id`; comparison-scoped conditions stay in `run_comparison_technical_condition`; the exact vocabulary tokens remain proposed for approval. Updated the ADR description and added a §5.D.11 entry point. No file was added or removed, no document status changed, and no Open Question changed. |
 | `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.12 (Technical Processing Path) and `ADR-012`, including the exact controlled vocabularies and `STAGE_SCOPE_KINDS` compatibility map. Updated §5.C.7 and the ADR descriptions. No file was added or removed, no document status changed, and no Open Question changed. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded Phase 8.13 and `ADR-013` in §5.C.8, the ADR descriptions, and a §5.D.11 entry point. `ADR-008`–`ADR-010` remain `Proposed`. `Q-1`–`Q-3` remain pending. No file was added or removed, no document status changed, and no Open Question changed. |
+| `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.13 (End-to-End Integration) and `ADR-013`. Updated §5.C.8 and the ADR descriptions. No file was added or removed, no document status changed, and no Open Question changed. |
