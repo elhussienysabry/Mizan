@@ -15,6 +15,8 @@ describe("responsive navigation", () => {
       </Routes>,
     );
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Analytics" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ingestion" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Matching runs" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Open navigation" }));
