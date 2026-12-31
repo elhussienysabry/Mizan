@@ -41,6 +41,9 @@ revision:  ## Create a new Alembic revision: make revision m="message"
 health:  ## Check that the configured database answers SELECT 1
 	python -m mizan.interfaces.cli.main db-health
 
+api:  ## Start the local Application API on the configured loopback address
+	mizan-api
+
 backup:  ## Write a logical dump of the configured database
 	mkdir -p backups
 	python -m mizan.interfaces.cli.main db-backup --output backups/mizan.dump

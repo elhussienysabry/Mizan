@@ -454,6 +454,7 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Verification obligations | [testing-strategy-and-technical-verification.md](./06-technical-design/testing-strategy-and-technical-verification.md) |
 | Local operations, backup, and restore | [operations-runbook.md](./10-delivery/operations-runbook.md) |
 | Production-readiness assessment (Phase 8.14) | [production-readiness-assessment.md](./10-delivery/production-readiness-assessment.md) |
+| Local Application API (Phase 8.17) | [phase-8.17-application-api.md](./05-implementation/phase-8.17-application-api.md) |
 
 ---
 

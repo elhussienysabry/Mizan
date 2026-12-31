@@ -2,8 +2,9 @@
 
 > **Local Developer Tool.** MIZAN implements ingestion, canonicalization, matching,
 > discrepancy analysis, exception management, run comparison, and technical processing
-> against PostgreSQL. There is no public API and no approved production deployment
-> platform. The Northstar Commerce scenario below is fictional and illustrative.
+> against PostgreSQL. A local Application API adapter is available for future clients.
+> There is no public API, no implemented authentication, and no approved production
+> deployment platform. The Northstar Commerce scenario below is fictional and illustrative.
 >
 > **Portfolio overview:** [elhussieny.site/projects/mizan](https://elhussieny.site/projects/mizan)
 
@@ -17,8 +18,9 @@ The project matches records conservatively, keeps every run traceable, and leave
 data unchanged. It never makes automatic financial adjustments, refunds, or journal entries.
 
 **Status: implemented local workflows, not a production service.** Operators use the
-Typer CLI and PostgreSQL. FastAPI is present as a dependency; the API surface is empty.
-Backup retention, availability targets, and a production platform remain owner decisions.
+Typer CLI, the local Application API, and PostgreSQL. The API binds to loopback by
+default, has no authentication, and does not resolve `OQ-006`. Backup retention,
+availability targets, and a production platform remain owner decisions.
 
 ## Architecture
 
@@ -100,8 +102,12 @@ python -m alembic upgrade head     # apply pending migrations
 python -m mizan.interfaces.cli.main db-health
 python -m mizan.interfaces.cli.main ingest DIRECTORY
 python -m mizan.interfaces.cli.main canonicalize --ingestion-run-id UUID
+mizan-api                          # local Application API on 127.0.0.1:8000
 pytest -m integration              # run database integration tests
 ```
+
+The local API requires `MIZAN_API_INGESTION_ROOT` before it can ingest a directory.
+See [`docs/05-implementation/phase-8.17-application-api.md`](docs/05-implementation/phase-8.17-application-api.md).
 
 Settings come from environment variables. The code reads `.env` at the repository root when it
 exists, and the real environment wins. The local development password is a placeholder for this
@@ -121,3 +127,4 @@ Phase 8.14 are draft until the Project Owner reviews them:
 - [`docs/10-delivery/implementation-readiness-assessment.md`](docs/10-delivery/implementation-readiness-assessment.md) — readiness rating and entry criteria.
 - [`docs/10-delivery/operations-runbook.md`](docs/10-delivery/operations-runbook.md) — local startup, backup, restore, and troubleshooting.
 - [`docs/10-delivery/production-readiness-assessment.md`](docs/10-delivery/production-readiness-assessment.md) — Phase 8.14 operational assessment.
+- [`docs/05-implementation/phase-8.17-application-api.md`](docs/05-implementation/phase-8.17-application-api.md) — Phase 8.17 local Application API record.
