@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DataTable, Td } from "@/components/ui/table";
 import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 import { ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
+import { MotionPage } from "@/components/ui/motion-page";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
 import type { ComparisonContextCreate, ComparisonResult, MatchingRunListItem } from "@/lib/api/types";
@@ -23,8 +24,10 @@ import { isUuid } from "@/lib/ids";
 import { formatWhen, matchingRunDescription, matchingRunLabel, statusLabel } from "@/lib/labels";
 import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
+import { useToast } from "@/components/ui/toast-context";
 
 export function ComparisonPage() {
+  const { push } = useToast();
   const [baseline, setBaseline] = useState("");
   const [target, setTarget] = useState("");
   const [baselineRun, setBaselineRun] = useState<MatchingRunListItem | undefined>();
@@ -79,6 +82,10 @@ export function ComparisonPage() {
         setComparisonId(result.comparison_id);
         rememberId("comparison", result.comparison_id);
       }
+      push("Comparison request stored.");
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
   const recordContext = useMutation({
@@ -97,6 +104,12 @@ export function ComparisonPage() {
         throw new Error("Enter an identity definition name.");
       }
       return api.recordComparisonContext(contextRunId, contextPayload);
+    },
+    onSuccess: () => {
+      push("Comparison context recorded.");
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
   const detail = useQuery({
@@ -120,7 +133,7 @@ export function ComparisonPage() {
         : "";
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <MotionPage className="grid min-w-0 gap-4">
       <PageHeader
         kicker="Cross-run review"
         title="Run comparison"
@@ -184,7 +197,8 @@ export function ComparisonPage() {
             </Field>
           </TechnicalDetailsDisclosure>
           <Button
-            disabled={!isUuid(contextRunId) || recordContext.isPending}
+            disabled={!isUuid(contextRunId)}
+            loading={recordContext.isPending}
             onClick={() => recordContext.mutate()}
           >
             Record context
@@ -295,7 +309,7 @@ export function ComparisonPage() {
         onCancel={() => setConfirmCreate(false)}
         onConfirm={() => create.mutate(undefined, { onSettled: () => setConfirmCreate(false) })}
       />
-    </div>
+    </MotionPage>
   );
 }
 

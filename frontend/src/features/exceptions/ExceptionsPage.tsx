@@ -15,6 +15,7 @@ import { SearchableDataTable } from "@/components/ui/searchable-data-table";
 import { DataTable, Td } from "@/components/ui/table";
 import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 import { ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
+import { MotionPage } from "@/components/ui/motion-page";
 import { usePage } from "@/hooks/usePage";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
@@ -22,9 +23,11 @@ import { isUuid } from "@/lib/ids";
 import { exceptionLabel, formatWhen } from "@/lib/labels";
 import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
+import { useToast } from "@/components/ui/toast-context";
 
 export function ExceptionsPage() {
   const queryClient = useQueryClient();
+  const { push } = useToast();
   const page = usePage();
   const [matchingRunId, setMatchingRunId] = useState("");
   const [createRunId, setCreateRunId] = useState("");
@@ -57,7 +60,11 @@ export function ExceptionsPage() {
     onSuccess: async (result) => {
       rememberId("exception", result.exception.exception_id);
       setSelectedId(result.exception.exception_id);
+      push(result.reused_existing ? "Existing exception reused." : "Exception created.");
       await queryClient.invalidateQueries({ queryKey: ["exceptions"] });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
 
@@ -67,7 +74,7 @@ export function ExceptionsPage() {
   });
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <MotionPage className="grid min-w-0 gap-4">
       <PageHeader
         kicker="Investigation"
         title="Exceptions"
@@ -101,7 +108,12 @@ export function ExceptionsPage() {
                 id: item.condition_id,
                 searchText: `${item.category} ${item.unresolved_marker ?? ""}`,
                 cells: (
-                  <tr key={item.condition_id}>
+                  <tr
+                    key={item.condition_id}
+                    aria-selected={conditionId === item.condition_id}
+                    className="cursor-pointer"
+                    onClick={() => setConditionId(item.condition_id)}
+                  >
                     <Td>{item.category}</Td>
                     <Td>{item.unresolved_marker ?? "—"}</Td>
                     <Td>
@@ -158,7 +170,15 @@ export function ExceptionsPage() {
             </p>
             <DataTable headers={["Exception", "Category", "Created"]}>
               {visible.map((item) => (
-                <tr key={item.exception_id}>
+                <tr
+                  key={item.exception_id}
+                  aria-selected={selectedId === item.exception_id}
+                  className="cursor-pointer"
+                  onClick={() => {
+                    setSelectedId(item.exception_id);
+                    rememberId("exception", item.exception_id);
+                  }}
+                >
                   <Td>
                     <button
                       type="button"
@@ -228,6 +248,6 @@ export function ExceptionsPage() {
         onCancel={() => setConfirmCreate(false)}
         onConfirm={() => create.mutate(undefined, { onSettled: () => setConfirmCreate(false) })}
       />
-    </div>
+    </MotionPage>
   );
 }

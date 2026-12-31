@@ -12,11 +12,13 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable, Td } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
+import { MotionPage } from "@/components/ui/motion-page";
 import { usePage } from "@/hooks/usePage";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
 import { isUuid } from "@/lib/ids";
 import { queryKeys } from "@/lib/query-keys";
+import { useToast } from "@/components/ui/toast-context";
 
 const STAGES = [
   "ingestion_and_validation",
@@ -30,6 +32,7 @@ const OUTCOMES = ["processed", "rejected", "not_applicable", "limited_not_execut
 
 export function TechnicalPage() {
   const queryClient = useQueryClient();
+  const { push } = useToast();
   const stagePage = usePage();
   const conditionPage = usePage();
   const [matchingRunId, setMatchingRunId] = useState("");
@@ -85,7 +88,11 @@ export function TechnicalPage() {
         unresolved_marker: stageForm.unresolved_marker || null,
       }),
     onSuccess: async () => {
+      push("Stage outcome recorded.");
       await queryClient.invalidateQueries({ queryKey: ["stage-outcomes"] });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
   const recordCondition = useMutation({
@@ -98,12 +105,16 @@ export function TechnicalPage() {
         unresolved_marker: conditionForm.unresolved_marker || null,
       }),
     onSuccess: async () => {
+      push("Technical condition recorded.");
       await queryClient.invalidateQueries({ queryKey: ["technical-conditions"] });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <MotionPage className="grid min-w-0 gap-4">
       <PageHeader
         kicker="Pipeline records"
         title="Technical processing"
@@ -317,6 +328,6 @@ export function TechnicalPage() {
         onCancel={() => setConfirm(null)}
         onConfirm={() => recordCondition.mutate(undefined, { onSettled: () => setConfirm(null) })}
       />
-    </div>
+    </MotionPage>
   );
 }

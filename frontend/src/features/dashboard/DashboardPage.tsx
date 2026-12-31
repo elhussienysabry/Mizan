@@ -15,6 +15,10 @@ import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
 import { statusLabel } from "@/lib/labels";
 import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
+import { InteractiveCard } from "@/components/ui/card";
+import { MotionPage, MotionStagger } from "@/components/ui/motion-page";
+import { RefreshButton } from "@/components/ui/refresh-button";
+import { AlertTriangle, GitCompareArrows, PlayCircle, Upload } from "lucide-react";
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -49,15 +53,19 @@ export function DashboardPage() {
   const apiError = live.error ?? ready.error ?? metadata.error;
 
   return (
-    <div className="grid min-w-0 gap-5">
+    <MotionPage className="grid min-w-0 gap-5">
       <PageHeader
         kicker="Finance Operations"
         title="Overview"
         description="Start from stored work, not internal identifiers. Counts below come only from Application API reads."
+        crumbs={[{ label: "Overview" }]}
         actions={
-          <Link to="/analytics">
-            <Button>Open analytics</Button>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <RefreshButton />
+            <Link to="/analytics">
+              <Button>Open analytics</Button>
+            </Link>
+          </div>
         }
       />
       <Notice>
@@ -69,7 +77,7 @@ export function DashboardPage() {
         <ErrorState message={formatApiError(apiError)} onRetry={() => void live.refetch()} />
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <MotionStagger className="grid gap-3 sm:grid-cols-3">
         <AnimatedMetricCard
           label="Exceptions"
           value={exceptions.data ? String(exceptions.data.summary.exceptions_total) : "—"}
@@ -86,9 +94,9 @@ export function DashboardPage() {
           value={technical.data ? String(technical.data.pagination.total) : "—"}
           hint="Stored collection total"
         />
-      </div>
+      </MotionStagger>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <MotionStagger className="grid gap-4 lg:grid-cols-3">
         <Card title="API status" kicker="Health">
           {live.isLoading || ready.isLoading ? (
             <LoadingState label="Checking API health" />
@@ -155,7 +163,7 @@ export function DashboardPage() {
             </dl>
           )}
         </Card>
-      </div>
+      </MotionStagger>
 
       <Card title="Open a matching run" kicker="Lookup">
         <div className="grid gap-3 md:grid-cols-[1fr_auto]">
@@ -178,30 +186,34 @@ export function DashboardPage() {
         </div>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <MotionStagger className="grid gap-4 md:grid-cols-2">
         <Card title="Quick links" kicker="Workflows">
-          <ul className="grid gap-2 text-sm">
-            <li>
-              <Link className="text-accent underline" to="/ingestion">
-                Choose a permitted source and ingest files
-              </Link>
-            </li>
-            <li>
-              <Link className="text-accent underline" to="/matching-runs">
-                Select rules and start a matching run
-              </Link>
-            </li>
-            <li>
-              <Link className="text-accent underline" to="/exceptions">
-                Review financial exceptions
-              </Link>
-            </li>
-            <li>
-              <Link className="text-accent underline" to="/comparisons">
-                Compare finalized runs
-              </Link>
-            </li>
-          </ul>
+          <div className="grid gap-3">
+            <InteractiveCard
+              to="/ingestion"
+              title="Ingest a permitted source"
+              detail="Choose a directory under the configured ingestion root."
+              icon={<Upload className="h-4 w-4" />}
+            />
+            <InteractiveCard
+              to="/matching-runs"
+              title="Create a matching run"
+              detail="Select stored rules and a finalized batch."
+              icon={<PlayCircle className="h-4 w-4" />}
+            />
+            <InteractiveCard
+              to="/exceptions"
+              title="Review exceptions"
+              detail="Browse stored financial exceptions by run."
+              icon={<AlertTriangle className="h-4 w-4" />}
+            />
+            <InteractiveCard
+              to="/comparisons"
+              title="Compare finalized runs"
+              detail="Select two matching runs and review the stored result."
+              icon={<GitCompareArrows className="h-4 w-4" />}
+            />
+          </div>
         </Card>
         <Card title="Recent stored work" kicker="Catalogue">
           {matchingRuns.isLoading || ingestionRuns.isLoading ? (
@@ -241,7 +253,7 @@ export function DashboardPage() {
             </ol>
           )}
         </Card>
-      </div>
-    </div>
+      </MotionStagger>
+    </MotionPage>
   );
 }

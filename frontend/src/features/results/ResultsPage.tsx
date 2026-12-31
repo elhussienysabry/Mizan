@@ -14,6 +14,7 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable, Td } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
+import { MotionPage } from "@/components/ui/motion-page";
 import { usePage } from "@/hooks/usePage";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
@@ -22,10 +23,12 @@ import { boundaryLabel, financialCategoryLabel, formatWhen } from "@/lib/labels"
 import { isMatchingRunFinalized } from "@/lib/lifecycle";
 import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
+import { useToast } from "@/components/ui/toast-context";
 
 export function ResultsPage() {
   const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const { push } = useToast();
   const initial = params.get("run") ?? "";
   const [runId, setRunId] = useState(initial);
   const [confirmAnalyze, setConfirmAnalyze] = useState(false);
@@ -63,8 +66,12 @@ export function ResultsPage() {
   const analyze = useMutation({
     mutationFn: () => api.analyzeFinancials(runId),
     onSuccess: async () => {
+      push("Financial analysis recorded for this run.");
       await queryClient.invalidateQueries({ queryKey: queryKeys.matchingResult(runId) });
       await queryClient.invalidateQueries({ queryKey: ["matching", "financial", runId] });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
 
@@ -82,7 +89,7 @@ export function ResultsPage() {
     : false;
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <MotionPage className="grid min-w-0 gap-4">
       <PageHeader
         kicker="Boundary outcomes"
         title="Results"
@@ -310,7 +317,7 @@ export function ResultsPage() {
         onCancel={() => setConfirmAnalyze(false)}
         onConfirm={() => analyze.mutate(undefined, { onSettled: () => setConfirmAnalyze(false) })}
       />
-    </div>
+    </MotionPage>
   );
 }
 

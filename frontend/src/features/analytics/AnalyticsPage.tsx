@@ -54,6 +54,9 @@ import {
 } from "@/lib/labels";
 import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
+import { MotionPage, MotionStagger } from "@/components/ui/motion-page";
+import { FilterChips } from "@/components/ui/filter-chips";
+import { RefreshButton } from "@/components/ui/refresh-button";
 
 const EMPTY_FILTERS: AnalyticsFilters = {
   runId: "",
@@ -70,6 +73,8 @@ export function AnalyticsPage() {
   const [draft, setDraft] = useState<AnalyticsFilters>({ ...EMPTY_FILTERS, runId: initialRun });
   const [filters, setFilters] = useState<AnalyticsFilters>({ ...EMPTY_FILTERS, runId: initialRun });
   const [drillBoundary, setDrillBoundary] = useState("");
+  const [drillCategory, setDrillCategory] = useState("");
+  const [drillDisposition, setDrillDisposition] = useState("");
   const applyFilters = (next: AnalyticsFilters) => {
     setDraft(next);
     setFilters(next);
@@ -230,18 +235,12 @@ export function AnalyticsPage() {
     finalized_at: item.finalized_at,
   }));
   const recentRuns = catalogueSummaries.filter((run) => summaryMatchesFilters(run, filters));
-  const recentIngestions = (catalogueIngestion.data?.items ?? [])
-    .filter((item) => {
-      if (filters.status && item.run_status !== filters.status) {
-        return false;
-      }
-      return inDateRange(item.started_at, filters.from, filters.to);
-    })
-    .map((item) => ({
-      run: item,
-      validation_result_count: 0,
-      technical_condition_count: 0,
-    }));
+  const recentIngestions = (catalogueIngestion.data?.items ?? []).filter((item) => {
+    if (filters.status && item.run_status !== filters.status) {
+      return false;
+    }
+    return inDateRange(item.started_at, filters.from, filters.to);
+  });
 
   const filteredConfirmed = confirmedEngineMatches(outcomes);
   const unfiltered =
@@ -251,7 +250,7 @@ export function AnalyticsPage() {
 
   const outcomeActivity = activityByDay(outcomes.map((item) => item.recorded_at));
   const runActivity = activityByDay(recentRuns.map((item) => item.started_at));
-  const ingestionActivity = activityByDay(recentIngestions.map((item) => item.run.started_at));
+  const ingestionActivity = activityByDay(recentIngestions.map((item) => item.started_at));
   const statusDistribution = countBy(recentRuns, (item) => item.run_status);
   const stageDistribution = countBy(stageRows, (item) => `${item.stage_name} · ${item.processing_outcome}`);
   const boundaryOutcomes = [...new Set(outcomes.map((item) => item.boundary))];
@@ -268,18 +267,21 @@ export function AnalyticsPage() {
   );
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <MotionPage className="grid min-w-0 gap-6">
       <PageHeader
         kicker="Analytics workspace"
         title="Analytics"
         description="Select a matching run, then inspect engine-evaluated results, provenance, and operational collections. Charts use only returned records."
         crumbs={[{ label: "Overview", to: "/" }, { label: "Analytics" }]}
         actions={
-          runId ? (
-            <Link to={`/results?run=${runId}`}>
-              <Button variant="secondary">Open results</Button>
-            </Link>
-          ) : null
+          <div className="flex flex-wrap gap-2">
+            <RefreshButton />
+            {runId ? (
+              <Link to={`/results?run=${runId}`}>
+                <Button variant="secondary">Open results</Button>
+              </Link>
+            ) : null}
+          </div>
         }
       />
 
@@ -365,8 +367,46 @@ export function AnalyticsPage() {
         </form>
         <p className="mt-3 text-xs text-ink-soft">
           Matching and ingestion catalogues come from the Application API. Chart selections filter
-          the tables below.
+          the tables below. Date-range controls on activity charts apply the same from/to filters.
         </p>
+        <div className="mt-3">
+          <FilterChips
+            items={[
+              filters.runId ? { id: "run", label: "Selected run", onClear: () => applyFilters({ ...filters, runId: "" }) } : null,
+              filters.boundary
+                ? { id: "boundary", label: `Boundary: ${boundaryLabel(filters.boundary)}`, onClear: () => applyFilters({ ...filters, boundary: "" }) }
+                : null,
+              filters.provenance
+                ? { id: "provenance", label: `Provenance: ${provenanceLabel(filters.provenance)}`, onClear: () => applyFilters({ ...filters, provenance: "" }) }
+                : null,
+              filters.status
+                ? { id: "status", label: `Status: ${statusLabel(filters.status)}`, onClear: () => applyFilters({ ...filters, status: "" }) }
+                : null,
+              filters.from || filters.to
+                ? {
+                    id: "dates",
+                    label: `Dates: ${filters.from || "…"} to ${filters.to || "…"}`,
+                    onClear: () => applyFilters({ ...filters, from: "", to: "" }),
+                  }
+                : null,
+              drillBoundary
+                ? { id: "drill-boundary", label: `Outcome boundary: ${boundaryLabel(drillBoundary)}`, onClear: () => setDrillBoundary("") }
+                : null,
+              drillCategory
+                ? { id: "drill-category", label: `Category: ${financialCategoryLabel(drillCategory)}`, onClear: () => setDrillCategory("") }
+                : null,
+              drillDisposition
+                ? { id: "drill-disposition", label: `Disposition: ${drillDisposition}`, onClear: () => setDrillDisposition("") }
+                : null,
+            ].filter((item): item is { id: string; label: string; onClear: () => void } => item !== null)}
+            onClearAll={() => {
+              applyFilters(EMPTY_FILTERS);
+              setDrillBoundary("");
+              setDrillCategory("");
+              setDrillDisposition("");
+            }}
+          />
+        </div>
       </Card>
 
       {resultQuery.isError ? <ErrorState message={formatApiError(resultQuery.error)} /> : null}
@@ -376,7 +416,7 @@ export function AnalyticsPage() {
 
       <section className="grid gap-3">
         <h2 className="font-display text-xl font-semibold">Executive overview</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MotionStagger className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <AnimatedMetricCard
             label="Matching runs"
             value={catalogueRuns.data ? String(catalogueRuns.data.pagination.total) : String(recentRuns.length)}
@@ -432,7 +472,7 @@ export function AnalyticsPage() {
             }
             hint={runId ? "Exceptions on the selected run" : "Stored exception total"}
           />
-        </div>
+        </MotionStagger>
         {result ? (
           <Card title="Selected run" kicker="Matching">
             <dl className="grid gap-3 md:grid-cols-4">
@@ -455,15 +495,21 @@ export function AnalyticsPage() {
 
       <section className="grid gap-4">
         <h2 className="font-display text-xl font-semibold">Reconciliation activity</h2>
-        <div className="grid gap-4 xl:grid-cols-2">
+        <MotionStagger className="grid gap-4 xl:grid-cols-2">
           <ChartFrame
             title="Matching-run activity"
             loading={catalogueRuns.isLoading}
             empty={runActivity.categories.length === 0}
             emptyTitle="No matching runs with a start timestamp"
+            onSelect={(name) => {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(name)) {
+                applyFilters({ ...draft, from: name, to: name });
+              }
+            }}
+            onDateRange={(from, to) => applyFilters({ ...draft, from, to })}
             option={
               runActivity.categories.length
-                ? lineOption(runActivity.categories, runActivity.values, "runs")
+                ? lineOption(runActivity.categories, runActivity.values, "runs", true)
                 : null
             }
           />
@@ -472,6 +518,8 @@ export function AnalyticsPage() {
             onSelect={(name) => {
               applyFilters({ ...draft, status: name });
             }}
+            selectLabel={statusLabel}
+            activeName={filters.status}
             loading={catalogueRuns.isLoading}
             empty={statusDistribution.length === 0}
             emptyTitle="No matching-run statuses to chart"
@@ -493,6 +541,8 @@ export function AnalyticsPage() {
           <ChartFrame
             title="Boundary-level outcomes"
             onSelect={(name) => setDrillBoundary(name)}
+            selectLabel={boundaryLabel}
+            activeName={drillBoundary}
             loading={resultQuery.isLoading}
             empty={outcomes.length === 0}
             emptyTitle="No selected-run outcomes for this filter"
@@ -519,9 +569,15 @@ export function AnalyticsPage() {
             loading={resultQuery.isLoading}
             empty={outcomeActivity.categories.length === 0}
             emptyTitle="No outcome timestamps for this filter"
+            onSelect={(name) => {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(name)) {
+                applyFilters({ ...draft, from: name, to: name });
+              }
+            }}
+            onDateRange={(from, to) => applyFilters({ ...draft, from, to })}
             option={
               outcomeActivity.categories.length
-                ? lineOption(outcomeActivity.categories, outcomeActivity.values, "outcomes")
+                ? lineOption(outcomeActivity.categories, outcomeActivity.values, "outcomes", true)
                 : null
             }
           />
@@ -530,13 +586,19 @@ export function AnalyticsPage() {
             loading={catalogueIngestion.isLoading}
             empty={ingestionActivity.categories.length === 0}
             emptyTitle="No ingestion runs with a start timestamp"
+            onSelect={(name) => {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(name)) {
+                applyFilters({ ...draft, from: name, to: name });
+              }
+            }}
+            onDateRange={(from, to) => applyFilters({ ...draft, from, to })}
             option={
               ingestionActivity.categories.length
-                ? lineOption(ingestionActivity.categories, ingestionActivity.values, "runs")
+                ? lineOption(ingestionActivity.categories, ingestionActivity.values, "runs", true)
                 : null
             }
           />
-        </div>
+        </MotionStagger>
       </section>
 
       <section className="grid gap-4">
@@ -545,7 +607,7 @@ export function AnalyticsPage() {
           Amount strings stay on the recorded conditions. This view counts observations by category
           and does not add, subtract, or total financial amounts.
         </Notice>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <MotionStagger className="grid gap-3 sm:grid-cols-3">
           {FINANCIAL_CATEGORIES.map((category) => (
             <AnimatedMetricCard
               key={category}
@@ -554,13 +616,16 @@ export function AnalyticsPage() {
               hint="Count of recorded conditions"
             />
           ))}
-        </div>
-        <div className="grid gap-4 xl:grid-cols-2">
+        </MotionStagger>
+        <MotionStagger className="grid gap-4 xl:grid-cols-2">
           <ChartFrame
             title="Financial condition categories"
             loading={resultQuery.isLoading}
             empty={financialCategories.length === 0}
             emptyTitle="No financial conditions recorded for this filter"
+            onSelect={(name) => setDrillCategory(name)}
+            selectLabel={financialCategoryLabel}
+            activeName={drillCategory}
             option={
               financialCategories.length ? horizontalBarOption(financialCategories, "conditions") : null
             }
@@ -578,12 +643,14 @@ export function AnalyticsPage() {
               exceptionCategories.length ? horizontalBarOption(exceptionCategories, "exceptions") : null
             }
           />
-        </div>
+        </MotionStagger>
         {conditions.length > 0 ? (
           <Card title="Recorded financial conditions" kicker="Observations">
             <DataTable headers={["Category", "Unresolved", "Amount roles"]} numericColumns={[2]}>
-              {conditions.map((condition) => (
-                <tr key={condition.condition_id}>
+              {conditions
+                .filter((condition) => !drillCategory || condition.category === drillCategory)
+                .map((condition) => (
+                <tr key={condition.condition_id} aria-selected={drillCategory === condition.category}>
                   <Td>{financialCategoryLabel(condition.category)}</Td>
                   <Td>{condition.unresolved_marker ?? "—"}</Td>
                   <Td numeric>{String(condition.amounts.length)}</Td>
@@ -600,12 +667,18 @@ export function AnalyticsPage() {
           Caller-declared outcomes are listed separately and are never included in confirmed-match
           metrics.
         </Notice>
-        <div className="grid gap-4 xl:grid-cols-2">
+        <MotionStagger className="grid gap-4 xl:grid-cols-2">
           <ChartFrame
             title="Engine-evaluated Confirmed Match by boundary"
             loading={resultQuery.isLoading}
             empty={engineOutcomes.filter((item) => item.disposition === "Confirmed Match").length === 0}
             emptyTitle="No engine-evaluated Confirmed Match outcomes for this filter"
+            onSelect={(name) => {
+              setDrillBoundary(name);
+              setDrillDisposition("Confirmed Match");
+            }}
+            selectLabel={boundaryLabel}
+            activeName={drillBoundary}
             option={
               engineOutcomes.some((item) => item.disposition === "Confirmed Match")
                 ? horizontalBarOption(
@@ -625,6 +698,11 @@ export function AnalyticsPage() {
               engineOutcomes.filter((item) => item.disposition === "Ambiguous Candidate").length === 0
             }
             emptyTitle="No engine-evaluated Ambiguous Candidate outcomes for this filter"
+            onSelect={(name) => {
+              setDrillBoundary(name);
+              setDrillDisposition("Ambiguous Candidate");
+            }}
+            selectLabel={boundaryLabel}
             option={
               engineOutcomes.some((item) => item.disposition === "Ambiguous Candidate")
                 ? horizontalBarOption(
@@ -644,6 +722,11 @@ export function AnalyticsPage() {
               engineOutcomes.filter((item) => item.disposition === "Unmatched / Exception").length === 0
             }
             emptyTitle="No engine-evaluated Unmatched / Exception outcomes for this filter"
+            onSelect={(name) => {
+              setDrillBoundary(name);
+              setDrillDisposition("Unmatched / Exception");
+            }}
+            selectLabel={boundaryLabel}
             option={
               engineOutcomes.some((item) => item.disposition === "Unmatched / Exception")
                 ? horizontalBarOption(
@@ -663,6 +746,8 @@ export function AnalyticsPage() {
                 applyFilters({ ...draft, provenance: name });
               }
             }}
+            selectLabel={provenanceLabel}
+            activeName={filters.provenance}
             loading={resultQuery.isLoading}
             empty={outcomes.length === 0}
             emptyTitle="No outcomes for this filter"
@@ -673,6 +758,9 @@ export function AnalyticsPage() {
             loading={resultQuery.isLoading}
             empty={!eligibility || eligibility.categories.length === 0}
             emptyTitle="No eligibility counts for this filter"
+            onSelect={(name) => applyFilters({ ...draft, boundary: name })}
+            selectLabel={boundaryLabel}
+            activeName={filters.boundary}
             option={
               eligibility && eligibility.categories.length
                 ? groupedBarOption(eligibility.categories, eligibility.series, "units")
@@ -684,20 +772,29 @@ export function AnalyticsPage() {
             loading={resultQuery.isLoading}
             empty={declaredOutcomes.length === 0}
             emptyTitle="No caller-declared outcomes for this filter"
+            onSelect={(name) => setDrillDisposition(name)}
+            activeName={drillDisposition}
             option={
               declaredOutcomes.length
                 ? horizontalBarOption(countBy(declaredOutcomes, (item) => item.disposition), "outcomes")
                 : null
             }
           />
-        </div>
+        </MotionStagger>
         {outcomes.length > 0 ? (
           <Card title="Filtered outcomes" kicker="Provenance kept separate">
             <DataTable headers={["Disposition", "Provenance", "Boundary", "Recorded"]}>
               {outcomes
                 .filter((item) => !drillBoundary || item.boundary === drillBoundary)
+                .filter((item) => !drillDisposition || item.disposition === drillDisposition)
                 .map((item) => (
-                <tr key={item.boundary_outcome_id}>
+                <tr
+                  key={item.boundary_outcome_id}
+                  aria-selected={
+                    (drillBoundary !== "" && item.boundary === drillBoundary) ||
+                    (drillDisposition !== "" && item.disposition === drillDisposition)
+                  }
+                >
                   <Td>{item.disposition}</Td>
                   <Td>
                     <ProvenanceBadge value={item.disposition_provenance} />
@@ -726,7 +823,7 @@ export function AnalyticsPage() {
 
       <section className="grid gap-4">
         <h2 className="font-display text-xl font-semibold">Operational health</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <MotionStagger className="grid gap-3 sm:grid-cols-3">
           <AnimatedMetricCard
             label="Stage outcomes"
             value={stagesTotal.data ? String(stagesTotal.data.pagination.total) : "—"}
@@ -746,8 +843,8 @@ export function AnalyticsPage() {
             }
             hint="Stored ingestion-run total"
           />
-        </div>
-        <div className="grid gap-4 xl:grid-cols-2">
+        </MotionStagger>
+        <MotionStagger className="grid gap-4 xl:grid-cols-2">
           <Card title="Failed or limited processing" kicker="Matching">
             {failedRuns.length === 0 && failedStages.length === 0 ? (
               <EmptyState title="No failed runs or rejected stage outcomes in this filter" />
@@ -787,18 +884,18 @@ export function AnalyticsPage() {
             ) : (
               <DataTable headers={["Batch", "Status", "Started"]}>
                 {recentIngestions.map((item) => (
-                  <tr key={item.run.run_id}>
-                    <Td>{item.run.snapshot_reference || "Untitled ingestion batch"}</Td>
+                  <tr key={item.run_id}>
+                    <Td>{item.snapshot_reference || "Untitled ingestion batch"}</Td>
                     <Td>
-                      <StatusBadge value={item.run.run_status} />
+                      <StatusBadge value={item.run_status} />
                     </Td>
-                    <Td>{formatWhen(item.run.started_at)}</Td>
+                    <Td>{formatWhen(item.started_at)}</Td>
                   </tr>
                 ))}
               </DataTable>
             )}
           </Card>
-        </div>
+        </MotionStagger>
         {result ? (
           <Card title="Run completion" kicker="Selected run">
             <dl className="grid gap-3 md:grid-cols-3">
@@ -879,6 +976,6 @@ export function AnalyticsPage() {
           )}
         </Card>
       </section>
-    </div>
+    </MotionPage>
   );
 }

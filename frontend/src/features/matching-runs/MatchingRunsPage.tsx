@@ -22,6 +22,11 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 import { WorkflowStepper } from "@/components/ui/workflow-stepper";
 import { EmptyState, ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
+import { MotionPage } from "@/components/ui/motion-page";
+import { useToast } from "@/components/ui/toast-context";
+import { motion } from "motion/react";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { motionTiming, transitionFor } from "@/lib/motion";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
 import {
@@ -51,6 +56,8 @@ const ruleSchema = z.object({
 
 export function MatchingRunsPage() {
   const queryClient = useQueryClient();
+  const { push } = useToast();
+  const reduced = usePrefersReducedMotion();
   const [runId, setRunId] = useState("");
   const [confirm, setConfirm] = useState<"execute" | "finalize" | "start" | null>(null);
   const [unitsJson, setUnitsJson] = useState("[]");
@@ -82,7 +89,11 @@ export function MatchingRunsPage() {
   const register = useMutation({
     mutationFn: api.registerRuleVersion,
     onSuccess: async () => {
+      push("Matching rule version stored.");
       await queryClient.invalidateQueries({ queryKey: ["matching", "rules"] });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
   const start = useMutation({
@@ -90,6 +101,10 @@ export function MatchingRunsPage() {
     onSuccess: (result) => {
       rememberId("matching", result.matching_run_id);
       setRunId(result.matching_run_id);
+      push("Matching run created.");
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
   const runQuery = useQuery({
@@ -101,13 +116,21 @@ export function MatchingRunsPage() {
     mutationFn: ({ id, finalize }: { id: string; finalize: boolean }) =>
       api.executeMatchingRun(id, finalize),
     onSuccess: async () => {
+      push("Matching execution finished.");
       await queryClient.invalidateQueries({ queryKey: queryKeys.matchingRun(runId) });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
   const finalize = useMutation({
     mutationFn: (id: string) => api.finalizeMatchingRun(id),
     onSuccess: async () => {
+      push("Matching run finalized.");
       await queryClient.invalidateQueries({ queryKey: queryKeys.matchingRun(runId) });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
   const recordUnits = useMutation({
@@ -123,10 +146,22 @@ export function MatchingRunsPage() {
       }
       return api.recordComparisonUnits(runId, units as ComparisonUnitCreate[]);
     },
+    onSuccess: () => {
+      push("Comparison units recorded.");
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
+    },
   });
   const recordPacket = useMutation({
     mutationFn: () =>
       api.recordEvidencePacket(runId, { boundary_outcome_id: packetOutcomeId, references: [], markers: [] }),
+    onSuccess: () => {
+      push("Evidence packet recorded.");
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
+    },
   });
 
   const open = runQuery.data
@@ -162,7 +197,7 @@ export function MatchingRunsPage() {
   };
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <MotionPage className="grid min-w-0 gap-4">
       <PageHeader
         kicker="Reconciliation"
         title="Matching runs"
@@ -244,7 +279,7 @@ export function MatchingRunsPage() {
             <Input id="settlement_lines_file" {...ruleForm.register("settlement_lines_file")} />
           </Field>
           <div>
-            <Button type="submit" disabled={register.isPending}>
+            <Button type="submit" loading={register.isPending}>
               Register rule version
             </Button>
           </div>
@@ -323,8 +358,18 @@ export function MatchingRunsPage() {
               <p>Scope: {scopeId || "first declared scope"}</p>
             </div>
           ) : null}
-          {startError ? <p className="text-sm text-danger">{startError}</p> : null}
-          <Button type="button" disabled={start.isPending} onClick={requestStart}>
+          {startError ? (
+            <motion.p
+              role="alert"
+              className="text-sm text-danger"
+              initial={reduced ? false : { opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={transitionFor(reduced, motionTiming.short)}
+            >
+              {startError}
+            </motion.p>
+          ) : null}
+          <Button type="button" loading={start.isPending} onClick={requestStart}>
             Create run
           </Button>
         </div>
@@ -399,7 +444,15 @@ export function MatchingRunsPage() {
             {finalize.data ? <SuccessBanner>Finalize completed with status {finalize.data.run_status}.</SuccessBanner> : null}
             {execute.isError ? <ErrorState message={formatApiError(execute.error)} /> : null}
             {finalize.isError ? <ErrorState message={formatApiError(finalize.error)} /> : null}
-            <TechnicalDetailsDisclosure>
+            <TechnicalDetailsDisclosure
+              copyValue={[
+                runQuery.data.matching_run_id,
+                runQuery.data.snapshot_id,
+                runQuery.data.ingestion_run_id,
+                runQuery.data.canonicalization_run_id,
+                runQuery.data.rule_version_id,
+              ].join("\n")}
+            >
               <p>Matching run: {runQuery.data.matching_run_id}</p>
               <p>Snapshot: {runQuery.data.snapshot_id}</p>
               <p>Ingestion: {runQuery.data.ingestion_run_id}</p>
@@ -419,7 +472,7 @@ export function MatchingRunsPage() {
           <Field label="Units JSON" htmlFor="units_json">
             <Textarea id="units_json" value={unitsJson} onChange={(event) => setUnitsJson(event.target.value)} />
           </Field>
-          <Button className="mt-3" disabled={!open || recordUnits.isPending} onClick={() => recordUnits.mutate()}>
+          <Button className="mt-3" disabled={!open} loading={recordUnits.isPending} onClick={() => recordUnits.mutate()}>
             Record comparison units
           </Button>
           {recordUnits.isError ? <ErrorState message={formatApiError(recordUnits.error)} /> : null}
@@ -483,6 +536,6 @@ export function MatchingRunsPage() {
         onCancel={() => setConfirm(null)}
         onConfirm={() => finalize.mutate(runId, { onSettled: () => setConfirm(null) })}
       />
-    </div>
+    </MotionPage>
   );
 }

@@ -18,6 +18,7 @@ import { DataTable, Td } from "@/components/ui/table";
 import { TechnicalDetailsDisclosure } from "@/components/ui/technical-details";
 import { WorkflowStepper } from "@/components/ui/workflow-stepper";
 import { ErrorState, LoadingState, Notice, SuccessBanner } from "@/components/ui/states";
+import { MotionPage } from "@/components/ui/motion-page";
 import { usePage } from "@/hooks/usePage";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/errors";
@@ -26,6 +27,7 @@ import { isUuid } from "@/lib/ids";
 import { formatWhen, statusLabel } from "@/lib/labels";
 import { queryKeys } from "@/lib/query-keys";
 import { rememberId } from "@/lib/recent-ids";
+import { useToast } from "@/components/ui/toast-context";
 
 const STEPS = [
   "Choose source type",
@@ -38,6 +40,7 @@ const STEPS = [
 
 export function IngestionPage() {
   const queryClient = useQueryClient();
+  const { push } = useToast();
   const [sourcePath, setSourcePath] = useState("");
   const [source, setSource] = useState<IngestionSource | undefined>();
   const [snapshotReference, setSnapshotReference] = useState("");
@@ -57,7 +60,11 @@ export function IngestionPage() {
     onSuccess: async (result) => {
       rememberId("ingestion", result.run_id);
       setSelectedRunId(result.run_id);
+      push("Ingestion run stored.");
       await queryClient.invalidateQueries({ queryKey: ["ingestion"] });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
 
@@ -113,12 +120,16 @@ export function IngestionPage() {
     onSuccess: async (result) => {
       rememberId("canonicalization", result.canonicalization_run_id);
       setCanonId(result.canonicalization_run_id);
+      push("Canonicalization run stored.");
       await queryClient.invalidateQueries({ queryKey: ["canonicalization"] });
+    },
+    onError: (error) => {
+      push(formatApiError(error), "danger");
     },
   });
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <MotionPage className="grid min-w-0 gap-4">
       <PageHeader
         kicker="Source intake"
         title="Ingestion"
@@ -297,7 +308,8 @@ export function IngestionPage() {
         </Notice>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
-            disabled={!isUuid(selectedRunId) || canonicalize.isPending}
+            disabled={!isUuid(selectedRunId)}
+            loading={canonicalize.isPending}
             onClick={() => canonicalize.mutate({ ingestion_run_id: selectedRunId })}
           >
             Canonicalize selected ingestion run
@@ -345,6 +357,6 @@ export function IngestionPage() {
           );
         }}
       />
-    </div>
+    </MotionPage>
   );
 }
