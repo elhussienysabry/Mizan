@@ -242,6 +242,8 @@ __all__ = [
     "GetRunComparisonUseCase",
     "ListRunComparisonAttemptsRequest",
     "ListRunComparisonAttemptsUseCase",
+    "ListRunComparisonsRequest",
+    "ListRunComparisonsUseCase",
     "RunComparisonQueryError",
     "get_run_comparison",
     "list_run_comparison_attempts",

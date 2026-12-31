@@ -60,6 +60,7 @@ from mizan.infrastructure.database.models.canonical import (
     CanonicalRecord,
 )
 from mizan.infrastructure.database.models.ingestion import (
+    InputSnapshot,
     ProcessingRun,
     RawSourceRecord,
     RuleConfigurationVersion,
@@ -126,6 +127,24 @@ class MatchingRunRecord:
     started_at: datetime
     finalized_at: datetime | None
     limitation_context: dict[str, object] | None = None
+
+
+@dataclass(frozen=True)
+class MatchingRunListRecord:
+    """Operator catalogue view of one matching run and its readable labels."""
+
+    matching_run_id: uuid.UUID
+    snapshot_id: uuid.UUID
+    snapshot_reference: str | None
+    ingestion_run_id: uuid.UUID
+    canonicalization_run_id: uuid.UUID
+    rule_version_id: uuid.UUID
+    rule_version_label: str
+    rule_version_provisional_label: str | None
+    declared_boundaries: tuple[str, ...]
+    run_status: str
+    started_at: datetime
+    finalized_at: datetime | None
 
 
 @dataclass(frozen=True)
@@ -656,6 +675,40 @@ class MatchingRepository:
                     f"rule configuration version not found: {row.rule_version_id}"
                 )
             return _to_run_record(row, rule_version)
+
+    def list_runs(self) -> tuple[MatchingRunListRecord, ...]:
+        """Return every stored matching run, newest first, with readable labels."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(MatchingRun, RuleConfigurationVersion, InputSnapshot)
+                .join(
+                    RuleConfigurationVersion,
+                    MatchingRun.rule_version_id == RuleConfigurationVersion.rule_version_id,
+                )
+                .outerjoin(InputSnapshot, MatchingRun.snapshot_id == InputSnapshot.snapshot_id)
+                .order_by(MatchingRun.started_at.desc(), MatchingRun.matching_run_id.desc())
+            ).all()
+            records: list[MatchingRunListRecord] = []
+            for run, rule_version, snapshot in rows:
+                records.append(
+                    MatchingRunListRecord(
+                        matching_run_id=run.matching_run_id,
+                        snapshot_id=run.snapshot_id,
+                        snapshot_reference=(
+                            snapshot.supplied_reference if snapshot is not None else None
+                        ),
+                        ingestion_run_id=run.ingestion_run_id,
+                        canonicalization_run_id=run.canonicalization_run_id,
+                        rule_version_id=run.rule_version_id,
+                        rule_version_label=rule_version.version_label,
+                        rule_version_provisional_label=rule_version.provisional_label,
+                        declared_boundaries=tuple(run.declared_boundaries),
+                        run_status=run.run_status,
+                        started_at=run.started_at,
+                        finalized_at=run.finalized_at,
+                    )
+                )
+            return tuple(records)
 
     def list_comparison_units(self, matching_run_id: uuid.UUID) -> tuple[ComparisonUnitRead, ...]:
         """Read all comparison units and members of one run in deterministic order."""
@@ -1443,6 +1496,7 @@ __all__ = [
     "MatchingIntegrityError",
     "MatchingPersistenceError",
     "MatchingRepository",
+    "MatchingRunListRecord",
     "MatchingRunStateError",
     "NewMatchingRun",
     "RecordedBoundaryOutcomeRecord",

@@ -330,6 +330,17 @@ class CanonicalizationRepository:
             row = session.get(CanonicalizationRun, canonicalization_run_id)
             return _to_run_record(row) if row is not None else None
 
+    def list_runs(self) -> tuple[CanonicalizationRunRecord, ...]:
+        """Return every stored canonicalization run, newest first."""
+        with self._session_factory() as session:
+            rows = session.scalars(
+                select(CanonicalizationRun).order_by(
+                    CanonicalizationRun.started_at.desc(),
+                    CanonicalizationRun.canonicalization_run_id.desc(),
+                )
+            ).all()
+            return tuple(_to_run_record(row) for row in rows)
+
     def list_runs_for_ingestion_run(
         self,
         ingestion_run_id: uuid.UUID,

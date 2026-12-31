@@ -16,6 +16,10 @@ from mizan.application.use_cases.ingest_directory import (
     IngestDirectoryRequest,
     IngestDirectoryUseCase,
 )
+from mizan.application.use_cases.list_ingestion_sources import (
+    IngestionSourceQueryError,
+    list_ingestion_source_directories,
+)
 from mizan.application.use_cases.query_ingestion_run import (
     GetCanonicalizationRunRequest,
     GetCanonicalizationRunUseCase,
@@ -24,12 +28,19 @@ from mizan.application.use_cases.query_ingestion_run import (
     ListIngestionRunsForSnapshotRequest,
     ListIngestionRunsForSnapshotUseCase,
 )
+from mizan.application.use_cases.query_operator_catalogues import (
+    ListCanonicalizationRunsRequest,
+    ListCanonicalizationRunsUseCase,
+    ListIngestionRunsRequest,
+    ListIngestionRunsUseCase,
+)
 from mizan.interfaces.api.deps import (
     get_session_factory,
     get_settings,
     require_session_factory,
     resolve_ingestion_directory,
 )
+from mizan.interfaces.api.errors import ApiError
 from mizan.interfaces.api.pagination import paginate
 from mizan.interfaces.api.schemas import CanonicalizationRunCreate, IngestionRunCreate
 from mizan.interfaces.api.serialize import datetime_to_text, uuid_to_text
@@ -80,6 +91,62 @@ def _ingestion_condition_payload(item: object) -> dict[str, object]:
         "related_record_id": uuid_to_text(item.related_record_id),
         "related_source_row_number": item.related_source_row_number,
         "recorded_at": datetime_to_text(item.recorded_at),
+    }
+
+
+@router.get("/ingestion/sources")
+def list_ingestion_sources(
+    settings: ApiSettings = Depends(get_settings),
+) -> dict[str, object]:
+    if settings.ingestion_root is None:
+        raise ApiError(
+            status_code=422,
+            code="unsupported_operation",
+            message="Ingestion through the API requires MIZAN_API_INGESTION_ROOT.",
+        )
+    try:
+        sources = list_ingestion_source_directories(settings.ingestion_root)
+    except IngestionSourceQueryError as exc:
+        raise ApiError(
+            status_code=400 if exc.stage != "query" else 500,
+            code="invalid_request" if exc.stage != "query" else "internal_failure",
+            message=str(exc),
+        ) from exc
+    return {
+        "items": [
+            {
+                "relative_path": item.relative_path,
+                "file_count": item.file_count,
+                "file_names": list(item.file_names),
+            }
+            for item in sources
+        ]
+    }
+
+
+@router.get("/ingestion/runs")
+def list_all_ingestion_runs(
+    q: str | None = Query(default=None, max_length=200),
+    run_status: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    session_factory=Depends(get_session_factory),
+) -> dict[str, object]:
+    session_factory = require_session_factory(session_factory)
+    records = ListIngestionRunsUseCase(session_factory=session_factory).execute(
+        ListIngestionRunsRequest(q=q, run_status=run_status)
+    )
+    page, meta = paginate(records, limit=limit, offset=offset)
+    return {
+        "items": [
+            {
+                **_run_payload(run),
+                "snapshot_reference": run.snapshot_reference,
+                "rule_version_label": run.rule_version_label,
+            }
+            for run in page
+        ],
+        "pagination": meta.model_dump(),
     }
 
 
@@ -219,6 +286,40 @@ def create_canonicalization_run(
         "canonical_records": result.canonical_records,
         "started_at": datetime_to_text(result.started_at),
         "finalized_at": datetime_to_text(result.finalized_at),
+    }
+
+
+@router.get("/canonicalization/runs")
+def list_canonicalization_runs(
+    q: str | None = Query(default=None, max_length=200),
+    run_status: str | None = Query(default=None),
+    ingestion_run_id: UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    session_factory=Depends(get_session_factory),
+) -> dict[str, object]:
+    session_factory = require_session_factory(session_factory)
+    records = ListCanonicalizationRunsUseCase(session_factory=session_factory).execute(
+        ListCanonicalizationRunsRequest(
+            q=q,
+            run_status=run_status,
+            ingestion_run_id=ingestion_run_id,
+        )
+    )
+    page, meta = paginate(records, limit=limit, offset=offset)
+    return {
+        "items": [
+            {
+                "canonicalization_run_id": uuid_to_text(run.canonicalization_run_id),
+                "ingestion_run_id": uuid_to_text(run.ingestion_run_id),
+                "mapping_version_id": uuid_to_text(run.mapping_version_id),
+                "started_at": datetime_to_text(run.started_at),
+                "run_status": run.run_status,
+                "finalized_at": datetime_to_text(run.finalized_at),
+            }
+            for run in page
+        ],
+        "pagination": meta.model_dump(),
     }
 
 

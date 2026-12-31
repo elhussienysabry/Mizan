@@ -20,6 +20,14 @@ from mizan.application.use_cases.query_matching_run_result import (
     GetMatchingRunResultRequest,
     GetMatchingRunResultUseCase,
 )
+from mizan.application.use_cases.query_operator_catalogues import (
+    GetMatchingRuleVersionRequest,
+    GetMatchingRuleVersionUseCase,
+    ListMatchingRuleVersionsRequest,
+    ListMatchingRuleVersionsUseCase,
+    ListMatchingRunsRequest,
+    ListMatchingRunsUseCase,
+)
 from mizan.application.use_cases.record_comparison_units import (
     DeclaredComparisonUnit,
     DeclaredComparisonUnitMember,
@@ -148,6 +156,55 @@ def register_rule_version(
     }
 
 
+def _rule_version_payload(view: object) -> dict[str, object]:
+    return {
+        "rule_version_id": uuid_to_text(view.rule_version_id),
+        "version_label": view.version_label,
+        "configuration_format_version": view.configuration_format_version,
+        "provisional_label": view.provisional_label,
+        "declared_at": datetime_to_text(view.declared_at),
+        "scopes": [
+            {
+                "scope_id": scope.scope_id,
+                "gateway_id": scope.gateway_id,
+                "bank_account_reference": scope.bank_account_reference,
+                "source_files": list(scope.source_files),
+            }
+            for scope in view.scopes
+        ],
+    }
+
+
+@router.get("/matching-rule-versions")
+def list_matching_rule_versions(
+    q: str | None = Query(default=None, max_length=200),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    session_factory=Depends(get_session_factory),
+) -> dict[str, object]:
+    session_factory = require_session_factory(session_factory)
+    records = ListMatchingRuleVersionsUseCase(session_factory=session_factory).execute(
+        ListMatchingRuleVersionsRequest(q=q)
+    )
+    page, meta = paginate(records, limit=limit, offset=offset)
+    return {
+        "items": [_rule_version_payload(item) for item in page],
+        "pagination": meta.model_dump(),
+    }
+
+
+@router.get("/matching-rule-versions/{rule_version_id}")
+def get_matching_rule_version(
+    rule_version_id: UUID,
+    session_factory=Depends(get_session_factory),
+) -> dict[str, object]:
+    session_factory = require_session_factory(session_factory)
+    view = GetMatchingRuleVersionUseCase(session_factory=session_factory).execute(
+        GetMatchingRuleVersionRequest(rule_version_id=rule_version_id)
+    )
+    return _rule_version_payload(view)
+
+
 @router.post("/matching-runs")
 def create_matching_run(
     payload: MatchingRunCreate,
@@ -196,6 +253,42 @@ def _run_summary(result: object) -> dict[str, object]:
         "engine_evaluated_outcome_count": result.engine_evaluated_outcome_count,
         "caller_declared_outcome_count": result.caller_declared_outcome_count,
         "confirmed_match_count": result.confirmed_match_count,
+    }
+
+
+def _matching_list_payload(record: object) -> dict[str, object]:
+    return {
+        "matching_run_id": uuid_to_text(record.matching_run_id),
+        "snapshot_id": uuid_to_text(record.snapshot_id),
+        "snapshot_reference": record.snapshot_reference,
+        "ingestion_run_id": uuid_to_text(record.ingestion_run_id),
+        "canonicalization_run_id": uuid_to_text(record.canonicalization_run_id),
+        "rule_version_id": uuid_to_text(record.rule_version_id),
+        "rule_version_label": record.rule_version_label,
+        "rule_version_provisional_label": record.rule_version_provisional_label,
+        "declared_boundaries": list(record.declared_boundaries),
+        "run_status": record.run_status,
+        "started_at": datetime_to_text(record.started_at),
+        "finalized_at": datetime_to_text(record.finalized_at),
+    }
+
+
+@router.get("/matching-runs")
+def list_matching_runs(
+    q: str | None = Query(default=None, max_length=200),
+    run_status: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    session_factory=Depends(get_session_factory),
+) -> dict[str, object]:
+    session_factory = require_session_factory(session_factory)
+    records = ListMatchingRunsUseCase(session_factory=session_factory).execute(
+        ListMatchingRunsRequest(q=q, run_status=run_status)
+    )
+    page, meta = paginate(records, limit=limit, offset=offset)
+    return {
+        "items": [_matching_list_payload(item) for item in page],
+        "pagination": meta.model_dump(),
     }
 
 

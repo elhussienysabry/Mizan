@@ -7,9 +7,14 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from mizan.application.use_cases.catalogue_search import (
+    matches_catalogue_search,
+    normalize_catalogue_search,
+)
 from mizan.domain.comparison.contracts import RunComparisonResult
 from mizan.infrastructure.database.engine import get_session_factory
 from mizan.infrastructure.database.repositories.run_comparison import (
+    RunComparisonHeaderRecord,
     RunComparisonRepository,
 )
 
@@ -37,6 +42,12 @@ class GetRunComparisonRequest:
 @dataclass(frozen=True)
 class ListRunComparisonAttemptsRequest:
     input_identity: str
+
+
+@dataclass(frozen=True)
+class ListRunComparisonsRequest:
+    q: str | None = None
+    completion_state: str | None = None
 
 
 class GetRunComparisonUseCase:
@@ -124,6 +135,62 @@ class ListRunComparisonAttemptsUseCase:
             ) from exc
 
 
+class ListRunComparisonsUseCase:
+    """Read stored comparison headers for operator selection."""
+
+    def __init__(self, *, session_factory: sessionmaker[Session] | None = None) -> None:
+        self._session_factory = session_factory
+
+    def execute(self, request: ListRunComparisonsRequest) -> tuple[RunComparisonHeaderRecord, ...]:
+        if not isinstance(request, ListRunComparisonsRequest):
+            raise RunComparisonQueryError(
+                "request must be a ListRunComparisonsRequest",
+                stage="request_validation",
+            )
+        try:
+            query = normalize_catalogue_search(request.q)
+        except ValueError as exc:
+            raise RunComparisonQueryError(str(exc), stage="request_validation") from exc
+        try:
+            session_factory = (
+                self._session_factory
+                if self._session_factory is not None
+                else get_session_factory()
+            )
+        except Exception as exc:
+            raise RunComparisonQueryError(
+                f"could not initialize database access: {exc}",
+                stage="database_initialization",
+            ) from exc
+        repository = RunComparisonRepository(session_factory)
+        try:
+            records = repository.list_headers()
+        except Exception as exc:
+            raise RunComparisonQueryError(
+                f"could not list comparisons: {exc}",
+                stage="read",
+            ) from exc
+        filtered: list[RunComparisonHeaderRecord] = []
+        for record in records:
+            if (
+                request.completion_state is not None
+                and record.completion_state != request.completion_state
+            ):
+                continue
+            if not matches_catalogue_search(
+                query,
+                record.comparison_id,
+                record.baseline_run_id,
+                record.target_run_id,
+                record.completion_state,
+                record.comparability_state,
+                record.created_at,
+            ):
+                continue
+            filtered.append(record)
+        return tuple(filtered)
+
+
 def get_run_comparison(
     request: GetRunComparisonRequest,
     *,
@@ -147,6 +214,8 @@ __all__ = [
     "GetRunComparisonUseCase",
     "ListRunComparisonAttemptsRequest",
     "ListRunComparisonAttemptsUseCase",
+    "ListRunComparisonsRequest",
+    "ListRunComparisonsUseCase",
     "RunComparisonQueryError",
     "get_run_comparison",
     "list_run_comparison_attempts",

@@ -13,6 +13,8 @@ from mizan.application.use_cases.get_run_comparison import (
     GetRunComparisonUseCase,
     ListRunComparisonAttemptsRequest,
     ListRunComparisonAttemptsUseCase,
+    ListRunComparisonsRequest,
+    ListRunComparisonsUseCase,
 )
 from mizan.application.use_cases.record_comparison_context import (
     RecordComparisonContextRequest,
@@ -34,7 +36,7 @@ from mizan.interfaces.api.deps import get_session_factory, require_session_facto
 from mizan.interfaces.api.errors import ApiError
 from mizan.interfaces.api.pagination import paginate
 from mizan.interfaces.api.schemas import ComparisonContextCreate, ComparisonCreate
-from mizan.interfaces.api.serialize import json_safe, uuid_to_text
+from mizan.interfaces.api.serialize import datetime_to_text, json_safe, uuid_to_text
 
 router = APIRouter(tags=["comparison"])
 
@@ -137,19 +139,45 @@ def record_comparison_context(
 
 @router.get("/comparisons")
 def list_comparison_attempts(
-    input_identity: str = Query(min_length=1),
+    input_identity: str | None = Query(default=None, min_length=1),
+    q: str | None = Query(default=None, max_length=200),
+    completion_state: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     session_factory=Depends(get_session_factory),
 ) -> dict[str, object]:
     session_factory = require_session_factory(session_factory)
-    attempts = ListRunComparisonAttemptsUseCase(session_factory=session_factory).execute(
-        ListRunComparisonAttemptsRequest(input_identity=input_identity)
+    if input_identity is not None:
+        attempts = ListRunComparisonAttemptsUseCase(session_factory=session_factory).execute(
+            ListRunComparisonAttemptsRequest(input_identity=input_identity)
+        )
+        page, meta = paginate(attempts, limit=limit, offset=offset)
+        return {
+            "input_identity": input_identity,
+            "items": [json_safe(item) for item in page],
+            "pagination": meta.model_dump(),
+        }
+    headers = ListRunComparisonsUseCase(session_factory=session_factory).execute(
+        ListRunComparisonsRequest(q=q, completion_state=completion_state)
     )
-    page, meta = paginate(attempts, limit=limit, offset=offset)
+    page, meta = paginate(headers, limit=limit, offset=offset)
     return {
-        "input_identity": input_identity,
-        "items": [json_safe(item) for item in page],
+        "items": [
+            {
+                "comparison_id": uuid_to_text(item.comparison_id),
+                "input_identity": item.input_identity,
+                "attempt_number": item.attempt_number,
+                "baseline_run_id": uuid_to_text(item.baseline_run_id),
+                "target_run_id": uuid_to_text(item.target_run_id),
+                "requested_boundary_scope": list(item.requested_boundary_scope),
+                "comparability_state": item.comparability_state,
+                "completion_state": item.completion_state,
+                "inconsistency_status": item.inconsistency_status,
+                "created_at": datetime_to_text(item.created_at),
+                "failure_message": item.failure_message,
+            }
+            for item in page
+        ],
         "pagination": meta.model_dump(),
     }
 

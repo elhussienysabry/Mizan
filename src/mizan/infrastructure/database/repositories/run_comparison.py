@@ -141,6 +141,23 @@ class ComparisonCreationOutcome:
 
 
 @dataclass(frozen=True)
+class RunComparisonHeaderRecord:
+    """Operator catalogue view of one comparison attempt without item payloads."""
+
+    comparison_id: uuid.UUID
+    input_identity: str
+    attempt_number: int
+    baseline_run_id: uuid.UUID
+    target_run_id: uuid.UUID
+    requested_boundary_scope: tuple[str, ...]
+    comparability_state: str
+    completion_state: str
+    inconsistency_status: str
+    created_at: datetime
+    failure_message: str | None
+
+
+@dataclass(frozen=True)
 class RecordedComparisonContext:
     """Explicit identity definition and boundary evaluations for one run."""
 
@@ -1185,6 +1202,32 @@ class RunComparisonRepository:
             if header is None:
                 return None
             return self._load_comparison(session, header)
+
+    def list_headers(self) -> tuple[RunComparisonHeaderRecord, ...]:
+        """Return comparison attempt headers, newest first, without loading items."""
+        with session_scope(self._session_factory) as session:
+            rows = session.scalars(
+                select(RunComparison).order_by(
+                    RunComparison.created_at.desc(),
+                    RunComparison.comparison_id.desc(),
+                )
+            ).all()
+            return tuple(
+                RunComparisonHeaderRecord(
+                    comparison_id=row.comparison_id,
+                    input_identity=row.input_identity,
+                    attempt_number=row.attempt_number,
+                    baseline_run_id=row.baseline_run_id,
+                    target_run_id=row.target_run_id,
+                    requested_boundary_scope=tuple(row.requested_boundary_scope),
+                    comparability_state=row.comparability_state,
+                    completion_state=row.completion_state,
+                    inconsistency_status=row.inconsistency_status,
+                    created_at=row.created_at,
+                    failure_message=row.failure_message,
+                )
+                for row in rows
+            )
 
     def list_attempts_for_input_identity(
         self, input_identity: str

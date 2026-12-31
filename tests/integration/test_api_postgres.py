@@ -433,3 +433,105 @@ def test_lifecycle_conflict_and_unsupported_boundary_are_mapped(
     )
     assert refused.status_code == 400
     assert refused.json()["error"]["code"] == "invalid_request"
+
+
+def test_operator_catalogues_list_searchable_runs_rules_and_sources(
+    api_client: TestClient,
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "catalogue"
+    source.mkdir()
+    _write_valid_directory(source)
+
+    listed_sources = api_client.get("/ingestion/sources")
+    assert listed_sources.status_code == 200, listed_sources.text
+    relative_paths = {item["relative_path"] for item in listed_sources.json()["items"]}
+    assert "catalogue" in relative_paths
+    assert all(not str(path).startswith("/") for path in relative_paths)
+
+    ingestion = api_client.post(
+        "/ingestion/runs",
+        json={"source_directory": "catalogue", "snapshot_reference": "catalogue-batch"},
+    )
+    assert ingestion.status_code == 200, ingestion.text
+    ingestion_body = ingestion.json()
+
+    runs = api_client.get("/ingestion/runs", params={"q": "catalogue-batch"})
+    assert runs.status_code == 200, runs.text
+    assert runs.json()["pagination"]["total"] >= 1
+    assert runs.json()["items"][0]["snapshot_reference"] == "catalogue-batch"
+
+    canonical = api_client.post(
+        "/canonicalization/runs",
+        json={"ingestion_run_id": ingestion_body["run_id"]},
+    )
+    assert canonical.status_code == 200, canonical.text
+
+    canon_list = api_client.get(
+        "/canonicalization/runs",
+        params={"ingestion_run_id": ingestion_body["run_id"]},
+    )
+    assert canon_list.status_code == 200, canon_list.text
+    assert canon_list.json()["pagination"]["total"] >= 1
+
+    rule = api_client.post(
+        "/matching-rule-versions",
+        json={
+            "version_label": "catalogue-matching-v1",
+            "scopes": [
+                {
+                    "scope_id": "scope-a",
+                    "gateway_id": "gateway-a",
+                    "bank_account_reference": "bank-account-a",
+                    "source_files": [
+                        {
+                            "supplied_file_name": ORDERS.file_name,
+                            "source_category": ORDERS.source_category.value,
+                        },
+                        {
+                            "supplied_file_name": PAYMENTS.file_name,
+                            "source_category": PAYMENTS.source_category.value,
+                        },
+                    ],
+                }
+            ],
+        },
+    )
+    assert rule.status_code == 200, rule.text
+    rule_id = rule.json()["rule_version_id"]
+
+    rules = api_client.get("/matching-rule-versions", params={"q": "catalogue-matching"})
+    assert rules.status_code == 200, rules.text
+    assert rules.json()["pagination"]["total"] >= 1
+    assert rules.json()["items"][0]["scopes"][0]["gateway_id"] == "gateway-a"
+
+    rule_detail = api_client.get(f"/matching-rule-versions/{rule_id}")
+    assert rule_detail.status_code == 200, rule_detail.text
+    assert rule_detail.json()["version_label"] == "catalogue-matching-v1"
+
+    started = api_client.post(
+        "/matching-runs",
+        json={
+            "snapshot_id": ingestion_body["snapshot_id"],
+            "ingestion_run_id": ingestion_body["run_id"],
+            "canonicalization_run_id": canonical.json()["canonicalization_run_id"],
+            "rule_version_id": rule_id,
+            "boundaries": ["orders_to_payments"],
+        },
+    )
+    assert started.status_code == 200, started.text
+
+    matching = api_client.get("/matching-runs", params={"q": "catalogue-batch"})
+    assert matching.status_code == 200, matching.text
+    assert matching.json()["pagination"]["total"] >= 1
+    assert matching.json()["items"][0]["rule_version_label"] == "catalogue-matching-v1"
+    assert matching.json()["items"][0]["snapshot_reference"] == "catalogue-batch"
+
+    too_long = api_client.get("/matching-runs", params={"q": "x" * 201})
+    assert too_long.status_code == 400
+
+    outside = api_client.post(
+        "/ingestion/runs",
+        json={"source_directory": "../outside", "snapshot_reference": "blocked"},
+    )
+    assert outside.status_code == 400
