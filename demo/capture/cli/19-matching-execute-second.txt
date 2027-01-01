@@ -1,9 +1,0 @@
-$ mizan matching execute 373ff2c6-9153-4744-a68a-336ae6e47546 --finalize
-
-╭──────────────────────────────────────────────────────────────────────────────╮
-│ MIZAN / MATCHING EXECUTION                                                   │
-╰──────────────────────────────────────────────────────────────────────────────╯
-Run     373ff2c6-9153-4744-a68a-336ae6e47546
-Status  PARTIALLY_COMPLETED                 
-✓ Matching evaluation completed.
-Next: mizan matching show 373ff2c6-9153-4744-a68a-336ae6e47546

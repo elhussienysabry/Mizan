@@ -20,5 +20,4 @@ Bank transactions are ingested for source completeness. Matching Gateway
 Settlements to Bank Transactions remains deferred.
 
 See [`docs/demo/README.md`](../../docs/demo/README.md) for startup, reset, and
-the walkthrough. The rendered film is
-[`demo/video/mizan-demo.mp4`](../../demo/video/mizan-demo.mp4).
+the walkthrough.

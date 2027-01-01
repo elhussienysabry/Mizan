@@ -1,9 +1,0 @@
-$ mizan compare record-context 373ff2c6-9153-4744-a68a-336ae6e47546
-
-╭──────────────────────────────────────────────────────────────────────────────╮
-│ MIZAN / COMPARISON CONTEXT                                                   │
-╰──────────────────────────────────────────────────────────────────────────────╯
-Run              373ff2c6-9153-4744-a68a-336ae6e47546
-Identity         northstar-demo-identity-v1          
-Reused existing  False                               
-✓ Comparison context recorded.

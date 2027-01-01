@@ -10,7 +10,7 @@
 | **Baseline** | Phase 8.19 closure commit `ab6f017725e0689b1273f17a9e506e7d27511195` |
 | **Demo guide** | [docs/demo/README.md](../demo/README.md) |
 
-This record closes Phase 8.20 as local operational-reliability work, a usable operator CLI, a reproducible demonstration, and a rendered product film. It approves no production service, Open Question, retry policy, or recovery target.
+This record closes Phase 8.20 as local operational-reliability work, a usable operator CLI, and a reproducible demonstration. It approves no production service, Open Question, retry policy, or recovery target.
 
 **Closure status: CLOSED WITH DOCUMENTED LIMITATIONS**
 
@@ -123,11 +123,9 @@ Recorded live results from `data/demo/input/northstar-week`:
 - one exception created from that amount-difference condition
 - second run compared as Identical Condition / Completed with Limitations, including pending Q-2
 
-Screenshots and CLI captures were taken from the live demonstration. The CLI and Web UI read the same `mizan_demo` results.
+Screenshots were captured from the live UI. The CLI and Web UI read the same `mizan_demo` results. No demonstration video is included.
 
 The operator CLI calls existing application use cases. It covers health, ingestion, canonicalization, matching lifecycle, evidence, financial analysis, exceptions, comparison, and `mizan demo setup|run|reset`.
-
-The product film is `demo/video/mizan-demo.mp4`: 90 seconds, 1920x1080, 30 fps, H.264, AAC audio.
 
 ## 11. Verification recorded on this branch
 
@@ -141,7 +139,6 @@ The product film is `demo/video/mizan-demo.mp4`: 90 seconds, 1920x1080, 30 fps, 
 | Live demo scenario | Passed against `mizan_demo` |
 | Browser inspection | Overview, Ingestion, Results, evidence packet, exceptions, comparison, technical processing |
 | `pytest tests/unit/test_operator_cli.py` | 5 passed |
-| Product film | `demo/video/mizan-demo.mp4` rendered and inspected |
 
 Not run in this closure:
 

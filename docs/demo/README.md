@@ -241,11 +241,7 @@ mizan compare request --baseline-run-id <first-run-id> --target-run-id <second-r
 
 Default output is human-readable. Confirmed matches count engine-evaluated outcomes only. Bank matching remains deferred.
 
-## 9. Product film
-
-The rendered demonstration film is [`demo/video/mizan-demo.mp4`](../../demo/video/mizan-demo.mp4). Production notes are in [video-production.md](./video-production.md).
-
-## 10. What remains outside the supported scope
+## 9. What remains outside the supported scope
 
 - Gateway Settlements to Bank Transactions matching
 - authentication and authorization

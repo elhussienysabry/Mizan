@@ -57,6 +57,18 @@ React, TypeScript, and Vite.
 `ADR-006` (PostgreSQL persistence) and `ADR-007` (Python and Polars) are **Accepted**.
 SQLAlchemy 2.x, Psycopg 3, and Alembic implement the database foundation.
 
+## Repository structure
+
+| Path | Contents |
+| :--- | :--- |
+| `src/mizan/` | Domain, application, infrastructure, CLI, and Application API |
+| `frontend/` | Local React Web UI |
+| `tests/` | Unit, property, and PostgreSQL integration tests |
+| `docs/` | Approved design documents, phase records, and the demonstration guide |
+| `data/demo/` | Synthetic Northstar Commerce demonstration inputs |
+| `scripts/demo/` | Isolated demonstration setup, run, and reset helpers |
+| `docker/` and `docker-compose.yml` | Local PostgreSQL and optional application container |
+
 ## Local environment
 
 Prerequisites: Python 3.11+, Docker, and Docker Compose.
@@ -67,17 +79,19 @@ cp .env.example .env
 
 # 2. Install the package and the development tools in a virtual environment.
 make install
+. .venv/bin/activate
 
 # 3. Start PostgreSQL.
 make up
 
-# 4. Run the checks.
+# 4. Apply migrations, then run the checks.
+make migrate
 make lint
 make test
 ```
 
 Useful commands: `make help`, `make down`, `make logs`, `make psql`, `make migrate`,
-`make health`, and `make backup`.
+`make health`, `make api`, `make ui`, `make ui-test`, `make ui-build`, and `make backup`.
 
 The application container is optional and does not start by default. Use
 `docker compose --profile app up` only when you need it.
@@ -103,15 +117,40 @@ python -m alembic current          # show the applied revision
 python -m alembic upgrade head     # apply pending migrations
 python -m mizan.interfaces.cli.main db-health
 python -m mizan.interfaces.cli.main health
+```
+
+## Running the backend
+
+The operator CLI and the Application API both use the migrated development database.
+
+```bash
+python -m mizan.interfaces.cli.main --help
 python -m mizan.interfaces.cli.main ingest DIRECTORY
 python -m mizan.interfaces.cli.main canonicalize --ingestion-run-id UUID
 python -m mizan.interfaces.cli.main matching --help
 python -m mizan.interfaces.cli.main demo --help
-mizan-api                          # local Application API on 127.0.0.1:8000
-pytest -m integration              # run database integration tests
 ```
 
-The local API requires `MIZAN_API_INGESTION_ROOT` before it can ingest a directory.
+After `make install` and activating `.venv`, the same CLI is available as `mizan`.
+
+## API access
+
+The local Application API binds to `127.0.0.1:8000` by default. It has no authentication.
+Set `MIZAN_API_INGESTION_ROOT` to an absolute input directory before `POST /ingestion/runs`.
+
+```bash
+export MIZAN_API_INGESTION_ROOT="$PWD/data/demo/input"
+mizan-api
+```
+
+If the console script is not on `PATH`:
+
+```bash
+PYTHONPATH=src python -c "from mizan.interfaces.api.app import main; main()"
+```
+
+Useful local endpoints include `/health/live`, `/health/ready`, `/docs`, `/ingestion/runs`,
+`/matching-runs`, and `/system/operational-status`.
 See [`docs/05-implementation/phase-8.17-application-api.md`](docs/05-implementation/phase-8.17-application-api.md).
 
 ## Web UI
@@ -129,14 +168,48 @@ npm run dev
 Open `http://127.0.0.1:5173`. Leave `VITE_API_BASE_URL` empty to use the Vite proxy.
 See [`docs/05-implementation/phase-8.18-web-ui.md`](docs/05-implementation/phase-8.18-web-ui.md), [`docs/05-implementation/phase-8.18-closure-2027-01-01.md`](docs/05-implementation/phase-8.18-closure-2027-01-01.md), and [`docs/05-implementation/phase-8.19-closure-2027-01-01.md`](docs/05-implementation/phase-8.19-closure-2027-01-01.md). Phase 8.19 completes the local API and UI workflows, including stored evidence-packet and comparison-context reads. Authentication is still not implemented.
 
-To run the isolated synthetic demonstration, follow [`docs/demo/README.md`](docs/demo/README.md). The rendered product film is [`demo/video/mizan-demo.mp4`](demo/video/mizan-demo.mp4). Phase 8.20 records open-run visibility, the operator CLI, and local reliability limits in [`docs/05-implementation/phase-8.20-closure-2027-01-01.md`](docs/05-implementation/phase-8.20-closure-2027-01-01.md).
+To run the isolated synthetic demonstration, follow [`docs/demo/README.md`](docs/demo/README.md). Phase 8.20 records open-run visibility, the operator CLI, and local reliability limits in [`docs/05-implementation/phase-8.20-closure-2027-01-01.md`](docs/05-implementation/phase-8.20-closure-2027-01-01.md).
 
 Settings come from environment variables. The code reads `.env` at the repository root when it
 exists, and the real environment wins. The local development password is a placeholder for this
 machine only. Never commit a real credential and never use the local values in production.
 
+## Tests
+
+```bash
+ruff check src tests
+ruff format --check src tests
+pytest
+pytest -m integration
+cd frontend && npm test && npm run lint && npm run build
+```
+
 Integration tests use a separate database named `<POSTGRES_DB>_test` on the same server. They
 create it when it is missing. They never point at the developer database.
+
+## Current status, limitations, and deferred work
+
+Implemented local capabilities include ingestion and validation, canonicalization, matching
+for Orders → Payments and Payments → Gateway Settlements, evidence packets, financial
+discrepancy analysis, exception create-and-inspect, run comparison, technical processing,
+the operator CLI, the local Application API, and the local Web UI.
+
+Known limitations:
+
+- Authentication and authorization are not implemented.
+- The Application API is local-only and is not a public service.
+- `OQ-006` remains unresolved.
+- Exception assignment, review, closure, and notes are not implemented.
+- Interrupted-run handling is inspection only; create-run requests are not idempotent.
+- There is no dashboard aggregate endpoint for financial amount totals.
+- This repository is not a production deployment.
+
+Deferred capabilities:
+
+- Matching Gateway Settlements to Bank Transactions
+- A published or non-loopback API
+- Production platform, backup retention, RTO, and RPO decisions
+- Comparison questions `Q-1`, `Q-2`, and `Q-3`
 
 ## Documentation
 
@@ -155,4 +228,3 @@ Phase 8.14 are draft until the Project Owner reviews them:
 - [`docs/05-implementation/phase-8.19-closure-2027-01-01.md`](docs/05-implementation/phase-8.19-closure-2027-01-01.md) — Phase 8.19 application completion closure record.
 - [`docs/05-implementation/phase-8.20-closure-2027-01-01.md`](docs/05-implementation/phase-8.20-closure-2027-01-01.md) — Phase 8.20 operational reliability closure record.
 - [`docs/demo/README.md`](docs/demo/README.md) — reproducible synthetic Northstar demonstration.
-- [`docs/demo/video-production.md`](docs/demo/video-production.md) — product-film reproduction and delivery notes.

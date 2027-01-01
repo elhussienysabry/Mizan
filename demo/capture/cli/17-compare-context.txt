@@ -1,9 +1,0 @@
-$ mizan compare record-context 5f5449b3-0a96-4aa8-b06c-b26c9b2e1533
-
-╭──────────────────────────────────────────────────────────────────────────────╮
-│ MIZAN / COMPARISON CONTEXT                                                   │
-╰──────────────────────────────────────────────────────────────────────────────╯
-Run              5f5449b3-0a96-4aa8-b06c-b26c9b2e1533
-Identity         northstar-demo-identity-v1          
-Reused existing  False                               
-✓ Comparison context recorded.

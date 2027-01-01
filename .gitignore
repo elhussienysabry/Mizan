@@ -54,6 +54,3 @@ tmp/
 
 # --- Data Synthetic generation 
 data/synthetic
-
-# --- Video render intermediates ---
-demo/video/work/

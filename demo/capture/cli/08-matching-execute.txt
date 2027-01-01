@@ -1,9 +1,0 @@
-$ mizan matching execute 5f5449b3-0a96-4aa8-b06c-b26c9b2e1533 --no-finalize
-
-╭──────────────────────────────────────────────────────────────────────────────╮
-│ MIZAN / MATCHING EXECUTION                                                   │
-╰──────────────────────────────────────────────────────────────────────────────╯
-Run     5f5449b3-0a96-4aa8-b06c-b26c9b2e1533
-Status  Open                                
-✓ Matching evaluation completed.
-Next: mizan matching finalize 5f5449b3-0a96-4aa8-b06c-b26c9b2e1533
