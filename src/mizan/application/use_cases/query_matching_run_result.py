@@ -155,10 +155,16 @@ class MatchingRunResult:
 
     @property
     def confirmed_match_count(self) -> int:
+        """Count engine-evaluated Confirmed Match outcomes only.
+
+        Caller-declared outcomes remain visible in their own provenance group
+        and are excluded from this count (`ADR-011`, `VC-51`).
+        """
         return sum(
             1
             for outcome in self.outcomes
             if outcome.disposition is BoundaryDisposition.CONFIRMED_MATCH
+            and outcome.disposition_provenance is ProvenanceSource.ENGINE_EVALUATED
         )
 
     @property

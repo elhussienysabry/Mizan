@@ -200,6 +200,8 @@ def test_repository_public_surface_has_no_evidence_update_or_delete_operations()
         "insert_run",
         "insert_run_conditions",
         "insert_snapshot",
+        "list_rule_configuration_versions",
+        "list_runs",
         "list_runs_for_snapshot",
         "list_technical_conditions",
         "list_validation_results",

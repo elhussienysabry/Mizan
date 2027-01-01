@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 PYTHON        ?= python3
 
-.PHONY: help install lint format test up down logs psql migrate revision health backup clean
+.PHONY: help install lint format test up down logs psql migrate revision health api backup clean ui-install ui ui-test ui-build
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -40,6 +40,21 @@ revision:  ## Create a new Alembic revision: make revision m="message"
 
 health:  ## Check that the configured database answers SELECT 1
 	python -m mizan.interfaces.cli.main db-health
+
+api:  ## Start the local Application API on the configured loopback address
+	mizan-api
+
+ui-install:  ## Install the local Web UI dependencies
+	cd frontend && npm install
+
+ui:  ## Start the local Web UI on 127.0.0.1:5173
+	cd frontend && npm run dev
+
+ui-test:  ## Run the Web UI tests
+	cd frontend && npm test
+
+ui-build:  ## Build the Web UI for local preview
+	cd frontend && npm run build
 
 backup:  ## Write a logical dump of the configured database
 	mkdir -p backups

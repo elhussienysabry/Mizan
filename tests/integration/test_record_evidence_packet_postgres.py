@@ -31,7 +31,10 @@ from mizan.application.use_cases import (
     EvidencePacketReferenceInput,
     FinalizeMatchingRunRequest,
     FinalizeMatchingRunUseCase,
+    GetMatchingRunResultRequest,
+    GetMatchingRunResultUseCase,
     MatchingRunFinalizationError,
+    MatchingRunResult,
     RecordDeclaredBoundaryOutcomesRequest,
     RecordDeclaredBoundaryOutcomesUseCase,
     RecordEvidencePacketRequest,
@@ -1790,3 +1793,179 @@ def test_finalization_failure_rolls_back_under_parent_lock(
     assert row.run_status == "RUNNING"
     assert row.finalized_at is None
     assert row.limitation_context is None
+
+
+def _query_run_result(
+    session_factory: sessionmaker[Session],
+    run_id: uuid.UUID,
+) -> MatchingRunResult:
+    return GetMatchingRunResultUseCase(session_factory=session_factory).execute(
+        GetMatchingRunResultRequest(matching_run_id=run_id)
+    )
+
+
+def test_query_counts_engine_evaluated_confirmed_matches_only(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    first = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    second = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[1:2],
+        payment_ids=context.payments[1:2],
+    )
+    _record_evaluated_outcome(
+        session_factory,
+        run_id,
+        first,
+        disposition=BoundaryDisposition.CONFIRMED_MATCH,
+    )
+    _record_evaluated_outcome(
+        session_factory,
+        run_id,
+        second,
+        disposition=BoundaryDisposition.CONFIRMED_MATCH,
+    )
+
+    result = _query_run_result(session_factory, run_id)
+
+    assert result.run_status == "RUNNING"
+    assert len(result.outcomes) == 2
+    assert all(
+        outcome.disposition is BoundaryDisposition.CONFIRMED_MATCH
+        and outcome.disposition_provenance is ProvenanceSource.ENGINE_EVALUATED
+        for outcome in result.outcomes
+    )
+    assert result.engine_evaluated_outcome_count == 2
+    assert result.caller_declared_outcome_count == 0
+    assert result.confirmed_match_count == 2
+    assert result.disposition_counts_by_boundary_provenance() == {
+        ORDERS_TO_PAYMENTS.value: {"engine_evaluated": {"Confirmed Match": 2}}
+    }
+    assert result.financial_conditions == ()
+    assert result.technical_conditions == ()
+    assert result.exceptions == ()
+
+
+def test_query_excludes_persisted_caller_declared_confirmed_matches(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    declared_unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    declared_outcome_id = _record_caller_outcome(
+        session_factory,
+        run_id,
+        declared_unit,
+        disposition=BoundaryDisposition.CONFIRMED_MATCH,
+        composition=DeclaredBoundaryOutcomeComposition(
+            kind="match_group",
+            member_record_ids=declared_unit.member_record_ids,
+        ),
+    )
+
+    result = _query_run_result(session_factory, run_id)
+    stored = next(
+        outcome for outcome in result.outcomes if outcome.boundary_outcome_id == declared_outcome_id
+    )
+
+    assert stored.disposition is BoundaryDisposition.CONFIRMED_MATCH
+    assert stored.disposition_provenance is ProvenanceSource.CALLER_DECLARED
+    assert result.engine_evaluated_outcome_count == 0
+    assert result.caller_declared_outcome_count == 1
+    assert result.confirmed_match_count == 0
+    assert result.disposition_counts_by_boundary_provenance() == {
+        ORDERS_TO_PAYMENTS.value: {"caller_declared": {"Confirmed Match": 1}}
+    }
+    assert len(result.outcomes) == 1
+    assert result.run_status == "RUNNING"
+
+
+def test_query_mixed_provenance_keeps_caller_declared_confirmed_match_visible(
+    session_factory: sessionmaker[Session],
+    context: Context,
+) -> None:
+    run_id = _create_run(session_factory, context)
+    evaluated_unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[:1],
+        payment_ids=context.payments[:1],
+    )
+    declared_unit = _create_unit(
+        session_factory,
+        run_id,
+        order_ids=context.orders[1:2],
+        payment_ids=context.payments[1:2],
+    )
+    evaluated_outcome_id = _record_evaluated_outcome(
+        session_factory,
+        run_id,
+        evaluated_unit,
+        disposition=BoundaryDisposition.CONFIRMED_MATCH,
+    )
+    declared_outcome_id = _record_caller_outcome(
+        session_factory,
+        run_id,
+        declared_unit,
+        disposition=BoundaryDisposition.CONFIRMED_MATCH,
+        composition=DeclaredBoundaryOutcomeComposition(
+            kind="match_group",
+            member_record_ids=declared_unit.member_record_ids,
+        ),
+    )
+    _record_packet(session_factory, run_id, evaluated_outcome_id)
+    _record_packet(session_factory, run_id, declared_outcome_id)
+
+    before = _query_run_result(session_factory, run_id)
+    stored_before = {
+        (outcome.boundary_outcome_id, outcome.disposition, outcome.disposition_provenance)
+        for outcome in before.outcomes
+    }
+
+    assert before.engine_evaluated_outcome_count == 1
+    assert before.caller_declared_outcome_count == 1
+    assert before.confirmed_match_count == 1
+    assert before.disposition_counts_by_boundary_provenance() == {
+        ORDERS_TO_PAYMENTS.value: {
+            "caller_declared": {"Confirmed Match": 1},
+            "engine_evaluated": {"Confirmed Match": 1},
+        }
+    }
+    assert len(before.outcomes) == 2
+
+    finalization = FinalizeMatchingRunUseCase(
+        session_factory=session_factory,
+        clock=lambda: NOW,
+    ).execute(FinalizeMatchingRunRequest(matching_run_id=run_id))
+    after = _query_run_result(session_factory, run_id)
+
+    assert finalization.run_status == "PARTIALLY_COMPLETED"
+    assert finalization.engine_evaluated_eligible_units == 1
+    assert finalization.caller_declared_outcomes == 1
+    assert finalization.evaluated_coverage_complete is False
+    assert after.run_status == "PARTIALLY_COMPLETED"
+    assert after.finalized_at == finalization.finalized_at
+    assert after.limitation_context == finalization.limitation_context
+    assert after.confirmed_match_count == 1
+    assert after.engine_evaluated_outcome_count == 1
+    assert after.caller_declared_outcome_count == 1
+    assert {
+        (outcome.boundary_outcome_id, outcome.disposition, outcome.disposition_provenance)
+        for outcome in after.outcomes
+    } == stored_before
+    assert after.limitation_context is not None
+    assert after.limitation_context["coverage"]["caller_declared_outcomes"] == 1
+    assert after.limitation_context["coverage"]["engine_evaluated_eligible_units"] == 1

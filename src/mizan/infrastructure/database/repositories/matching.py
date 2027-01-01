@@ -60,6 +60,7 @@ from mizan.infrastructure.database.models.canonical import (
     CanonicalRecord,
 )
 from mizan.infrastructure.database.models.ingestion import (
+    InputSnapshot,
     ProcessingRun,
     RawSourceRecord,
     RuleConfigurationVersion,
@@ -129,6 +130,24 @@ class MatchingRunRecord:
 
 
 @dataclass(frozen=True)
+class MatchingRunListRecord:
+    """Operator catalogue view of one matching run and its readable labels."""
+
+    matching_run_id: uuid.UUID
+    snapshot_id: uuid.UUID
+    snapshot_reference: str | None
+    ingestion_run_id: uuid.UUID
+    canonicalization_run_id: uuid.UUID
+    rule_version_id: uuid.UUID
+    rule_version_label: str
+    rule_version_provisional_label: str | None
+    declared_boundaries: tuple[str, ...]
+    run_status: str
+    started_at: datetime
+    finalized_at: datetime | None
+
+
+@dataclass(frozen=True)
 class FinalizedMatchingRunRecord:
     """Identity, terminal status, limitation context, and coverage after finalization."""
 
@@ -190,6 +209,39 @@ class BoundaryOutcomeRead:
     unresolved_marker: str | None
     recorded_at: datetime
     evidence_packet_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class EvidenceReferenceRead:
+    """Read view of one stored evidence reference and its resolved target."""
+
+    evidence_reference_id: uuid.UUID
+    target_kind: str
+    target_id: uuid.UUID
+    cited_location: str | None
+    cited_value_context: str | None
+
+
+@dataclass(frozen=True)
+class EvidenceMarkerRead:
+    """Read view of one stored evidence marker."""
+
+    evidence_marker_id: uuid.UUID
+    marker_kind: str
+    marker_context: str | None
+    related_reference_id: uuid.UUID | None
+
+
+@dataclass(frozen=True)
+class EvidencePacketRead:
+    """Read view of one stored evidence packet and its references and markers."""
+
+    evidence_packet_id: uuid.UUID
+    matching_run_id: uuid.UUID
+    boundary_outcome_id: uuid.UUID
+    assembled_at: datetime
+    references: tuple[EvidenceReferenceRead, ...]
+    markers: tuple[EvidenceMarkerRead, ...]
 
 
 @dataclass(frozen=True)
@@ -561,6 +613,88 @@ def _read_unit_member(
     )
 
 
+def _resolved_target_id(target: ReferenceTarget) -> uuid.UUID:
+    """Return the single resolved identifier stored on one reference target."""
+    for value in (
+        target.source_file_id,
+        target.raw_source_record_id,
+        target.validation_result_id,
+        target.canonical_record_id,
+        target.comparison_unit_id,
+        target.matching_run_id,
+    ):
+        if value is not None:
+            return value
+    raise MatchingIntegrityError(f"reference target {target.target_id} has no resolved identifier")
+
+
+def _read_evidence_packet(session: Session, row: EvidencePacketModel) -> EvidencePacketRead:
+    """Assemble one stored evidence packet with its references and markers."""
+    reference_rows = list(
+        session.scalars(
+            select(EvidenceReferenceModel)
+            .where(
+                EvidenceReferenceModel.matching_run_id == row.matching_run_id,
+                EvidenceReferenceModel.evidence_packet_id == row.evidence_packet_id,
+            )
+            .order_by(EvidenceReferenceModel.evidence_reference_id)
+        ).all()
+    )
+    target_ids = tuple(reference.target_id for reference in reference_rows)
+    targets = (
+        {
+            target.target_id: target
+            for target in session.scalars(
+                select(ReferenceTarget).where(ReferenceTarget.target_id.in_(target_ids))
+            ).all()
+        }
+        if target_ids
+        else {}
+    )
+    references: list[EvidenceReferenceRead] = []
+    for reference in reference_rows:
+        target = targets.get(reference.target_id)
+        if target is None:
+            raise MatchingIntegrityError(
+                f"evidence reference {reference.evidence_reference_id} has no stored target"
+            )
+        references.append(
+            EvidenceReferenceRead(
+                evidence_reference_id=reference.evidence_reference_id,
+                target_kind=target.target_kind,
+                target_id=_resolved_target_id(target),
+                cited_location=reference.cited_location,
+                cited_value_context=reference.cited_value_context,
+            )
+        )
+    marker_rows = list(
+        session.scalars(
+            select(EvidenceMarker)
+            .where(
+                EvidenceMarker.matching_run_id == row.matching_run_id,
+                EvidenceMarker.evidence_packet_id == row.evidence_packet_id,
+            )
+            .order_by(EvidenceMarker.evidence_marker_id)
+        ).all()
+    )
+    return EvidencePacketRead(
+        evidence_packet_id=row.evidence_packet_id,
+        matching_run_id=row.matching_run_id,
+        boundary_outcome_id=row.boundary_outcome_id,
+        assembled_at=row.assembled_at,
+        references=tuple(references),
+        markers=tuple(
+            EvidenceMarkerRead(
+                evidence_marker_id=marker.evidence_marker_id,
+                marker_kind=marker.marker_kind,
+                marker_context=marker.marker_context,
+                related_reference_id=marker.related_reference_id,
+            )
+            for marker in marker_rows
+        ),
+    )
+
+
 def _owns_outcome(session: Session, model: type[object], boundary_outcome_id: uuid.UUID) -> bool:
     """Return True when the composition table already owns the given outcome."""
     rows = session.scalars(
@@ -656,6 +790,40 @@ class MatchingRepository:
                     f"rule configuration version not found: {row.rule_version_id}"
                 )
             return _to_run_record(row, rule_version)
+
+    def list_runs(self) -> tuple[MatchingRunListRecord, ...]:
+        """Return every stored matching run, newest first, with readable labels."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(MatchingRun, RuleConfigurationVersion, InputSnapshot)
+                .join(
+                    RuleConfigurationVersion,
+                    MatchingRun.rule_version_id == RuleConfigurationVersion.rule_version_id,
+                )
+                .outerjoin(InputSnapshot, MatchingRun.snapshot_id == InputSnapshot.snapshot_id)
+                .order_by(MatchingRun.started_at.desc(), MatchingRun.matching_run_id.desc())
+            ).all()
+            records: list[MatchingRunListRecord] = []
+            for run, rule_version, snapshot in rows:
+                records.append(
+                    MatchingRunListRecord(
+                        matching_run_id=run.matching_run_id,
+                        snapshot_id=run.snapshot_id,
+                        snapshot_reference=(
+                            snapshot.supplied_reference if snapshot is not None else None
+                        ),
+                        ingestion_run_id=run.ingestion_run_id,
+                        canonicalization_run_id=run.canonicalization_run_id,
+                        rule_version_id=run.rule_version_id,
+                        rule_version_label=rule_version.version_label,
+                        rule_version_provisional_label=rule_version.provisional_label,
+                        declared_boundaries=tuple(run.declared_boundaries),
+                        run_status=run.run_status,
+                        started_at=run.started_at,
+                        finalized_at=run.finalized_at,
+                    )
+                )
+            return tuple(records)
 
     def list_comparison_units(self, matching_run_id: uuid.UUID) -> tuple[ComparisonUnitRead, ...]:
         """Read all comparison units and members of one run in deterministic order."""
@@ -773,6 +941,33 @@ class MatchingRepository:
                     f"stored boundary outcome {row.boundary_outcome_id} is invalid: {exc}"
                 ) from exc
         return tuple(outcomes)
+
+    def list_evidence_packets(self, matching_run_id: uuid.UUID) -> tuple[EvidencePacketRead, ...]:
+        """Read all evidence packets of one run in deterministic order."""
+        with self._session_factory() as session:
+            packet_rows = list(
+                session.scalars(
+                    select(EvidencePacketModel)
+                    .where(EvidencePacketModel.matching_run_id == matching_run_id)
+                    .order_by(
+                        EvidencePacketModel.assembled_at,
+                        EvidencePacketModel.evidence_packet_id,
+                    )
+                ).all()
+            )
+            return tuple(_read_evidence_packet(session, row) for row in packet_rows)
+
+    def get_evidence_packet(
+        self,
+        matching_run_id: uuid.UUID,
+        evidence_packet_id: uuid.UUID,
+    ) -> EvidencePacketRead | None:
+        """Read one evidence packet that belongs to the given matching run."""
+        with self._session_factory() as session:
+            row = session.get(EvidencePacketModel, evidence_packet_id)
+            if row is None or row.matching_run_id != matching_run_id:
+                return None
+            return _read_evidence_packet(session, row)
 
     def create_comparison_unit(self, unit: ComparisonUnit, *, recorded_at: datetime) -> None:
         """Insert one comparison unit with its members in one transaction."""
@@ -1439,10 +1634,14 @@ class MatchingRepository:
 __all__ = [
     "BoundaryOutcomeRead",
     "ComparisonUnitRead",
+    "EvidenceMarkerRead",
+    "EvidencePacketRead",
+    "EvidenceReferenceRead",
     "FinalizedMatchingRunRecord",
     "MatchingIntegrityError",
     "MatchingPersistenceError",
     "MatchingRepository",
+    "MatchingRunListRecord",
     "MatchingRunStateError",
     "NewMatchingRun",
     "RecordedBoundaryOutcomeRecord",

@@ -41,7 +41,7 @@ This index organizes documentation. It does not approve anything. The Project Ow
 | **Document Status** | `Draft / Pending Review` |
 | **Approval State** | Pending Review |
 | **Project Phase** | `Documentation and Discovery Phase` |
-| **Last Updated** | `2026-12-31` |
+| **Last Updated** | `2027-01-01` |
 | **Authoring Role** | Documentation / Coding Agent (Draft) |
 | **Approval Authority** | Project Owner (the current revision awaits review) |
 
@@ -454,6 +454,12 @@ All MIZAN documentation uses the six lifecycle statuses below. **No document may
 | Verification obligations | [testing-strategy-and-technical-verification.md](./06-technical-design/testing-strategy-and-technical-verification.md) |
 | Local operations, backup, and restore | [operations-runbook.md](./10-delivery/operations-runbook.md) |
 | Production-readiness assessment (Phase 8.14) | [production-readiness-assessment.md](./10-delivery/production-readiness-assessment.md) |
+| Local Application API (Phase 8.17) | [phase-8.17-application-api.md](./05-implementation/phase-8.17-application-api.md) |
+| Local Web UI (Phase 8.18) | [phase-8.18-web-ui.md](./05-implementation/phase-8.18-web-ui.md) |
+| Phase 8.18 closure | [phase-8.18-closure-2027-01-01.md](./05-implementation/phase-8.18-closure-2027-01-01.md) |
+| Phase 8.19 closure | [phase-8.19-closure-2027-01-01.md](./05-implementation/phase-8.19-closure-2027-01-01.md) |
+| Phase 8.20 closure | [phase-8.20-closure-2027-01-01.md](./05-implementation/phase-8.20-closure-2027-01-01.md) |
+| Demonstration guide | [docs/demo/README.md](./demo/README.md) |
 
 ---
 
@@ -554,3 +560,11 @@ All `OQ-001`–`OQ-027` remain open. The complete register is [assumptions-and-c
 | `2026-12-31` | `Draft / Pending Review` | Project Owner | Formal approval of Phase 8.13 (End-to-End Integration) and `ADR-013`. Updated §5.C.8 and the ADR descriptions. No file was added or removed, no document status changed, and no Open Question changed. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the two Phase 8.14 operational documents in §4, §5.D.10, and §5.D.11: `production-readiness-assessment.md` and `operations-runbook.md`. Both read `Draft / Pending Review`. No existing document status, ADR status, Open Question, or `Q-1`–`Q-3` changed. This index revision remains unapproved. |
 | `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded Phase 8.14 review corrections in the two operational documents. No document status, ADR status, Open Question, or `Q-1`–`Q-3` changed. This index revision remains unapproved. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Added the Phase 8.18 local Web UI implementation record and a navigation entry. `OQ-006` remains unresolved. This index revision remains unapproved. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.18 visual redesign, chalkboard design tokens, Analytics workspace, and remaining analytics API gaps. `OQ-006` remains unresolved. This index revision remains unapproved. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.18 operator-experience enhancement: motion system, searchable selectors, guided workflows, and read-only catalogue endpoints. `OQ-006` remains unresolved. This index revision remains unapproved. |
+| `2026-12-31` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the Phase 8.18 motion and interaction pass: button system, collapsible navigation, chart interactions, and persistent error toasts. `OQ-006` remains unresolved. This index revision remains unapproved. |
+| `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Closed Phase 8.18 with documented limitations. Added the closure record, updated the Web UI implementation status, and preserved authentication, local-only API, analytics, bundle, browser-coverage, and exception-workflow limitations. This index revision remains unapproved. |
+| `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Closed Phase 8.19 with documented limitations. Added stored evidence-packet and comparison-context reads, completed operator workflows, and preserved authentication, local-only API, `OQ-006`, and unsupported exception-lifecycle limitations. This index revision remains unapproved. |
+| `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Closed Phase 8.20 with documented limitations. Added open-run operational visibility, focused reliability verification, and a synthetic demonstration guide. Interrupted-run recovery, audit-write failure policy, idempotency keys, `OQ-006`, and `Q-1`–`Q-3` remain unresolved. This index revision remains unapproved. |
+| `2027-01-01` | `Draft / Pending Review` | Documentation / Coding Agent | Recorded the operator CLI and shared CLI/UI demonstration results. Removed incomplete video-production references after repository cleanup. `OQ-006` remains unresolved. This index revision remains unapproved. |

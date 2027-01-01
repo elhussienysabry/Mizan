@@ -7,10 +7,18 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from mizan.domain.comparison.contracts import RunComparisonResult
+from mizan.application.use_cases.catalogue_search import (
+    matches_catalogue_search,
+    normalize_catalogue_search,
+)
+from mizan.domain.comparison.contracts import CompletionState, RunComparisonResult
 from mizan.infrastructure.database.engine import get_session_factory
 from mizan.infrastructure.database.repositories.run_comparison import (
+    RecordedComparisonContext,
+    RunComparisonHeaderRecord,
+    RunComparisonPersistenceError,
     RunComparisonRepository,
+    RunComparisonStateError,
 )
 
 
@@ -37,6 +45,71 @@ class GetRunComparisonRequest:
 @dataclass(frozen=True)
 class ListRunComparisonAttemptsRequest:
     input_identity: str
+
+
+@dataclass(frozen=True)
+class ListRunComparisonsRequest:
+    q: str | None = None
+    completion_state: str | None = None
+
+
+@dataclass(frozen=True)
+class GetComparisonContextRequest:
+    matching_run_id: uuid.UUID
+
+
+class GetComparisonContextUseCase:
+    """Read stored comparison declarations for one matching run."""
+
+    def __init__(self, *, session_factory: sessionmaker[Session] | None = None) -> None:
+        self._session_factory = session_factory
+
+    def execute(self, request: GetComparisonContextRequest) -> RecordedComparisonContext:
+        if not isinstance(request, GetComparisonContextRequest):
+            raise RunComparisonQueryError(
+                "request must be a GetComparisonContextRequest",
+                stage="request_validation",
+            )
+        if not isinstance(request.matching_run_id, uuid.UUID):
+            raise RunComparisonQueryError(
+                "matching_run_id must be a UUID",
+                stage="request_validation",
+            )
+        try:
+            session_factory = (
+                self._session_factory
+                if self._session_factory is not None
+                else get_session_factory()
+            )
+        except Exception as exc:
+            raise RunComparisonQueryError(
+                f"could not initialize database access: {exc}",
+                stage="database_initialization",
+            ) from exc
+        repository = RunComparisonRepository(session_factory)
+        try:
+            context = repository.get_context(request.matching_run_id)
+        except RunComparisonStateError as exc:
+            raise RunComparisonQueryError(
+                str(exc),
+                stage="not_found",
+            ) from exc
+        except RunComparisonPersistenceError as exc:
+            raise RunComparisonQueryError(
+                f"could not read comparison context: {exc}",
+                stage="read",
+            ) from exc
+        except Exception as exc:
+            raise RunComparisonQueryError(
+                f"could not read comparison context: {exc}",
+                stage="read",
+            ) from exc
+        if context is None:
+            raise RunComparisonQueryError(
+                f"comparison context not found: {request.matching_run_id}",
+                stage="not_found",
+            )
+        return context
 
 
 class GetRunComparisonUseCase:
@@ -124,6 +197,69 @@ class ListRunComparisonAttemptsUseCase:
             ) from exc
 
 
+class ListRunComparisonsUseCase:
+    """Read stored comparison headers for operator selection."""
+
+    def __init__(self, *, session_factory: sessionmaker[Session] | None = None) -> None:
+        self._session_factory = session_factory
+
+    def execute(self, request: ListRunComparisonsRequest) -> tuple[RunComparisonHeaderRecord, ...]:
+        if not isinstance(request, ListRunComparisonsRequest):
+            raise RunComparisonQueryError(
+                "request must be a ListRunComparisonsRequest",
+                stage="request_validation",
+            )
+        try:
+            query = normalize_catalogue_search(request.q)
+        except ValueError as exc:
+            raise RunComparisonQueryError(str(exc), stage="request_validation") from exc
+        if request.completion_state is not None:
+            allowed = {item.value for item in CompletionState}
+            if request.completion_state not in allowed:
+                raise RunComparisonQueryError(
+                    "completion_state is not a supported comparison status",
+                    stage="request_validation",
+                )
+        try:
+            session_factory = (
+                self._session_factory
+                if self._session_factory is not None
+                else get_session_factory()
+            )
+        except Exception as exc:
+            raise RunComparisonQueryError(
+                f"could not initialize database access: {exc}",
+                stage="database_initialization",
+            ) from exc
+        repository = RunComparisonRepository(session_factory)
+        try:
+            records = repository.list_headers()
+        except Exception as exc:
+            raise RunComparisonQueryError(
+                f"could not list comparisons: {exc}",
+                stage="read",
+            ) from exc
+        filtered: list[RunComparisonHeaderRecord] = []
+        for record in records:
+            if (
+                request.completion_state is not None
+                and record.completion_state != request.completion_state
+            ):
+                continue
+            if not matches_catalogue_search(
+                query,
+                record.comparison_id,
+                record.baseline_run_id,
+                record.target_run_id,
+                record.completion_state,
+                record.comparability_state,
+                record.created_at,
+            ):
+                continue
+            filtered.append(record)
+        return tuple(filtered)
+
+
 def get_run_comparison(
     request: GetRunComparisonRequest,
     *,
@@ -143,10 +279,14 @@ def list_run_comparison_attempts(
 
 
 __all__ = [
+    "GetComparisonContextRequest",
+    "GetComparisonContextUseCase",
     "GetRunComparisonRequest",
     "GetRunComparisonUseCase",
     "ListRunComparisonAttemptsRequest",
     "ListRunComparisonAttemptsUseCase",
+    "ListRunComparisonsRequest",
+    "ListRunComparisonsUseCase",
     "RunComparisonQueryError",
     "get_run_comparison",
     "list_run_comparison_attempts",

@@ -163,6 +163,20 @@ class ProcessingRunRecord:
 
 
 @dataclass(frozen=True)
+class IngestionRunListRecord:
+    """Operator catalogue view of one ingestion run and its readable labels."""
+
+    run_id: uuid.UUID
+    snapshot_id: uuid.UUID
+    snapshot_reference: str | None
+    rule_version_id: uuid.UUID
+    rule_version_label: str
+    started_at: datetime
+    run_status: str
+    finalized_at: datetime | None
+
+
+@dataclass(frozen=True)
 class ValidationResultRecord:
     """Read view of one run-scoped validation result."""
 
@@ -736,6 +750,43 @@ class IngestionRepository:
             row = session.get(ProcessingRun, run_id)
             return _to_run_record(row) if row is not None else None
 
+    def list_runs(self) -> tuple[IngestionRunListRecord, ...]:
+        """Return every stored ingestion run, newest first, with readable labels."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(ProcessingRun, InputSnapshot, RuleConfigurationVersion)
+                .join(InputSnapshot, ProcessingRun.snapshot_id == InputSnapshot.snapshot_id)
+                .join(
+                    RuleConfigurationVersion,
+                    ProcessingRun.rule_version_id == RuleConfigurationVersion.rule_version_id,
+                )
+                .order_by(ProcessingRun.started_at.desc(), ProcessingRun.run_id.desc())
+            ).all()
+            return tuple(
+                IngestionRunListRecord(
+                    run_id=run.run_id,
+                    snapshot_id=run.snapshot_id,
+                    snapshot_reference=snapshot.supplied_reference,
+                    rule_version_id=run.rule_version_id,
+                    rule_version_label=rule_version.version_label,
+                    started_at=run.started_at,
+                    run_status=run.run_status,
+                    finalized_at=run.finalized_at,
+                )
+                for run, snapshot, rule_version in rows
+            )
+
+    def list_rule_configuration_versions(self) -> tuple[RuleConfigurationVersionRecord, ...]:
+        """Return every stored configuration version, newest first."""
+        with self._session_factory() as session:
+            rows = session.scalars(
+                select(RuleConfigurationVersion).order_by(
+                    RuleConfigurationVersion.declared_at.desc(),
+                    RuleConfigurationVersion.rule_version_id.desc(),
+                )
+            ).all()
+            return tuple(_to_rule_configuration_version_record(row) for row in rows)
+
     def list_runs_for_snapshot(self, snapshot_id: uuid.UUID) -> tuple[ProcessingRunRecord, ...]:
         """Return retained runs bound to one snapshot, in start order."""
         with self._session_factory() as session:
@@ -807,6 +858,7 @@ __all__ = [
     "FileValidationInput",
     "IngestionPersistenceError",
     "IngestionRepository",
+    "IngestionRunListRecord",
     "NewCondition",
     "NewRawRecord",
     "NewSourceFile",

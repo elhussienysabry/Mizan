@@ -35,6 +35,8 @@ from mizan.infrastructure.logging import configure_logging
 from mizan.infrastructure.processing.mapping_configuration import (
     MappingConfigurationNotFoundError,
 )
+from mizan.interfaces.cli.demo import register_demo_commands
+from mizan.interfaces.cli.operator import register_operator_commands
 from mizan.shared.utilities.redaction import redact_text
 
 SessionFactoryProvider = Callable[[], sessionmaker[Session]]
@@ -143,7 +145,7 @@ def build_app(*, session_factory_provider: SessionFactoryProvider | None = None)
     app = typer.Typer(
         name="mizan",
         no_args_is_help=True,
-        help="MIZAN local technical workflows.",
+        help="MIZAN local technical and operator workflows.",
     )
 
     @app.callback()
@@ -340,6 +342,8 @@ def build_app(*, session_factory_provider: SessionFactoryProvider | None = None)
             raise typer.Exit(code=1) from exc
         typer.echo(f"Database restore completed: {settings.host}:{settings.port}/{restored}")
 
+    register_operator_commands(app, session_factory_provider=session_factory_provider)
+    register_demo_commands(app)
     return app
 
 

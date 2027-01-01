@@ -1,0 +1,6 @@
+payment_id,event_type,event_status,event_amount,currency,gateway_reference,event_timestamp,merchant_order_reference
+NS-P-1001,capture,captured,100.00,EGP,GW-1001,2026-01-05T10:05:00Z,NS-REF-1001
+NS-P-1003A,capture,captured,300.00,EGP,GW-1003A,2026-01-05T12:05:00Z,NS-REF-1003
+NS-P-1003B,capture,captured,300.00,EGP,GW-1003B,2026-01-05T12:06:00Z,NS-REF-1003
+NS-P-1004,capture,captured,350.00,EGP,GW-1004,2026-01-05T13:05:00Z,NS-REF-1004
+NS-P-UNAV,capture,captured,90.00,EGP,GW-UNAV,2026-01-05T16:00:00Z,[UNAVAILABLE]

@@ -606,6 +606,7 @@ def test_full_successful_reconciliation_flow_is_coherent(
     assert len(result.exceptions) == 0
     assert result.engine_evaluated_outcome_count == 4
     assert result.caller_declared_outcome_count == 0
+    assert result.confirmed_match_count == 4
     assert all(
         outcome.disposition.value == "Confirmed Match"
         and outcome.disposition_provenance is ProvenanceSource.ENGINE_EVALUATED
@@ -867,6 +868,7 @@ def test_mixed_scenario_covers_all_dispositions_conditions_and_exceptions(
             }
         },
     }
+    assert result.confirmed_match_count == 6
     assert len(result.boundary_outcomes) == 10
     assert len(result.units_for_boundary(ORDERS_BOUNDARY)) == 6
     assert len(result.outcomes_for_boundary(ORDERS_BOUNDARY)) == 4
@@ -1148,6 +1150,7 @@ def test_partial_processing_success_and_duplicate_execution_safety(
     assert len(result.units) == 4
     assert len(result.outcomes) == 4
     assert all(outcome.disposition.value == "Confirmed Match" for outcome in result.outcomes)
+    assert result.confirmed_match_count == 4
     invalid_raw_id = next(
         raw_id
         for raw_id, validation in lineage.validation_by_raw.items()
