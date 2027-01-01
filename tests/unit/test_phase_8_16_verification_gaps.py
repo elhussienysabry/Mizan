@@ -221,10 +221,29 @@ def test_reachable_application_and_cli_capabilities_expose_no_financial_action()
     for token in FORBIDDEN_CAPABILITY_TOKENS:
         assert token not in capability_names
 
-    command_names = {command.name for command in build_app().registered_commands}
-    assert command_names == {"ingest", "canonicalize", "db-health", "db-backup", "db-restore"}
+    app = build_app()
+    command_names = {command.name for command in app.registered_commands}
+    group_names = {group.name for group in app.registered_groups}
+    assert command_names == {
+        "analyze",
+        "canonicalize",
+        "db-backup",
+        "db-health",
+        "db-restore",
+        "health",
+        "ingest",
+    }
+    assert group_names == {
+        "canonicalization",
+        "compare",
+        "demo",
+        "evidence",
+        "exceptions",
+        "ingestion",
+        "matching",
+    }
     for token in FORBIDDEN_CAPABILITY_TOKENS:
-        assert all(token not in name for name in command_names)
+        assert all(token not in name for name in command_names | group_names)
 
 
 def test_missing_rule_version_is_reported_as_creation_failure(
